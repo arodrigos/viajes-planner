@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium, request, type APIRequestContext, type BrowserContext } from "@playwright/test";
-import { contenidoPerfil, PERFILES, PREFIJO_PERFIL, type IdPerfil } from "../src/test-utils/perfiles-contenido";
+import { contenidoPerfil, PERFILES, PREFIJO_PERFIL, type IdPerfil } from "../src/test-utils/__fixtures__/perfiles-contenido";
 import { iniciarSesion } from "../src/verificacion/login";
 import { RUTA_SESION } from "../src/verificacion/entorno";
 

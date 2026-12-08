@@ -5,10 +5,10 @@ import { guardarPlan } from "@/lib/plan/repositorio";
 import type { Parada, Plan } from "@/lib/plan/tipos";
 import { guardarMarca } from "@/lib/preparativos/repositorio";
 import { crearReserva } from "@/lib/reservas/repositorio";
-import { contenidoPerfil, type IdPerfil } from "./perfiles-contenido";
+import { contenidoPerfil, type IdPerfil } from "./__fixtures__/perfiles-contenido";
 
-export { contenidoPerfil, PERFILES, PREFIJO_PERFIL } from "./perfiles-contenido";
-export type { ContenidoPerfil, IdPerfil } from "./perfiles-contenido";
+export { contenidoPerfil, PERFILES, PREFIJO_PERFIL } from "./__fixtures__/perfiles-contenido";
+export type { ContenidoPerfil, IdPerfil } from "./__fixtures__/perfiles-contenido";
 
 const DIA_MS = 86_400_000;
 const sumar = (fecha: string, n: number) => new Date(Date.parse(`${fecha}T00:00:00Z`) + n * DIA_MS).toISOString().slice(0, 10);
