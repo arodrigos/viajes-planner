@@ -1,6 +1,6 @@
-import type { CategoriaGasto, GastoEntrada } from "../lib/gastos/tipos";
-import type { EstadoMarca, MarcaEntrada } from "../lib/preparativos/validar";
-import { TOPE_RESERVAS, type ReservaEntrada } from "../lib/reservas/tipos";
+import type { CategoriaGasto, GastoEntrada } from "@/lib/gastos/tipos";
+import type { EstadoMarca, MarcaEntrada } from "@/lib/preparativos/validar";
+import { TOPE_RESERVAS, type ReservaEntrada } from "@/lib/reservas/tipos";
 
 // Solo contenido, sin acceso a base de datos: lo importan también los scripts
 // de la preview, que no pueden cargar los repositorios (server-only).
