@@ -595,6 +595,22 @@ hace el CI. Las comprobaciones SQL de `scripts/verificar-bd-prueba.sh`
 (`relleno`, `cupo`, `permisos`, `lugares`, `obsoleto`, `orden`, `choque`,
 `privilegios`) van contra esa misma base con `BD_URL`.
 
+### Auditoría de UI y UX
+
+`docs/auditoria-ux.md` guarda la línea base y los hallazgos; se valida con
+`node scripts/comprobar-auditoria.mjs docs/auditoria-ux.md`. Herramientas:
+
+```bash
+npm run auditar:contraste   # ratios WCAG de los tokens de globals.css (JSON; resumen en stderr)
+# contra una preview, con VERIFICACION_DIR para los ficheros perfiles.json y sesion.json:
+URL_OBJETIVO=... CORREO_ACCESO=... CODIGO_ACCESO=... npm run sembrar:perfiles
+npm run medir:vitals        # LCP, CLS e INP (mediana de 5 corridas) en vitals.json
+```
+
+Los perfiles `[prueba]` (vacío, a medias y largo) tienen datos inventados;
+`src/test-utils/perfiles-prueba.ts` los siembra en la base local y es
+idempotente.
+
 ### Ritmo e intereses con el modelo real
 
 `scripts/comprobar-ritmo-intereses.mjs` lee por stdin la salida de

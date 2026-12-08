@@ -13,6 +13,9 @@
     "test": "vitest run",
     "test:integration": "vitest run --config vitest.integration.config.mts",
     "test:e2e": "playwright test",
+    "auditar:contraste": "tsx scripts/auditar-contraste.ts",
+    "medir:vitals": "tsx scripts/medir-vitals.ts",
+    "sembrar:perfiles": "tsx scripts/sembrar-perfiles-prueba.ts",
     "comprobar:capturas": "tsx scripts/comprobar-capturas.mjs",
     "preparar:plan-prueba": "tsx scripts/preparar-plan-prueba.ts",
     "verificar:esqueleto": "bash scripts/verificar-esqueleto.sh",
@@ -68,7 +71,8 @@
     "pngjs": "^7.0.0",
     "tsx": "^4.23.13",
     "typescript": "^5",
-    "vitest": "^5.0.1"
+    "vitest": "^5.0.1",
+    "web-vitals": "6.2.3"
   },
   "overrides": {
     "zod": "^4.6.6"

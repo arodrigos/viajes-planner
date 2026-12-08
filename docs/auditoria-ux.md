@@ -1,0 +1,69 @@
+# Auditoría de UI y UX
+
+Informe vivo del refinamiento de errores y mejoras de interfaz. Lo abre el bloque b1 (línea base e inventario) y lo cierra b10 (qué corrigió cada PR). Se comprueba con `node scripts/comprobar-auditoria.mjs docs/auditoria-ux.md`.
+
+## Línea base
+
+Qué se mide y con qué (todo en `devDependencies` o scripts, nada en las rutas de servidor):
+
+- **Contraste de tokens** (`npm run auditar:contraste`, medido en esta pasada sobre `globals.css`): 34 pares auditados, 4 por debajo del umbral. `.atribucion-guia` en oscuro 2,66:1 (mínimo 4,5), `.marcador-parada` en oscuro 2,54:1 (mínimo 4,5), y `--borde` sobre `--background` 1,48:1 en claro y 1,88:1 en oscuro (mínimo 3 como borde de control).
+- **Vitals**: LCP, CLS e INP con `npm run medir:vitals` (5 corridas por ruta, mediana, 360x640 con CPU 4x y 4G lenta, y 1024x768). **Pendiente de medir**: la pasada de b1 no tenía `URL_OBJETIVO` ni la sesión del usuario de pruebas, así que la mediana de LCP, CLS e INP de `/plan/<largo>` en móvil no está en este informe. se mide contra la preview tras sembrar los perfiles (`npm run sembrar:perfiles`) y se anota aquí al cerrar.
+- **axe en claro y oscuro**: `comprobarAccesibilidad(page, excluir, { esquema })` ya admite el esquema, y `target-size` no se excluye. Recorrer las cuatro pantallas con los perfiles sembrados queda para la preview (misma razón).
+
+## Hallazgos
+
+Severidad: `no_logra_objetivo`, `con_esfuerzo` o `molestia`. La evidencia es «medida» (salida de un script), «código» (leído en la rama dev, con su fichero) o «issue» (abierto en el repo).
+
+| id | pantalla | severidad | criterio | evidencia | bloque |
+|---|---|---|---|---|---|
+| UX-01 | Reservas (lista) | con_esfuerzo | Heurística: coincidencia con el mundo real | issue #463: se enseña la llegada como hora principal de un vuelo o tren, no la salida | b2 |
+| UX-02 | Reservas (resumen) | molestia | Heurística: visibilidad del estado | issue #462: no dice cuántas de las 30 reservas quedan | b2 |
+| UX-03 | Reservas (tope) | molestia | NN/g: mensajes de error | issue #458: el tope de 30 se pinta como error y no como aviso | b2 |
+| UX-04 | Reservas (importar .ics) | con_esfuerzo | NN/g: mensajes de error | issue #457: los errores de importación no tienen estado ni captura propios | b2 |
+| UX-05 | Reservas (borrar) | con_esfuerzo | WCAG 2.2.1; Heurística: control del usuario | código: borrar una reserva no se puede deshacer | b2 |
+| UX-06 | Acceso (código) | no_logra_objetivo | WCAG 3.3.7 y 3.3.8; Heurística: control del usuario | código `PanelAcceso.tsx`: tras pedir el código no hay «Usar otro correo»; quien se equivoca de correo solo puede recargar y perder los criterios | b3 |
+| UX-07 | Acceso (código) | con_esfuerzo | Heurística: prevención de errores | código `PanelAcceso.tsx`: el botón de confirmar se deshabilita para validar el código en vez de explicarlo | b3 |
+| UX-08 | Acceso (código) | con_esfuerzo | web.dev: formularios con código por correo | código: al ir al correo y volver el móvil puede recargar la página y se pierde lo pendiente, y se pide otro código del cupo de 2 por hora | b3 |
+| UX-09 | Acceso (textos) | molestia | Heurística: consistencia | código: los textos del acceso están dentro del componente y no en `src/lib/textos/` | b3 |
+| UX-10 | Guía (atribución) | con_esfuerzo | WCAG 1.4.3 contraste mínimo | medida: `.atribucion-guia` usa `var(--muted, #555)`, variable que no existe; 2,66:1 en oscuro | b4 |
+| UX-11 | Mapa (marcadores) | con_esfuerzo | WCAG 1.4.3 contraste mínimo | medida: `.marcador-parada` pone `#fff` sobre `--foco`; 2,54:1 en oscuro | b4 |
+| UX-12 | Todas (bordes de control) | con_esfuerzo | WCAG 1.4.11 contraste no textual | medida: `--borde` sobre `--background` da 1,48:1 en claro y 1,88:1 en oscuro | b4 |
+| UX-13 | Reservas (hora) | molestia | Heurística: consistencia | código: `.hora-reserva` usa `--texto-grande`, un token que no estaba definido en `:root` | b4 |
+| UX-14 | Todas | molestia | web.dev: prefers-color-scheme | código: falta `theme-color` con `media` para claro y oscuro | b4 |
+| UX-15 | Plan (orden y arreglos) | con_esfuerzo | WCAG 2.2.1 límite de tiempo | código: el aviso de «Movida al…» y de «No me hace falta» caduca solo a los 5 s | b5 |
+| UX-16 | Plan (gastos) | con_esfuerzo | WCAG 2.2.1 límite de tiempo | código: el deshacer de un gasto dura 8 s | b5 |
+| UX-17 | Plan (foco) | no_logra_objetivo | WCAG 2.4.11 foco no oculto | código: el carril de días fijo y el aviso de abajo pueden tapar el elemento enfocado con el teclado | b5 |
+| UX-18 | Plan (hojas) | con_esfuerzo | Heurística: control del usuario | código: la hoja Arreglar no se cierra con Esc ni con Atrás del navegador | b5 |
+| UX-19 | Plan (mover paradas) | con_esfuerzo | WCAG 2.5.7 movimientos de arrastre | código: mover una parada depende de arrastrar | b5 |
+| UX-20 | Plan (cabecera) | molestia | Heurística: reconocer antes que recordar | código: el plan no enlaza a «Mis viajes» desde su cabecera | b5 |
+| UX-21 | Mis viajes | con_esfuerzo | NN/g: estados vacíos | código: sin viajes no explica qué aparecerá ni da la acción directa | b6 |
+| UX-22 | Progreso del trabajo | con_esfuerzo | Heurística: visibilidad del estado (H2) | código: `/trabajos/[id]` no enseña pasos ni cuánto suele tardar ni qué hacer si falla | b6 |
+| UX-23 | Mis viajes (tarjeta) | molestia | Heurística: visibilidad del estado | código: la tarjeta del viaje que se prepara no dice en qué paso va | b6 |
+| UX-24 | Errores y confirmaciones | con_esfuerzo | NN/g: guía de mensajes de error | código: confirmaciones de quitar acceso y eliminar viaje no nombran el elemento ni la consecuencia | b7 |
+| UX-25 | Plan sin conexión | con_esfuerzo | web.dev: UX sin conexión | issue #461: el espejo de preparativos puede enseñar desmarcada una marca hecha tras recargar | b8 |
+| UX-26 | Plan sin conexión | con_esfuerzo | Heurística: visibilidad del estado | código: no se ve cuántos cambios faltan por subir ni hay «Subir ahora» | b8 |
+| UX-27 | Plan (importar reservas) | con_esfuerzo | Core Web Vitals: LCP e INP | issue #456: el módulo de importación `.ics` entra en la copia del servidor | b9 |
+| UX-28 | Plan largo | con_esfuerzo | Core Web Vitals: LCP, CLS | código: el mapa y las fotos no reservan hueco ni cargan en diferido | b9 |
+| UX-29 | Acceso (pedir código) | con_esfuerzo | CWE-208 | issue #387: el tiempo de respuesta de «pedir código» distingue correos autorizados | b10 |
+| UX-30 | Ficha de Google | con_esfuerzo | CWE-770 | issue #240: cualquiera con la parada en su plan puede marcar obsoleto un lugar compartido y gastar cupo | b10 |
+| UX-31 | Pruebas en preview | con_esfuerzo | CWE-532 | issue #241: los registros de la suite pueden volcar el bypass de Vercel o el token de sesión | b10 |
+| UX-32 | /api/salud | con_esfuerzo | CWE-770 | issue #201: la petición anónima recalcula contadores con la clave de servicio | b10 |
+| UX-33 | Documentación | molestia | Heurística: ayuda y documentación | código: el README y `CLAUDE.md` hablan de producción aunque el producto solo tiene dev | b10 |
+| UX-34 | Navegación principal | molestia | Material 3: navegación adaptativa | código: no hay barra inferior en móvil ni rail en escritorio; el brief prohíbe tocar la navegación | propuesta |
+| UX-35 | Tipografía e identidad | molestia | Pulido de identidad | código: Arial como única fuente; cambiarla es identidad y el brief lo excluye | propuesta |
+| UX-36 | Mapa en oscuro | molestia | web.dev: prefers-color-scheme | código: las teselas del mapa y la ficha de Google siguen claras en modo oscuro | propuesta |
+| UX-37 | Cabeceras de seguridad | con_esfuerzo | ASVS 3.4.3 | código: no hay CSP propia; con nonce obliga a render dinámico y empeora el LCP | propuesta |
+| UX-38 | Plan en escritorio | molestia | Material 3: anchos grandes | código: a 1024 px el plan es una columna; lista y mapa lado a lado cambia la maqueta | propuesta |
+
+## Propuestas no construidas
+
+Se dejan fuera porque el brief prohíbe tocar la navegación principal, la identidad visual o la base de datos, o porque son funcionalidad nueva:
+
+- **Barra de navegación inferior en móvil y rail en escritorio** (UX-34): Material 3. Toca la navegación.
+- **Inter en lugar de Arial, color por sección en Reservas, Gastos, Compartir y Guía, imágenes de cabecera** (UX-35): cambian la identidad.
+- **Mapa y ficha de Google en tema oscuro** (UX-36): piden otro estilo de OpenFreeMap y configurar el UI Kit, sin verificar.
+- **Lista y mapa lado a lado a 1024 px** (UX-38): cambia la maqueta del plan y sus goldens.
+- **Cabeceras CSP, HSTS y Referrer-Policy** (UX-37): la CSP con nonce obliga a renderizar en dinámico y choca con el objetivo de LCP.
+- **#338, revocar USAGE del esquema a anon y authenticated**: necesita una migración con REVOKE, que no es aditiva.
+- **Deshacer quitar un acceso o eliminar el viaje entero**: exigiría guardar el estado borrado en la base. Conservan su confirmación con el nombre del elemento.
+- **Medición de campo (RUM) guardada**: exige una tabla nueva o un servicio de terceros.
