@@ -417,6 +417,18 @@ pendiente (criterios, correo y que el código ya se pidió) vive solo en
 caduca a la hora y se borra al entrar: recargar no pide otro código. Los textos
 están en `src/lib/textos/acceso.ts`.
 
+### Errores y confirmaciones
+
+El formulario de criterios valida al salir de cada campo y al pulsar
+«Continuar» (nunca al teclear): el mensaje sale junto al campo, con
+`aria-invalid` y `aria-describedby`, y el foco va al primero que falla. Si
+pedir el plan falla, el texto se elige por el estado de la respuesta (red caída,
+401, 429, 5xx), nunca por el cuerpo, y lo escrito se conserva. Las reglas de
+estilo de los textos (errores que dicen qué hacer, botones con verbo) las
+comprueba `src/lib/textos/__tests__/guia-estilo.test.ts` sobre todo el catálogo.
+«Eliminar» un viaje y «Quitar acceso» piden confirmación con «Cancelar» enfocado;
+Cancelar y Esc no envían nada y devuelven el foco.
+
 En el paso del código, «Pedir otro código» (disponible 60 s después del envío
 anterior) muestra «Enviando otro código…» mientras espera. Si la petición
 falla, aparece un aviso propio junto al botón (`role="alert"`), la cuenta atrás
