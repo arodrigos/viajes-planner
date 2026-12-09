@@ -68,7 +68,8 @@ licencia compartir igual. Las reglas que impone al código están en
 - **Añadir al calendario**: descarga un `.ics` del plan.
 - **Infografía**: lámina del plan, visible dentro de él.
 - **Sin conexión**: la app se instala (PWA) y un service worker (Serwist)
-  guarda una copia del plan y de sus fotos para abrirlo sin red. Además, el botón «Guardar mapas para
+  guarda una copia del plan y de sus fotos para abrirlo sin red. Arriba del plan, un aviso único dice cuándo se guardó la copia y cuántos cambios
+  (marcas y gastos) faltan por subir, con «Subir ahora»; las marcas ya hechas salen marcadas desde el primer pintado. Además, el botón «Guardar mapas para
   usar sin red» descarga en el dispositivo los mapas de cada día con
   paradas ubicadas, con aviso previo del tamaño estimado y del progreso. Solo
   descarga al pulsarlo y con los límites que pide OpenFreeMap (zooms 10 a 14,

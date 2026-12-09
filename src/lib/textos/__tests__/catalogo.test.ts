@@ -8,7 +8,7 @@ const PROHIBIDAS = ["única forma de volver", "por favor", "haz clic", "haga cli
 
 // Lista cerrada de verbos con los que puede empezar un botón (guía de estilo,
 // «Botones y enlaces»). Ampliarla es una decisión, no un descuido.
-const VERBOS_BOTON = ["Cuéntanos", "Pedir", "Reintentar", "Cerrar", "Eliminar", "Cancelar", "Continuar", "Guardar", "Añadir", "Regenerar", "Marcar", "Usar", "Entrar", "Ver", "Abrir", "Descargar", "Ir", "Planificar", "Cambiar"];
+const VERBOS_BOTON = ["Cuéntanos", "Pedir", "Reintentar", "Cerrar", "Eliminar", "Cancelar", "Continuar", "Guardar", "Añadir", "Regenerar", "Marcar", "Usar", "Entrar", "Ver", "Abrir", "Descargar", "Ir", "Planificar", "Cambiar", "Subir"];
 
 const MAX_AYUDA = 140;
 const MAX_BOTON = 40;

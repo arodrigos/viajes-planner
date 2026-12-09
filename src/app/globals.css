@@ -1510,3 +1510,21 @@ footer a,
 .texto-peligro {
   color: var(--peligro-texto);
 }
+
+/* Franja de red del plan (b8): arriba, bajo la cabecera, con «Subir ahora». */
+.aviso-red {
+  display: grid;
+  gap: var(--espacio-2);
+  margin: 0;
+  padding: var(--espacio-2);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-pequeno);
+  font-size: var(--texto-pequeno);
+}
+.aviso-red p {
+  margin: 0;
+}
+.etiqueta-con-pendiente {
+  display: grid;
+  gap: var(--espacio-1);
+}

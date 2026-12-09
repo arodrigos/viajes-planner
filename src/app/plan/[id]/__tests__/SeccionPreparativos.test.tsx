@@ -53,8 +53,8 @@ describe("SeccionPreparativos", () => {
     await abrir();
     const antes = screen.getByTestId("preparativos-progreso").textContent!;
     expect(antes).toMatch(/^0 de \d+ listos$/);
-    await userEvent.click(screen.getByRole("checkbox", { name: "Pañales" }));
-    expect(screen.getByRole("checkbox", { name: "Pañales" })).toBeChecked();
+    await userEvent.click(screen.getByRole("checkbox", { name: /^Pañales( Pendiente de subir)?$/ }));
+    expect(screen.getByRole("checkbox", { name: /^Pañales( Pendiente de subir)?$/ })).toBeChecked();
     expect(screen.getByTestId("preparativos-progreso")).toHaveTextContent(/^1 de \d+ listos$/);
     await waitFor(() => expect(s.puts).toHaveLength(1));
     expect(s.puts[0].url).toBe("/api/plan/p1/preparativos/panales");
@@ -68,18 +68,18 @@ describe("SeccionPreparativos", () => {
     // Con el GET posterior a la subida retenido se ve el hueco que antes dejaba la fila desmarcada.
     let soltar!: () => void;
     s.retenerGet = new Promise<void>((r) => { soltar = r; });
-    await userEvent.click(screen.getByRole("checkbox", { name: "Pañales" }));
+    await userEvent.click(screen.getByRole("checkbox", { name: /^Pañales( Pendiente de subir)?$/ }));
     await waitFor(() => expect(s.puts).toHaveLength(1));
     await waitFor(() => expect(screen.queryByTestId("preparativos-sin-subir")).toBeNull());
-    expect(screen.getByRole("checkbox", { name: "Pañales" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: /^Pañales( Pendiente de subir)?$/ })).toBeChecked();
     expect(screen.getByTestId("preparativos-progreso")).toHaveTextContent(/^1 de \d+ listos$/);
     // Segundo toque en ese hueco: parte de «hecho» y desmarca.
-    await userEvent.click(screen.getByRole("checkbox", { name: "Pañales" }));
-    expect(screen.getByRole("checkbox", { name: "Pañales" })).not.toBeChecked();
+    await userEvent.click(screen.getByRole("checkbox", { name: /^Pañales( Pendiente de subir)?$/ }));
+    expect(screen.getByRole("checkbox", { name: /^Pañales( Pendiente de subir)?$/ })).not.toBeChecked();
     soltar();
     await waitFor(() => expect(s.puts.at(-1)?.cuerpo.estado).toBe("pendiente"));
     await waitFor(() => expect(screen.queryByTestId("preparativos-sin-subir")).toBeNull());
-    expect(screen.getByRole("checkbox", { name: "Pañales" })).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: /^Pañales( Pendiente de subir)?$/ })).not.toBeChecked();
   });
 
   it("lis-ac2: sin red queda pendiente y al volver se sube sola", async () => {
@@ -87,8 +87,8 @@ describe("SeccionPreparativos", () => {
     montar();
     await abrir();
     s.enLinea = false;
-    await userEvent.click(screen.getByRole("checkbox", { name: "Protector solar" }));
-    expect(screen.getByRole("checkbox", { name: "Protector solar" })).toBeChecked();
+    await userEvent.click(screen.getByRole("checkbox", { name: /^Protector solar( Pendiente de subir)?$/ }));
+    expect(screen.getByRole("checkbox", { name: /^Protector solar( Pendiente de subir)?$/ })).toBeChecked();
     await waitFor(() => expect(screen.getByTestId("preparativos-sin-subir")).toHaveTextContent("1 cambio pendiente de subir"));
     expect(screen.getAllByTestId("preparativo-pendiente")).toHaveLength(1);
     s.enLinea = true;
@@ -124,7 +124,7 @@ describe("SeccionPreparativos", () => {
     s.put = 400;
     montar();
     await abrir();
-    await userEvent.click(screen.getByRole("checkbox", { name: "Pañales" }));
+    await userEvent.click(screen.getByRole("checkbox", { name: /^Pañales( Pendiente de subir)?$/ }));
     expect(await screen.findByTestId("preparativo-rechazado")).toHaveTextContent("No se ha podido guardar: vuelve a marcarlo");
   });
 
@@ -133,7 +133,7 @@ describe("SeccionPreparativos", () => {
     s.put = 401;
     montar();
     await abrir();
-    await userEvent.click(screen.getByRole("checkbox", { name: "Pañales" }));
+    await userEvent.click(screen.getByRole("checkbox", { name: /^Pañales( Pendiente de subir)?$/ }));
     expect(await screen.findByTestId("preparativos-sin-sesion")).toHaveTextContent("Entra de nuevo para subir tus marcas");
     expect(screen.getByTestId("preparativo-pendiente")).toBeInTheDocument();
   });
@@ -147,7 +147,7 @@ describe("SeccionPreparativos", () => {
     s.get = 200;
     s.marcas = [{ elemento: "panales", estado: "hecho", actualizado_cliente: "2027-01-01T00:00:00.000Z" }];
     await userEvent.click(screen.getByRole("button", { name: "Reintentar" }));
-    await waitFor(() => expect(screen.getByRole("checkbox", { name: "Pañales" })).toBeChecked());
+    await waitFor(() => expect(screen.getByRole("checkbox", { name: /^Pañales( Pendiente de subir)?$/ })).toBeChecked());
     expect(screen.queryByTestId("preparativos-error-marcas")).toBeNull();
   });
 
@@ -156,13 +156,13 @@ describe("SeccionPreparativos", () => {
     s.marcas = [{ elemento: "panales", estado: "hecho", actualizado_cliente: "2027-01-01T00:00:00.000Z" }];
     const primera = montar();
     await abrir();
-    await waitFor(() => expect(screen.getByRole("checkbox", { name: "Pañales" })).toBeChecked());
+    await waitFor(() => expect(screen.getByRole("checkbox", { name: /^Pañales( Pendiente de subir)?$/ })).toBeChecked());
     primera.unmount();
     s.enLinea = false;
     montar();
     await abrir();
     await waitFor(() => expect(screen.getByTestId("preparativos-copia")).toHaveTextContent(/^Sin conexión: tus marcas de /));
-    expect(screen.getByRole("checkbox", { name: "Pañales" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: /^Pañales( Pendiente de subir)?$/ })).toBeChecked();
   });
 
   it("lis-ac10: con el plan aún generándose se ve el mensaje y no hay lista", async () => {
@@ -177,7 +177,7 @@ describe("SeccionPreparativos", () => {
     servidor();
     montar();
     await abrir();
-    await userEvent.click(screen.getByRole("checkbox", { name: "Pañales" }));
+    await userEvent.click(screen.getByRole("checkbox", { name: /^Pañales( Pendiente de subir)?$/ }));
     expect(screen.getAllByRole("status").some((n) => n.textContent === "Pañales: marcado")).toBe(true);
   });
 });

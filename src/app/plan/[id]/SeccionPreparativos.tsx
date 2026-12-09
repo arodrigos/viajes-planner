@@ -9,6 +9,7 @@ import type { EstadoMarca } from "@/lib/preparativos/validar";
 import { claveMarca, componerLista, progreso, sinSubir, type ElementoVista, type MarcaLocal } from "@/lib/preparativos/vista";
 import type { TipoReserva } from "@/lib/reservas/tipos";
 import { esperaMs, type OperacionCola } from "@/lib/sinConexion/colaSalida";
+import { leerEspejoConPendientes } from "@/lib/sinConexion/espejo";
 import { TEXTOS_PREPARATIVOS as T } from "@/lib/textos/preparativos";
 
 interface Props {
@@ -63,6 +64,10 @@ export function SeccionPreparativos({ planId, datos, latitud, tiposReserva }: Pr
   const ultimoSello = useRef(0);
   const anteriores = useRef<OperacionCola[]>([]);
   const montado = useRef(true);
+  const marcasRef = useRef<MarcaLocal[] | null>(null);
+  useEffect(() => {
+    marcasRef.current = marcas;
+  }, [marcas]);
   useEffect(() => {
     montado.current = true;
     return () => {
@@ -87,7 +92,16 @@ export function SeccionPreparativos({ planId, datos, latitud, tiposReserva }: Pr
       const siguen = new Set(pendientes.map((o) => o.clave));
       const subidas = anteriores.current.filter((o) => o.estado !== "rechazada" && !siguen.has(o.clave));
       anteriores.current = pendientes;
-      if (subidas.length > 0) setMarcas((m) => aplicarSubidas(m, subidas, planId));
+      if (subidas.length > 0) {
+        // El espejo sigue lo que el servidor acaba de aceptar aunque la sección esté
+        // cerrada: si no, al recargar sin red la marca subida volvería a verse sin marcar (#461).
+        const nuevas = marcasRef.current ? aplicarSubidas(marcasRef.current, subidas, planId) : null;
+        if (nuevas) {
+          marcasRef.current = nuevas;
+          setMarcas(nuevas);
+          void colaPreparativos().guardarEspejo(planId, nuevas.map((m) => ({ id: m.elemento, ...m }))).catch(() => undefined);
+        } else setMarcas((m) => aplicarSubidas(m, subidas, planId));
+      }
       setOperaciones(pendientes);
     } catch {
       if (montado.current) setOperaciones([]);
@@ -117,7 +131,7 @@ export function SeccionPreparativos({ planId, datos, latitud, tiposReserva }: Pr
   const sincronizar = useCallback(async () => {
     try {
       const { subidas } = await colaPreparativos().sincronizar();
-      if (subidas > 0 && abiertaRef.current) await traerDelServidor();
+      if (subidas > 0) await traerDelServidor();
     } catch {
       // El siguiente disparador (red, visibilidad) lo recoge.
     }
@@ -127,7 +141,9 @@ export function SeccionPreparativos({ planId, datos, latitud, tiposReserva }: Pr
   const cargar = useCallback(async () => {
     const copia = await colaPreparativos().leerEspejo<MarcaLocal & { id: string }>(planId).catch(() => null);
     if (!montado.current) return;
-    if (copia) setMarcas(copia.datos);
+    const pendientes = await colaPreparativos().pendientes(planId).catch(() => []);
+    if (!montado.current) return;
+    if (copia) setMarcas(leerEspejoConPendientes(copia.datos, pendientes, claveMarca(planId, "")));
     await refrescarOperaciones();
     await sincronizar();
     const ok = await traerDelServidor();
@@ -139,6 +155,22 @@ export function SeccionPreparativos({ planId, datos, latitud, tiposReserva }: Pr
       setMarcas((m) => m ?? []);
     }
   }, [planId, refrescarOperaciones, sincronizar, traerDelServidor]);
+
+  // El espejo se lee al montar y no al abrir: así, al desplegar la sección, la lista ya
+  // sale con las marcas guardadas en el primer pintado y nunca pasa por «sin marcar».
+  useEffect(() => {
+    let vivo = true;
+    void (async () => {
+      const [copia, pendientes] = await Promise.all([
+        colaPreparativos().leerEspejo<MarcaLocal & { id: string }>(planId).catch(() => null),
+        colaPreparativos().pendientes(planId).catch(() => []),
+      ]);
+      if (vivo && copia) setMarcas((m) => m ?? leerEspejoConPendientes(copia.datos, pendientes, claveMarca(planId, "")));
+    })();
+    return () => {
+      vivo = false;
+    };
+  }, [planId]);
 
   useEffect(() => {
     abiertaRef.current = abierta;
@@ -238,7 +270,10 @@ export function SeccionPreparativos({ planId, datos, latitud, tiposReserva }: Pr
     <li key={e.id} className="fila-preparativo" data-testid="preparativo" data-estado={e.estado} data-subida={e.subida}>
       <label className="casilla-preparativo">
         <input type="checkbox" checked={e.estado === "hecho"} onChange={() => void alternar(e)} />
-        <span className={e.estado === "hecho" ? "texto-hecho" : undefined}>{e.texto}</span>
+        <span className="etiqueta-con-pendiente">
+          <span className={e.estado === "hecho" ? "texto-hecho" : undefined}>{e.texto}</span>{" "}
+          {(e.subida === "pendiente" || e.subida === "sin-sesion") && <span className="marca-pendiente" data-testid="preparativo-pendiente">{T.pendiente}</span>}
+        </span>
       </label>
       <p className="ayuda porque-preparativo">
         {T.porque} {e.porque}
@@ -249,7 +284,6 @@ export function SeccionPreparativos({ planId, datos, latitud, tiposReserva }: Pr
           </>
         )}
       </p>
-      {(e.subida === "pendiente" || e.subida === "sin-sesion") && <span className="marca-pendiente" data-testid="preparativo-pendiente">{T.pendiente}</span>}
       {e.subida === "rechazada" && (
         <span role="alert" className="gasto-rechazado" data-testid="preparativo-rechazado">
           {T.rechazada}{" "}
@@ -291,9 +325,11 @@ export function SeccionPreparativos({ planId, datos, latitud, tiposReserva }: Pr
             </p>
           )}
           {errorEncolar && <p role="alert">{T.errorEncolar}</p>}
-          {total > 0 && <progress value={hechos} max={total} aria-label={T.progreso(hechos, total)} />}
-          {lista.length === 0 && <p className="ayuda">{T.vacia}</p>}
+          {marcas === null && <p className="ayuda" role="status" data-testid="preparativos-cargando">{T.cargando}</p>}
+          {marcas !== null && total > 0 && <progress value={hechos} max={total} aria-label={T.progreso(hechos, total)} />}
+          {marcas !== null && lista.length === 0 && <p className="ayuda">{T.vacia}</p>}
           {ORDEN.map((cat) => {
+            if (marcas === null) return null;
             const items = lista.filter((e) => e.categoria === cat && e.estado !== "no_hace_falta");
             if (items.length === 0) return null;
             return (

@@ -35,6 +35,7 @@ export const TEXTOS_PREPARATIVOS = {
   errorMarcas: "No se han podido cargar tus marcas. Puedes seguir marcando; se suben cuando haya conexión",
   reintentar: "Reintentar",
   sinRed: (cuando: string) => `Sin conexión: tus marcas de ${cuando}`,
+  cargando: "Cargando tus marcas…",
   generando: "La lista aparece cuando el viaje esté listo",
   errorEncolar: "No se ha podido guardar la marca en este dispositivo. Inténtalo de nuevo",
   vacia: "Con los datos de este viaje no hay nada que preparar",
