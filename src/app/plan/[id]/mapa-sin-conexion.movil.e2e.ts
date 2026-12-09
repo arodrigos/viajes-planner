@@ -187,9 +187,11 @@ test.describe("mapa sin conexión", () => {
     await pagina.goto(`/plan/${planId}?dia=1`);
     await esperarControlador(pagina);
     await expect(pagina.getByRole("heading", { name: DESTINO, exact: true })).toBeVisible();
+    await pagina.locator(".contenedor-mapa-dia").scrollIntoViewIfNeeded();
     await expect(pagina.locator(".marcador-parada")).toHaveCount(2);
     for (const dia of [2, 3, 1, 2]) {
       await pagina.goto(`/plan/${planId}?dia=${dia}`);
+      await pagina.locator(".contenedor-mapa-dia").scrollIntoViewIfNeeded();
       await expect(pagina.locator(".marcador-parada")).toHaveCount(2);
     }
     expect(await clavesMapa(pagina)).toEqual([]);
@@ -197,6 +199,7 @@ test.describe("mapa sin conexión", () => {
 
     // p4m-ac1: «Calculando…» y luego «Guardando día X de N…».
     await pagina.goto(`/plan/${planId}?dia=2`);
+    await pagina.locator(".contenedor-mapa-dia").scrollIntoViewIfNeeded();
     await expect(pagina.locator(".marcador-parada")).toHaveCount(2);
     await pagina.waitForLoadState("networkidle");
     // El mapa vivo de la página pide sus propias teselas; el tope de 3 es del guardado.
@@ -231,16 +234,22 @@ test.describe("mapa sin conexión", () => {
 
     // p4m-ac2: sin red, el día 2 conserva el mapa y sus marcadores.
     await pagina.goto(`/plan/${planId}?dia=2`);
+    await pagina.locator(".contenedor-mapa-dia").scrollIntoViewIfNeeded();
     await expect(pagina.locator(".marcador-parada")).toHaveCount(2);
     await contexto.unrouteAll({ behavior: "ignoreErrors" });
     await contexto.setOffline(true);
     await pagina.reload();
     await expect(pagina).toHaveURL(new RegExp(`/sin-conexion\\?plan=${planId}&dia=2$`));
+    await pagina.locator(".contenedor-mapa-dia").scrollIntoViewIfNeeded();
     await expect(pagina.locator(".contenedor-mapa-dia")).toHaveAttribute("data-recorrido-puntos", "2");
+    await pagina.locator(".contenedor-mapa-dia").scrollIntoViewIfNeeded();
     await expect(pagina.locator(".marcador-parada")).toHaveCount(2);
+    await pagina.locator(".contenedor-mapa-dia").scrollIntoViewIfNeeded();
     await expect(pagina.locator("canvas.maplibregl-canvas")).toBeVisible();
     await expect(pagina.locator(".mapa-no-disponible")).toHaveCount(0);
+    await pagina.locator(".contenedor-mapa-dia").scrollIntoViewIfNeeded();
     await expect(pagina.locator(".maplibregl-ctrl-attrib")).toBeAttached();
+    await pagina.locator(".contenedor-mapa-dia").scrollIntoViewIfNeeded();
     await expect(pagina.locator(".maplibregl-ctrl-attrib")).toContainText("OpenFreeMap");
     await expect(pagina.getByText(/Guardado para usar sin red: días 1 a 3/)).toBeVisible();
     await capturarEnTres(pagina, "dia2-sin-red");

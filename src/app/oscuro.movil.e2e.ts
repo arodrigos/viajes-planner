@@ -98,7 +98,9 @@ async function sembrarPlan(email: string) {
 async function abrirPlan(contexto: BrowserContext, planId: string): Promise<Page> {
   const page = await contexto.newPage();
   await page.goto(`/plan/${planId}?dia=1`);
+  await page.locator(".contenedor-mapa-dia").scrollIntoViewIfNeeded();
   await expect(page.locator(".marcador-parada")).toHaveCount(2, { timeout: 20_000 });
+  await page.locator(".contenedor-mapa-dia").scrollIntoViewIfNeeded();
   await expect(page.locator("canvas.maplibregl-canvas")).toBeVisible();
   return page;
 }
@@ -114,6 +116,7 @@ for (const esquema of ["light", "dark"] as const) {
     await page.mouse.move(-1, -1);
 
     // b4-ac5: relleno --foco, número --texto-sobre-foco y borde de 2 px --background.
+    await page.locator(".contenedor-mapa-dia").scrollIntoViewIfNeeded();
     const marcador = page.locator('.marcador-parada[data-orden="1"]');
     const estilo = await marcador.evaluate((e) => {
       const s = getComputedStyle(e);

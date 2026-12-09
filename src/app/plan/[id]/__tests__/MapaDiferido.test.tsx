@@ -56,15 +56,14 @@ describe("MapaDiferido (b9-ac2)", () => {
     expect(await screen.findByTestId("mapa-falso")).toBeTruthy();
   });
 
-  it("sin hacer scroll monta el mapa pasado el respiro, para que existan sus marcadores", async () => {
+  it("sin hacer scroll no monta el mapa por mucho que pase el tiempo (b9-ac2)", async () => {
     vi.useFakeTimers();
     try {
       falsoObservador();
       render(<MapaDiferido puntos={puntos as never} alto={200} onSeleccionarParada={() => {}} />);
-      await act(async () => vi.advanceTimersByTime(1400));
+      await act(async () => vi.advanceTimersByTime(60_000));
       expect(screen.queryByTestId("mapa-falso")).toBeNull();
-      await act(async () => vi.advanceTimersByTime(200));
-      expect(screen.getByTestId("mapa-falso")).toBeTruthy();
+      expect(screen.getByTestId("mapa-hueco")).toBeTruthy();
     } finally {
       vi.useRealTimers();
     }

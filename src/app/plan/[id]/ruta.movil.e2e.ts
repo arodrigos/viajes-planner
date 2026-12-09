@@ -99,6 +99,7 @@ test("cada día nombra su ciudad y su mapa se centra en ella (etv-ac2)", async (
   const { contexto, pagina } = await abrirPlan(browser, clienteDePrueba("servicio"), "coche", "dias");
   const chips = pagina.getByRole("navigation", { name: "Días del viaje" }).getByRole("link");
   const centroDelDia = async () => {
+    await pagina.locator(".contenedor-mapa-dia").scrollIntoViewIfNeeded();
     const texto = await pagina.locator(".contenedor-mapa-dia").getAttribute("data-centro");
     const [lat, lon] = (texto ?? "").split(",").map(Number);
     return { lat, lon };

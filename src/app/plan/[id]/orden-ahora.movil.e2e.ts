@@ -21,6 +21,7 @@ test("Ahora, Sal a las y el mapa siguen el orden nuevo (reo-ac5)", async ({ brow
 
   const ahora = pagina.getByRole("region", { name: "Ahora" });
   await expect(ahora).toContainText("Alfa");
+  await pagina.locator(".contenedor-mapa-dia").scrollIntoViewIfNeeded();
   await expect(pagina.locator('.marcador-parada[data-orden="1"]')).toHaveAttribute("data-parada-id", "a");
 
   await pagina.getByRole("button", { name: "Bajar Alfa" }).click();
@@ -29,7 +30,9 @@ test("Ahora, Sal a las y el mapa siguen el orden nuevo (reo-ac5)", async ({ brow
 
   await expect(ahora).toContainText("Beta");
   await expect(ahora).not.toContainText("Alfa");
+  await pagina.locator(".contenedor-mapa-dia").scrollIntoViewIfNeeded();
   await expect(pagina.locator('.marcador-parada[data-orden="1"]')).toHaveAttribute("data-parada-id", "b");
+  await pagina.locator(".contenedor-mapa-dia").scrollIntoViewIfNeeded();
   await expect(pagina.locator('.marcador-parada[data-orden="2"]')).toHaveAttribute("data-parada-id", "a");
 
   await capturar(pagina, "reordenar-dia", "ahora-tras-ordenar");

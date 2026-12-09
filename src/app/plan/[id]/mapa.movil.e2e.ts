@@ -114,11 +114,14 @@ test("el mapa del día numera los marcadores en orden de franja, resalta la tarj
 
   // map-ac1: canvas presente, 3 marcadores numerados 1,2,3 en orden de
   // franja (mañana, comida, tarde), recorrido con 3 puntos.
+  await pagina.locator(".contenedor-mapa-dia").scrollIntoViewIfNeeded();
   await expect(pagina.locator("canvas.maplibregl-canvas")).toBeVisible();
   const marcadores = pagina.locator(".marcador-parada");
   await expect(marcadores).toHaveCount(3);
+  await pagina.locator(".contenedor-mapa-dia").scrollIntoViewIfNeeded();
   await expect(pagina.locator(".contenedor-mapa-dia")).toHaveAttribute("data-recorrido-puntos", "3");
   for (const [indice, idEsperado] of ["p-manana", "p-comida", "p-tarde"].entries()) {
+    await pagina.locator(".contenedor-mapa-dia").scrollIntoViewIfNeeded();
     const marcador = pagina.locator(`.marcador-parada[data-orden="${indice + 1}"]`);
     await expect(marcador).toHaveAttribute("data-parada-id", idEsperado);
   }
@@ -242,6 +245,10 @@ test("el mapa ocupa su hueco desde el primer pintado: la caja no cambia de alto 
   const contexto = await browser.newContext({ viewport: { width: 360, height: 640 } });
   await iniciarSesion(contexto, correo);
   const pagina = await contexto.newPage();
+  const peticionesMapa: string[] = [];
+  pagina.on("request", (r) => {
+    if (/maplibre/i.test(new URL(r.url()).pathname)) peticionesMapa.push(new URL(r.url()).pathname);
+  });
   await pagina.goto(`/plan/${planId}?dia=1`);
   await expect(pagina.getByRole("heading", { name: DESTINO, exact: true })).toBeVisible();
 
@@ -249,6 +256,9 @@ test("el mapa ocupa su hueco desde el primer pintado: la caja no cambia de alto 
   const contenedor = pagina.locator(".contenedor-mapa-dia");
   await expect(contenedor).toHaveCount(1);
   const antes = (await contenedor.boundingBox())!.height;
+  // Sin desplazar, el mapa no se ha montado ni se ha pedido su código.
+  await expect(pagina.locator("canvas.maplibregl-canvas")).toHaveCount(0);
+  expect(peticionesMapa).toEqual([]);
 
   await contenedor.scrollIntoViewIfNeeded();
   await expect(pagina.locator("canvas.maplibregl-canvas")).toBeVisible();

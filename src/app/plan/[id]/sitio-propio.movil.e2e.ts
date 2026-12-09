@@ -155,6 +155,7 @@ test("un sitio resuelto enseña su marcador numerado y ya no dice «Buscando…�
   await expect(fassi).not.toContainText("Buscando…");
   // Sin foto sembrada, el hueco de fotos-sin-datos.
   await expect(fassi.getByText("Sin foto")).toBeVisible();
+  await pagina.locator(".contenedor-mapa-dia").scrollIntoViewIfNeeded();
   const marcador = pagina.locator('.marcador-parada[data-orden="4"]');
   await expect(marcador).toHaveCount(1);
   await capturarTres(pagina, "resuelto");
