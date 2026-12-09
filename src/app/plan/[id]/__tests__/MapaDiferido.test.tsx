@@ -55,4 +55,18 @@ describe("MapaDiferido (b9-ac2)", () => {
     render(<MapaDiferido puntos={puntos as never} alto={200} onSeleccionarParada={() => {}} />);
     expect(await screen.findByTestId("mapa-falso")).toBeTruthy();
   });
+
+  it("sin hacer scroll monta el mapa pasado el respiro, para que existan sus marcadores", async () => {
+    vi.useFakeTimers();
+    try {
+      falsoObservador();
+      render(<MapaDiferido puntos={puntos as never} alto={200} onSeleccionarParada={() => {}} />);
+      await act(async () => vi.advanceTimersByTime(1400));
+      expect(screen.queryByTestId("mapa-falso")).toBeNull();
+      await act(async () => vi.advanceTimersByTime(200));
+      expect(screen.getByTestId("mapa-falso")).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
