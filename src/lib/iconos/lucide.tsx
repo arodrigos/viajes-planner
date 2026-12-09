@@ -97,11 +97,29 @@ export function IconoX({ tamano = 20 }: { tamano?: number }) {
   );
 }
 
+export function IconoFlechaIzquierda({ tamano = 20 }: { tamano?: number }) {
+  return (
+    <Lucide nombre="arrow-left" tamano={tamano}>
+      <path d="m12 19-7-7 7-7" />
+      <path d="M19 12H5" />
+    </Lucide>
+  );
+}
+
 export function IconoWallet({ tamano = 20 }: { tamano?: number }) {
   return (
     <Lucide nombre="wallet" tamano={tamano}>
       <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
       <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
+    </Lucide>
+  );
+}
+
+export function IconoFlechaArriba({ tamano = 20 }: { tamano?: number }) {
+  return (
+    <Lucide nombre="arrow-up" tamano={tamano}>
+      <path d="m5 12 7-7 7 7" />
+      <path d="M12 19V5" />
     </Lucide>
   );
 }
@@ -113,6 +131,15 @@ export function IconoUsers({ tamano = 20 }: { tamano?: number }) {
       <circle cx="9" cy="7" r="4" />
       <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
       <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+    </Lucide>
+  );
+}
+
+export function IconoFlechaAbajo({ tamano = 20 }: { tamano?: number }) {
+  return (
+    <Lucide nombre="arrow-down" tamano={tamano}>
+      <path d="M12 5v14" />
+      <path d="m19 12-7 7-7-7" />
     </Lucide>
   );
 }

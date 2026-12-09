@@ -248,8 +248,8 @@ aplicado, no crea otro conflicto y deja la visita entera dentro de su franja
 de destino (si se saldría de ella, esa opción no aparece y se prueba la
 siguiente; ninguna opción recorta la duración), y nunca propone quitar la
 parada. Cada
-arreglo es una versión nueva del plan y el aviso «Movida al … · Deshacer» dura
-8 s: Deshacer devuelve la parada a su día, su franja y su posición. Si el
+arreglo es una versión nueva del plan y el aviso «Movida al … · Deshacer» queda hasta que se cierra con ✕ o llega la siguiente acción (sin temporizador):
+Deshacer devuelve la parada a su día, su franja y su posición. Si el
 servidor falla, la pantalla vuelve a como estaba y lo dice.
 
 Mover a otro día es `POST /api/plan/[id]/paradas/[paradaId]/mover-dia`
@@ -357,7 +357,7 @@ Solo cambia la etiqueta en el navegador; sin `?pruebas=1` el gancho no existe.
   de los criterios del viaje (`/api/plan/[id]` los devuelve al dueño como
   `preparativos`). Las casillas se marcan al instante y se suben por la cola de
   salida `viajes-preparativos` (IndexedDB, al menos una vez), también sin red;
-  «No me hace falta» se puede deshacer 5 s o recuperar después. Los textos están en
+  «No me hace falta» se puede deshacer (el aviso no caduca) o recuperar después. Los textos están en
   `src/lib/textos/preparativos.ts`. Borrar la copia sin conexión vacía esa cola.
 - La fecha de un gasto tiene que ser un día del viaje (o ninguna, «Todo el
   viaje»). El formulario y el `PUT` aplican la misma regla (`validarGasto` con

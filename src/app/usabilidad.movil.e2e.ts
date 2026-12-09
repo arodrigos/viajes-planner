@@ -55,9 +55,10 @@ test("sin atributos title y con toda ayuda aria-describedby visible, en las cuat
     await page.goto(ruta);
     // La ayuda del calendario y de regenerar solo se ve con el menú abierto.
     if (ruta.startsWith("/plan/")) {
-      await abrirOpciones(page);
       // La ayuda de «Compartir» también vive plegada hasta abrir su sección.
+      // Se abre antes que el menú: tocar fuera del menú lo cierra.
       await page.locator("details.compartir > summary").click();
+      await abrirOpciones(page);
     }
     await sinTitleYConDescripcionesVisibles(page);
   }

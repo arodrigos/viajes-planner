@@ -131,7 +131,8 @@ test("un plan real se lee como línea de tiempo: días y franjas en orden, icono
     for (const parada of dia.paradas) {
       const tarjeta = pagina.locator(".tarjeta-parada", { hasText: parada.nombre });
       await expect(tarjeta).toBeVisible();
-      await expect(tarjeta.locator("svg")).toHaveCount(1);
+      // Solo el icono propio de la tarjeta: los de los botones Subir/Bajar son de acción.
+      await expect(tarjeta.locator("svg:not(button svg)")).toHaveCount(1);
     }
   }
   await pagina.goto(`/plan/${planId}?dia=1`);

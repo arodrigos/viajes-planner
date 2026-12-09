@@ -115,9 +115,12 @@ describe("SeccionGastos (gastos-datos-y-comparacion)", () => {
     const { llamadas } = api([g]);
     const u = await abrir();
     await u.click(await screen.findByRole("button", { name: "Borrar" }));
-    expect(screen.getByText("¿Borrar este gasto?")).toBeTruthy();
+    // El texto sale del criterio b5-ac7, no del código: nombra el gasto y promete el deshacer.
+    expect(screen.getByText((t) => t.replace(/\u00a0/g, " ") === "¿Borrar «Comida · 10,00 €»? Podrás deshacerlo justo después.")).toBeTruthy();
+    expect(document.activeElement?.textContent).toBe("Cancelar");
     await u.click(screen.getByRole("button", { name: "Sí, borrar" }));
-    expect(await screen.findByTestId("gastos-deshacer")).toBeTruthy();
+    const aviso = await screen.findByTestId("aviso-deshacer");
+    expect(aviso.textContent?.replace(/\u00a0/g, " ")).toContain("Has borrado Comida · 10,00 €");
     expect(llamadas.some((l) => l.metodo === "DELETE" && l.url.endsWith(g.id))).toBe(true);
     await u.click(screen.getByRole("button", { name: "Deshacer" }));
     await waitFor(() => expect(screen.getByTestId("gasto").textContent).toContain("10,00"));

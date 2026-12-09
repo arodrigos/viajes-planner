@@ -18,6 +18,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // Áreas seguras: lo fijo suma env(safe-area-inset-*) para no quedar bajo el indicador de inicio.
+  viewportFit: "cover",
   // Mismos colores que --background en claro y en oscuro: la barra del
   // navegador no desentona con la página.
   themeColor: [
