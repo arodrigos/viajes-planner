@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { expect, test, type BrowserContext, type FileChooser, type Page } from "@playwright/test";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { comprobarAccesibilidad } from "@/app/axe-e2e";
 import { leerCodigo } from "@/lib/auth/__tests__/mailpit";
@@ -83,7 +83,15 @@ test("hotel de punta a punta: marcas, zonas y nada se guarda hasta Guardar (imp-
   await pagina.getByRole("button", { name: "Añadir reserva" }).focus();
   await pagina.keyboard.press("Tab");
   await expect(boton).toBeFocused();
-  const [selector] = await Promise.all([pagina.waitForEvent("filechooser"), pagina.keyboard.press("Enter")]);
+  // Un Enter antes de que React hidrate el botón no hace nada (CI de b5, 950a9ee:
+  // el selector nunca se abrió). Se repite sobre el estado real, no con un sleep.
+  let selector: FileChooser | null = null;
+  for (let intento = 0; intento < 4 && !selector; intento++) {
+    selector = await Promise.all([pagina.waitForEvent("filechooser", { timeout: 10_000 }), pagina.keyboard.press("Enter")])
+      .then(([s]) => s)
+      .catch(() => null);
+  }
+  if (!selector) throw new Error("Enter en «Importar desde archivo» no abrió el selector de archivos");
   await selector.setFiles(fixture("hotel-booking.ics"));
 
   // u2: formulario rellenado y marcado
