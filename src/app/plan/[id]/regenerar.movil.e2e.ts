@@ -74,7 +74,8 @@ test("regenerar un viaje de punta a punta: cancelar no cambia nada, confirmar re
 
   // "Sí, regenerar": la fila del trabajo propietario pasa a 'encolado', con
   // el MISMO plan_id (no hay fila nueva en `trabajos`), y navega al
-  // progreso.
+  // progreso. Tocar fuera del menú (el diálogo, al cancelar) lo cierra: se reabre.
+  await abrirOpciones(pagina);
   await pagina.getByRole("button", { name: "Regenerar el viaje…" }).click();
   await pagina.getByRole("dialog", { name: "Regenerar este viaje" }).getByRole("button", { name: "Sí, regenerar" }).click();
 
