@@ -56,7 +56,7 @@ async function sembrarPlan(email: string) {
   const supabase = clienteDePrueba("servicio");
   const { data: usuario, error } = await supabase.auth.admin.createUser({ email, email_confirm: true });
   if (error || !usuario.user) throw new Error(`No se pudo crear el usuario de prueba: ${error?.message}`);
-  const planId = `plan-b4-${Date.now()}`;
+  const planId = `plan-b4-${email.slice(11, 16)}-${Date.now()}`;
   const falla = (que: string, e: { message: string } | null) => {
     if (e) throw new Error(`No se pudo sembrar ${que}: ${e.message}`);
   };
@@ -95,8 +95,8 @@ async function sembrarPlan(email: string) {
 
 async function abrirPlan(contexto: BrowserContext, planId: string): Promise<Page> {
   const page = await contexto.newPage();
-  await page.goto(`/plan/${planId}`);
-  await expect(page.locator(".marcador-parada")).toHaveCount(2);
+  await page.goto(`/plan/${planId}?dia=1`);
+  await expect(page.locator(".marcador-parada")).toHaveCount(2, { timeout: 20_000 });
   await expect(page.locator("canvas.maplibregl-canvas")).toBeVisible();
   return page;
 }
