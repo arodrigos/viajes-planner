@@ -1,5 +1,7 @@
 "use client";
 
+import { EstadoVacio } from "@/app/EstadoVacio";
+import { IconoMapPinOff } from "@/lib/iconos/lucide";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { aplicarOrden, ordenDeParadas, puedeMoverParada, type EntradaOrden } from "@/lib/plan/reordenar";
@@ -345,7 +347,12 @@ export function PanelDia({ dia: diaDelServidor, indice, etapa, destino, eventos,
       (puntos.length === 0 && !etapa?.caja ? (
         // map-ac5: un día sin ninguna parada resuelta no tiene mapa, y se
         // explica por qué en vez de dejar un hueco mudo.
-        <p className="mapa-sin-paradas">Sin mapa: ninguna parada de este día se ha podido ubicar todavía.</p>
+        <EstadoVacio
+          testId="mapa-sin-paradas"
+          icono={IconoMapPinOff}
+          titulo="Sin mapa"
+          texto="Ninguna parada de este día se ha podido ubicar todavía."
+        />
       ) : (
         <div className="seccion-mapa-dia">
           <MapaDia

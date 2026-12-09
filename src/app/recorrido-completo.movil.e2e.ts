@@ -190,7 +190,7 @@ test("el recorrido completo funciona de punta a punta, y un segundo usuario no v
   });
 
   // (c) la pantalla de progreso muestra el estado real de ese trabajo.
-  await expect(pagina.getByRole("heading", { name: "Tu viaje se está generando" })).toBeVisible();
+  await expect(pagina.getByRole("heading", { name: /Estamos preparando tu viaje/ })).toBeVisible();
   await capturarDosTemas(pagina, "progreso");
 
   // No hay binario `claude` en CI: el plan se siembra con la clave de
@@ -207,7 +207,7 @@ test("el recorrido completo funciona de punta a punta, y un segundo usuario no v
   // La pantalla de progreso consulta cada 3s (PantallaProgreso.tsx):
   // esperamos su propio sondeo en vez de recargar, para probar el mismo
   // camino que recorre un usuario real que deja la pestaña abierta.
-  const enlacePlan = pagina.getByRole("link", { name: "Ver el itinerario" });
+  const enlacePlan = pagina.getByRole("link", { name: "Ver el plan" });
   await expect(enlacePlan).toBeVisible({ timeout: 15000 });
   await expect(enlacePlan).toHaveAttribute("href", `/plan/${planId}`);
 
@@ -298,7 +298,7 @@ test("un fallo de /api/viajes muestra un mensaje de error, no el estado vacío (
   await page.route("**/api/viajes", (route) => route.fulfill({ status: 500, json: { error: "fallo forzado" } }));
   await page.goto("/viajes");
 
-  const aviso = page.getByRole("alert").filter({ hasText: /no se ha podido cargar/i });
+  const aviso = page.getByRole("alert").filter({ hasText: /no hemos podido cargar/i });
   await expect(aviso).toBeVisible();
-  await expect(page.getByText(/todavía no has pedido ningún viaje/i)).toHaveCount(0);
+  await expect(page.getByText(/aún no tienes viajes/i)).toHaveCount(0);
 });

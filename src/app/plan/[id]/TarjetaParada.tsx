@@ -1,5 +1,7 @@
 "use client";
 
+import { EstadoVacio } from "@/app/EstadoVacio";
+import { IconoMapPinOff } from "@/lib/iconos/lucide";
 import { useSortable } from "@dnd-kit/react/sortable";
 import { Fragment, useCallback, useState, type ReactNode } from "react";
 import { ETIQUETA_INTERES } from "@/lib/criterios/intereses";
@@ -314,13 +316,12 @@ function CuerpoTarjeta({ planId, parada, franjaId, ciudad, tramo, tarjetaRef, ac
                     Cambiar una parada crea una nueva versión del plan; podrás volver a la anterior desde esta misma lista.
                   </p>
                   {alternativas.length === 0 ? (
-                    <div className="alternativas-vacio">
-                      <p>No hay alternativas comprobadas para esta parada.</p>
-                      <p className="ayuda-alternativas">
-                        Las alternativas salen al generar el plan; los viajes anteriores no las tienen. Puedes regenerar este
-                        viaje desde el menú del plan para obtenerlas.
-                      </p>
-                    </div>
+                    <EstadoVacio
+                      testId="alternativas-vacio"
+                      icono={IconoMapPinOff}
+                      titulo="No hay alternativas comprobadas para esta parada."
+                      texto="Las alternativas salen al generar el plan; los viajes anteriores no las tienen. Puedes regenerar este viaje desde el menú del plan para obtenerlas."
+                    />
                   ) : (
                   <ul className="pila lista-alternativas">
                     {alternativas.map((alternativa, indice) => (

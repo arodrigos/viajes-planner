@@ -83,7 +83,7 @@ for (const [nombre, fixture] of [
 
     const texto = await page.locator("main, body").first().innerText();
     expect(texto.trim().length).toBeGreaterThanOrEqual(80);
-    await expect(page.getByText(/encontrarás este viaje en «Mis viajes»/)).toBeVisible();
+    await expect(page.getByText(/tu viaje ya está en Mis viajes/)).toBeVisible();
     await expect(page.getByText(/única forma/)).toHaveCount(0);
   });
 }

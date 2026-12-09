@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { EstadoVacio } from "@/app/EstadoVacio";
+import { IconoUsers } from "@/lib/iconos/lucide";
 import { TEXTOS_COMPARTIR as T } from "@/lib/textos/compartir";
+import { TEXTOS_ESPERA as TE } from "@/lib/textos/espera";
 
 interface Miembro {
   id: string;
@@ -115,7 +118,15 @@ export function Compartir({ planId }: { planId: string }) {
 
       <h3>{T.conAcceso}</h3>
       {errorLista && <p role="alert">{T.errorLista}</p>}
-      {miembros !== null && miembros.length === 0 && <p className="ayuda">{T.vacio}</p>}
+      {miembros !== null && miembros.length === 0 && (
+        <EstadoVacio
+          testId="compartir-vacio"
+          icono={IconoUsers}
+          titulo={TE.compartirVacioTitulo.texto}
+          texto={T.vacio}
+          accion={{ texto: TE.anadirCorreo.texto, alPulsar: () => document.getElementById("correo-compartir")?.focus() }}
+        />
+      )}
       {miembros !== null && miembros.length > 0 && (
         <ul className="pila" aria-label={T.conAcceso}>
           {miembros.map((miembro) => (

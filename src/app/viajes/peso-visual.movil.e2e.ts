@@ -236,7 +236,7 @@ test("peso-visual: el estado vacío se sigue mostrando con una cuenta sin viajes
   expect(respuestaVerificar.ok()).toBe(true);
 
   await pagina.goto("/viajes");
-  await expect(pagina.getByText("Todavía no has pedido ningún viaje.")).toBeVisible();
+  await expect(pagina.getByText("Aún no tienes viajes")).toBeVisible();
 
   const enlacesACriterios = await pagina.locator('a[href="/criterios"]').count();
   expect(enlacesACriterios, "otro-ac3: exactamente un enlace a /criterios en el estado vacío").toBe(1);

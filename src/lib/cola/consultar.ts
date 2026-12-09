@@ -20,6 +20,8 @@ export interface EstadoTrabajo {
   plan_id: string | null;
   // Medios elegidos para el resumen de la espera; vacío = cualquier medio.
   transporte: string[];
+  // Destino pedido, para el título de la espera; null si los criterios no lo traen.
+  destino: string | null;
   // dmc-ac5: las razones de un trabajo descartado y los criterios con los que
   // se pidió, para que «Cambiar el viaje» los precargue. Solo salen aquí, de
   // la ruta ya filtrada por dueño: otro usuario recibe el mismo 404 que ante un
@@ -31,6 +33,11 @@ export interface EstadoTrabajo {
 function transporteDe(criterios: unknown): string[] {
   const t = (criterios as { transporte?: unknown } | null)?.transporte;
   return Array.isArray(t) ? t.filter((m): m is string => typeof m === "string") : [];
+}
+
+function destinoDe(criterios: unknown): string | null {
+  const d = (criterios as { destino_o_tipo?: unknown } | null)?.destino_o_tipo;
+  return typeof d === "string" && d.trim() ? d : null;
 }
 
 const MOTIVO_CADUCADO = "el trabajador no ha recogido el trabajo a tiempo";
@@ -71,6 +78,7 @@ export async function obtenerTrabajo(
         reintento_no_antes_de: null,
         plan_id: null,
         transporte: transporteDe(data.criterios),
+        destino: destinoDe(data.criterios),
         inviable: null,
         criterios_inviable: null,
       };
@@ -87,6 +95,7 @@ export async function obtenerTrabajo(
     reintento_no_antes_de: data.reintento_no_antes_de,
     plan_id: data.plan_id,
     transporte: transporteDe(data.criterios),
+    destino: destinoDe(data.criterios),
     inviable: data.inviable ?? null,
     criterios_inviable: data.inviable ? data.criterios : null,
   };
