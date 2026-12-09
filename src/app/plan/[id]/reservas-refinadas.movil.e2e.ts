@@ -1,11 +1,9 @@
-import { randomUUID } from "node:crypto";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { comprobarAccesibilidad } from "@/app/axe-e2e";
 import { leerCodigo } from "@/lib/auth/__tests__/mailpit";
 import { clienteDePrueba } from "@/lib/db/clienteDePrueba";
 import { capturar } from "@/test-utils/capturas";
-import { sembrarPerfil, type IdPerfil } from "@/test-utils/perfiles-prueba";
-import { invitar } from "@/test-utils/semilla-compartir";
+import { contenidoPerfil, type IdPerfil } from "@/test-utils/__fixtures__/perfiles-contenido";
 
 // b2 (u07..u09): hora de salida, contador, tope, errores de importación, vacío y
 // borrado con deshacer, sobre los perfiles sembrados (datos inventados).
@@ -22,15 +20,27 @@ async function entrar(contexto: BrowserContext, email: string) {
   expect((await contexto.request.post("/api/acceso/verificar-codigo", { data: { email, codigo: await leerCodigo(email) } })).ok()).toBe(true);
 }
 
-async function sembrar(perfil: IdPerfil, invitado?: string) {
-  const servicio = clienteDePrueba("servicio");
-  const email = `ci-test-b2-${randomUUID()}@example.com`;
-  const creado = await servicio.auth.admin.createUser({ email, email_confirm: true });
-  if (creado.error || !creado.data.user) throw new Error(`No se pudo crear el usuario de prueba: ${creado.error?.message}`);
-  const planId = await sembrarPerfil(servicio, perfil, creado.data.user.id);
+// Los repositorios de servidor (`server-only`) no se pueden importar desde
+// Playwright, así que se siembra con inserciones directas y el contenido de los
+// perfiles de prueba, que sí es puro.
+async function sembrar(perfil: IdPerfil, email: string, invitado?: string) {
+  const supabase = clienteDePrueba("servicio");
+  const { data: usuario, error } = await supabase.auth.admin.createUser({ email, email_confirm: true });
+  if (error || !usuario.user) throw new Error(`No se pudo crear el usuario de prueba: ${error?.message}`);
+  const planId = `plan-b2-${perfil}-${Date.now()}`;
+  const falla = (que: string, e: { message: string } | null) => {
+    if (e) throw new Error(`No se pudo sembrar ${que}: ${e.message}`);
+  };
+  falla("el plan", (await supabase.from("planes").insert({ id: planId, destino: "Roma" })).error);
+  const franjas = [{ id: "manana", etiqueta: "Mañana", hora_inicio: "09:00", hora_fin: "13:00" }];
+  const dias = ["2027-03-06", "2027-03-07"].map((fecha) => ({ fecha, franjas }));
+  falla("la versión", (await supabase.from("plan_versiones").insert({ plan_id: planId, version: 1, personas: 2, dias, avisos: [] })).error);
+  falla("el trabajo", (await supabase.from("trabajos").insert({ usuario_id: usuario.user.id, tipo: "generacion", criterios: { perfil: "amigos" }, estado: "completado", plan_id: planId })).error);
+  const filas = contenidoPerfil(perfil, "2027-03-06").reservas.map(({ ubicacion, ...r }) => ({ plan_id: planId, ...r, lat: ubicacion?.lat ?? null, lon: ubicacion?.lon ?? null }));
+  if (filas.length) falla("las reservas", (await supabase.from("reservas").insert(filas)).error);
   if (invitado) {
-    await servicio.auth.admin.createUser({ email: invitado, email_confirm: true });
-    await invitar(servicio, planId, invitado, creado.data.user.id);
+    falla("el invitado", (await supabase.auth.admin.createUser({ email: invitado, email_confirm: true })).error);
+    falla("la invitación", (await supabase.from("miembros_plan").insert({ plan_id: planId, correo: invitado, invitado_por: usuario.user.id })).error);
   }
   return { email, planId };
 }
@@ -52,7 +62,7 @@ async function enTodosLosTamanos(pagina: Page, nombre: string) {
 }
 
 test("a medias: hora de salida, contador, añadir, borrar y deshacer (b2-ac1, ac2, ac6)", async ({ browser }) => {
-  const { email, planId } = await sembrar("a-medias");
+  const { email, planId } = await sembrar("a-medias", "ci-test-b2-medias@example.com");
   const contexto = await browser.newContext({ viewport: { width: 360, height: 640 } });
   const borrados: string[] = [];
   contexto.on("request", (r) => {
@@ -116,7 +126,7 @@ test("a medias: hora de salida, contador, añadir, borrar y deshacer (b2-ac1, ac
 });
 
 test("largo: con 30 reservas, aviso ámbar sin botones y al borrar una vuelven (b2-ac3)", async ({ browser }) => {
-  const { email, planId } = await sembrar("largo");
+  const { email, planId } = await sembrar("largo", "ci-test-b2-largo@example.com");
   const contexto = await browser.newContext({ viewport: { width: 360, height: 640 } });
   let altas = 0;
   contexto.on("request", (r) => {
@@ -140,7 +150,7 @@ test("largo: con 30 reservas, aviso ámbar sin botones y al borrar una vuelven (
 });
 
 test("vacío: estado vacío con su siguiente paso (b2-ac5)", async ({ browser }) => {
-  const { email, planId } = await sembrar("vacio");
+  const { email, planId } = await sembrar("vacio", "ci-test-b2-vacio@example.com");
   const contexto = await browser.newContext({ viewport: { width: 360, height: 640 } });
   const pagina = await abrirReservas(contexto, email, planId);
   await expect(pagina.getByTestId("reservas-resumen")).toHaveText("0 de 30 · te quedan 30");
@@ -178,8 +188,8 @@ test("vacío: estado vacío con su siguiente paso (b2-ac5)", async ({ browser })
 });
 
 test("invitado: no ve contador, localizador ni botones, y la API de reservas le da 404 (b2-ac7)", async ({ browser }) => {
-  const correoInvitado = `ci-test-b2-inv-${randomUUID()}@example.com`;
-  const { planId } = await sembrar("largo", correoInvitado);
+  const correoInvitado = "ci-test-b2-invitado@example.com";
+  const { planId } = await sembrar("largo", "ci-test-b2-duenyo-largo@example.com", correoInvitado);
   const contexto = await browser.newContext({ viewport: { width: 360, height: 640 } });
   await entrar(contexto, correoInvitado);
   const pagina = await contexto.newPage();
