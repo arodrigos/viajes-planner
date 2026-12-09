@@ -276,8 +276,10 @@ export function SeccionGastos({ planId, fechas, hoy, presupuesto }: Props) {
               </li>
             ) : (
               <li key={g.id} className={g.estado === "rechazado" ? "fila gasto-rechazado" : "fila"} data-testid="gasto" data-estado={g.estado}>
-                <span data-sensible>{descripcion(g)}</span>
-                {(g.estado === "pendiente" || g.estado === "sin-sesion") && <span className="marca-pendiente" data-testid="gasto-pendiente">{T.pendiente}</span>}
+                <span className="etiqueta-con-pendiente" data-testid="gasto-etiqueta">
+                  <span data-sensible>{descripcion(g)}</span>{" "}
+                  {(g.estado === "pendiente" || g.estado === "sin-sesion") && <span className="marca-pendiente" data-testid="gasto-pendiente">{T.pendiente}</span>}
+                </span>
                 {g.estado === "rechazado" && <span role="alert" data-testid="gasto-rechazado">{g.error && MOTIVOS_DEL_CATALOGO.has(g.error) ? T.rechazado(g.error) : T.rechazadoSinMotivo}</span>}
                 {confirmando === g.id ? (
                   <span className="fila" role="group" aria-label={`${T.borrar}: confirmar`}>

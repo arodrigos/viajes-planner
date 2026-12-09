@@ -70,7 +70,7 @@ test("marcar sobrevive a la recarga, funciona sin red y 'No me hace falta' se de
 
   // Con red: marca, recarga y sigue marcada.
   const primera = pagina.getByTestId("preparativo").first();
-  const nombre = (await primera.locator(".casilla-preparativo span").innerText()).trim();
+  const nombre = (await primera.locator(".etiqueta-con-pendiente > span").first().innerText()).trim();
   await primera.getByRole("checkbox").check();
   await expect(primera).toHaveAttribute("data-estado", "hecho");
   await expect(pagina.getByTestId("preparativos-sin-subir")).toHaveCount(0, { timeout: 15_000 });
@@ -91,7 +91,7 @@ test("marcar sobrevive a la recarga, funciona sin red y 'No me hace falta' se de
 
   // "No me hace falta" con deshacer.
   const tercera = pagina.getByTestId("preparativo").nth(2);
-  const textoTercera = (await tercera.locator(".casilla-preparativo span").innerText()).trim();
+  const textoTercera = (await tercera.locator(".etiqueta-con-pendiente > span").first().innerText()).trim();
   await tercera.getByRole("button", { name: "No me hace falta" }).click();
   await expect(pagina.getByTestId("aviso-deshacer")).toBeVisible();
   await pagina.getByTestId("aviso-deshacer").getByRole("button", { name: "Deshacer" }).click();
