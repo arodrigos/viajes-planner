@@ -7,7 +7,9 @@ import { diaPorDefecto, hoyEnZona, leerDiaDeUrl, valorParaUrl, type DiaElegido }
 import { eventosDelDia } from "./SeccionEventos";
 import { CabeceraPlan } from "./CabeceraPlan";
 import { PanelDia } from "./PanelDia";
-import { EstadoCopia, FranjaCopia } from "./EstadoCopia";
+import { EstadoCopia } from "./EstadoCopia";
+import { AvisoRed } from "./AvisoRed";
+import { subirTodo, usePendientes } from "@/lib/sinConexion/estadoRed";
 import { Compartir } from "./Compartir";
 import { SeccionGastos } from "./SeccionGastos";
 import { SeccionPreparativos } from "./SeccionPreparativos";
@@ -43,6 +45,7 @@ export function VistaPlan({ id }: { id: string }) {
   // /api/plan/[id] -- esa ruta devuelve siempre la versión más reciente,
   // así que no hace falta nada más que repetir la misma petición.
   const [recargarContador, setRecargarContador] = useState(0);
+  const pendientes = usePendientes(id);
   const [elegidoPorUsuario, setElegidoPorUsuario] = useState<DiaElegido | null>(null);
   const moverFoco = useRef(false);
   // Las reservas completas solo las tiene el dueño; un invitado usa plan.reservas.
@@ -266,7 +269,8 @@ export function VistaPlan({ id }: { id: string }) {
             onCiudadGuardada={() => setRecargarContador((n) => n + 1)}
             soloLectura={soloLectura}
           />
-          {esCopia && lectura?.leidoEn ? <FranjaCopia leidoEn={lectura.leidoEn} /> : lectura?.leidoEn ? <EstadoCopia planId={id} leidoEn={lectura.leidoEn} /> : null}
+          <AvisoRed copiaDe={lectura?.leidoEn ? new Date(lectura.leidoEn) : null} esCopia={esCopia} pendientes={pendientes} alSubirAhora={subirTodo} />
+          {!esCopia && lectura?.leidoEn ? <EstadoCopia planId={id} leidoEn={lectura.leidoEn} /> : null}
           {!soloLectura && <GuardarMapas planId={id} dias={plan.dias} puedeGuardar={!esCopia} />}
           {!soloLectura && !esCopia && <SeccionReservas planId={id} fechas={fechas} onCambio={setReservasDueno} centroDestino={centroDeCaja(plan.ciudad?.caja)} />}
           {!soloLectura && !esCopia && plan.presupuesto && <SeccionGastos planId={id} fechas={fechas} hoy={hoy} presupuesto={plan.presupuesto} />}

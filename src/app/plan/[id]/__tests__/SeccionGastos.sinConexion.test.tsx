@@ -97,6 +97,8 @@ describe("SeccionGastos sin conexión (off-ac1..off-ac4, uat-17, uat-18)", () =>
   it("sin red y con copia previa, la lista se ve al reabrir y lo pendiente sigue ahí", async () => {
     const s = servidor();
     await abrir();
+    // El espejo se guarda después de pintar la lista: se espera a que exista en vez de suponerlo.
+    await waitFor(async () => expect(await colaDeSalida().leerEspejo("plan-1")).not.toBeNull());
     cleanup();
     s.estado.enLinea = false;
     await colaDeSalida().encolar({ clave: "gasto:22222222-2222-4222-8222-222222222222", ambito: "plan-1", tipo: "guardar", url: "/api/plan/plan-1/gastos/22222222-2222-4222-8222-222222222222", cuerpo: { importe_centimos: 500, categoria: "transporte", fecha: null, actualizado_cliente: "2027-02-01T00:00:00.000Z" } });

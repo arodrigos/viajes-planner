@@ -5,7 +5,7 @@ export const MAX_ERROR = 140;
 
 // Lista cerrada de verbos con los que puede empezar un botón. Ampliarla es una
 // decisión, no un descuido.
-export const VERBOS_BOTON = ["Cuéntanos", "Pedir", "Reintentar", "Cerrar", "Eliminar", "Cancelar", "Continuar", "Guardar", "Añadir", "Regenerar", "Marcar", "Usar", "Entrar", "Ver", "Abrir", "Descargar", "Ir", "Planificar", "Cambiar", "Quitar", "Invitar", "Arreglar", "Dejar", "Pasar", "Llevar", "Deshacer"];
+export const VERBOS_BOTON = ["Cuéntanos", "Pedir", "Reintentar", "Cerrar", "Eliminar", "Cancelar", "Continuar", "Guardar", "Añadir", "Regenerar", "Marcar", "Usar", "Entrar", "Ver", "Abrir", "Descargar", "Ir", "Planificar", "Cambiar", "Quitar", "Invitar", "Arreglar", "Dejar", "Pasar", "Llevar", "Deshacer", "Subir"];
 
 const PROHIBIDAS_ERROR: Array<[RegExp, string]> = [
   [/\bError\b/, "contiene «Error»"],

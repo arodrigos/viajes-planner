@@ -46,7 +46,7 @@ describe("VistaPlan: la copia con red se cambia sola por la versión fresca", ()
     await waitFor(() => expect(peticiones.length).toBeGreaterThanOrEqual(2));
     expect(peticiones[0]).toBeUndefined();
     expect(peticiones[1]?.[CABECERA_REINTENTO]).toBe("1");
-    await waitFor(() => expect(screen.queryByText(/Sin conexión · Estás viendo la copia guardada/)).toBeNull());
+    await waitFor(() => expect(screen.queryByText(/Sin conexión\. Estás viendo la copia guardada/)).toBeNull());
     expect(screen.getByRole("button", { name: /Añadir un sitio/ })).toBeInTheDocument();
   });
 
@@ -62,6 +62,6 @@ describe("VistaPlan: la copia con red se cambia sola por la versión fresca", ()
     );
     render(<VistaPlan id="p" />);
     await waitFor(() => expect(llamadas).toBeGreaterThanOrEqual(2));
-    expect(await screen.findByText(/Sin conexión · Estás viendo la copia guardada/)).toBeInTheDocument();
+    expect(await screen.findByText(/Sin conexión\. Estás viendo la copia guardada/)).toBeInTheDocument();
   });
 });
