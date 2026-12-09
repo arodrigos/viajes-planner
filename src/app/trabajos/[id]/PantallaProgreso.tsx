@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { guardarBorrador } from "@/lib/criterios/borrador";
 import type { CriteriosViaje } from "@/lib/criterios/tipos";
+import { pasosDelTrabajo, type Paso } from "@/lib/cola/pasos";
+import { conDestino, TEXTOS_ESPERA as E } from "@/lib/textos/espera";
 
 interface EstadoTrabajo {
   estado: string;
@@ -17,6 +19,7 @@ interface EstadoTrabajo {
   plan_id: string | null;
   // Ausente en respuestas anteriores a este campo.
   transporte?: string[];
+  destino?: string | null;
   // dmc-ac3: presente solo en un trabajo descartado antes de invocar al modelo.
   inviable?: { razones: { codigo: string; texto: string }[]; sugerencias: string[] } | null;
   criterios_inviable?: CriteriosViaje | null;
@@ -42,6 +45,19 @@ function formatearFecha(iso: string): string {
 // estado que no es éxito se explica con su motivo y, cuando lo hay, con su
 // hora de reanudación, en vez de seguir girando en silencio.
 export function PantallaProgreso({ id }: { id: string }) {
+  const [completado, setCompletado] = useState(false);
+  return (
+    <>
+      <Espera id={id} alCompletar={() => setCompletado(true)} />
+      {/* Región viva siempre montada: un aviso que aparece junto con su contenido no se anuncia. */}
+      <p role="status" aria-live="polite" className="ayuda" data-testid="anuncio-listo">
+        {completado ? E.listo.texto : ""}
+      </p>
+    </>
+  );
+}
+
+function Espera({ id, alCompletar }: { id: string; alCompletar: () => void }) {
   const router = useRouter();
   const [trabajo, setTrabajo] = useState<EstadoTrabajo | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -63,16 +79,17 @@ export function PantallaProgreso({ id }: { id: string }) {
           // usabilidad-ac8(c): el mensaje no puede reducirse al código HTTP
           // ni a "Error:" -el usuario no sabe qué significa un 500- y tiene
           // que ofrecer una salida real, no solo constatar el fallo.
-          else setError("No se ha podido consultar el trabajo. Vuelve a intentarlo en un momento; esta misma dirección seguirá funcionando.");
+          else setError(E.errorConsulta.texto);
           return;
         }
         const datos: EstadoTrabajo = await respuesta.json();
-        if (!cancelado) setTrabajo(datos);
+        if (!cancelado) {
+          setTrabajo(datos);
+          if (datos.estado === "completado") alCompletar();
+        }
       } catch {
         if (!cancelado)
-          setError(
-            "No se ha podido consultar el trabajo: revisa tu conexión y vuelve a intentarlo. Esta misma dirección seguirá funcionando cuando la recuperes.",
-          );
+          setError(E.errorConsulta.texto);
       }
     }
 
@@ -115,7 +132,7 @@ export function PantallaProgreso({ id }: { id: string }) {
     return (
       <>
         <h1>Tu viaje</h1>
-        <p>Consultando el estado del trabajo…</p>
+        <p role="status">{E.cargando.texto}</p>
       </>
     );
 
@@ -132,19 +149,22 @@ export function PantallaProgreso({ id }: { id: string }) {
   }
 
   // usabilidad-ac8(b): en todo estado de espera hay que decir cómo volver a
-  // encontrar el trabajo, porque es el error real que motivó este bloque:
-  // gente cerrando la pestaña creyendo que lo perdía. La vía es «Mis
-  // viajes» (pie de cualquier página), que también lista los trabajos aún
-  // en marcha -ya no hace falta guardar esta dirección.
+  // encontrar el trabajo (gente cerrando la pestaña creyendo que lo perdía).
+  // Ahora lo dice el texto de duración, y «Ir a Mis viajes» es la acción primaria.
+  const titulo = conDestino(trabajo.destino ? E.titulo.texto : E.tituloSinDestino.texto, trabajo.destino);
+  const pasos = pasosDelTrabajo(trabajo.estado, trabajo.etapa);
   const avisoDireccion = (
-    <div className="aviso">
-      <p>Puedes cerrar esta pantalla y volver cuando quieras: encontrarás este viaje en «Mis viajes», en el pie de cualquier página.</p>
-      {/* txt-ac2: aquí es donde el usuario podría preguntarse por qué no le
-          hemos vuelto a pedir el código al volver -la respuesta es que sigue
-          con la sesión que abrió al escribirlo, no que la pantalla no lo
-          necesite. */}
-      <p>Sigues con la sesión que iniciaste con tu código: por eso no hace falta que vuelvas a pedirlo en este navegador.</p>
-    </div>
+    <>
+      <ListaPasos pasos={pasos} porcentaje={trabajo.porcentaje} />
+      <p className="ayuda">{E.duracion.texto}</p>
+      {/* txt-ac2: por qué no se vuelve a pedir el código al volver. */}
+      <p className="ayuda">{E.sesion.texto}</p>
+      <p>
+        <a href="/viajes" className="boton boton-principal">
+          {E.irAMisViajes.texto}
+        </a>
+      </p>
+    </>
   );
 
   const resumen = (
@@ -156,10 +176,9 @@ export function PantallaProgreso({ id }: { id: string }) {
   if (trabajo.estado === "encolado") {
     return (
       <>
-        <h1>Tu viaje se está generando</h1>
+        <h1>{titulo}</h1>
         <div className="pila">
           {resumen}
-          <p>Tu viaje está en la cola: un agente lo va a generar en cuanto le llegue el turno, y puede tardar varios minutos.</p>
           {avisoDireccion}
         </div>
       </>
@@ -169,7 +188,7 @@ export function PantallaProgreso({ id }: { id: string }) {
   if (trabajo.estado === "pausado-por-cuota") {
     return (
       <>
-        <h1>Tu viaje se está generando</h1>
+        <h1>{titulo}</h1>
         <div className="pila">
           <p>El viaje está pausado, no roto: la suscripción ha llegado a su límite de uso y se retomará sola.</p>
           <p>{trabajo.motivo}</p>
@@ -224,8 +243,13 @@ export function PantallaProgreso({ id }: { id: string }) {
       <>
         <h1>No se ha podido generar tu viaje</h1>
         <div className="pila">
-          <p>No se ha podido generar el viaje.</p>
-          <p>{trabajo.motivo}</p>
+          <ListaPasos pasos={pasos} porcentaje={null} />
+          <p role="alert">{E.fallo.texto}</p>
+          <p>
+            <a href="/criterios" className="boton boton-principal">
+              {E.volverAIntentarlo.texto}
+            </a>
+          </p>
         </div>
       </>
     );
@@ -264,7 +288,7 @@ export function PantallaProgreso({ id }: { id: string }) {
               compita en peso visual con el aviso secundario de abajo. */}
           <p>
             <a href={`/plan/${trabajo.plan_id}`} className="boton boton-principal">
-              Ver el itinerario
+              {E.verPlan.texto}
             </a>
           </p>
           {/* El aviso deja de llevar la caja con borde destacado (`.aviso`)
@@ -282,12 +306,30 @@ export function PantallaProgreso({ id }: { id: string }) {
 
   return (
     <>
-      <h1>Tu viaje se está generando</h1>
+      <h1>{titulo}</h1>
       <div className="pila">
-        <p>{trabajo.etapa ?? "preparando la petición"}</p>
-        <progress value={trabajo.porcentaje} max={100} aria-label="Progreso de la generación" />
+        {resumen}
         {avisoDireccion}
       </div>
+    </>
+  );
+}
+
+const MARCA: Record<Paso["estado"], string> = { hecho: "✓", "en-curso": "●", pendiente: "○", fallido: "✕" };
+const ETIQUETA: Record<Paso["estado"], string> = { hecho: "hecho", "en-curso": "en curso", pendiente: "pendiente", fallido: "ha fallado" };
+
+// El símbolo acompaña al texto de estado: nada se entiende solo por el color.
+function ListaPasos({ pasos, porcentaje }: { pasos: Paso[]; porcentaje: number | null }) {
+  return (
+    <>
+      {porcentaje !== null && <progress value={porcentaje} max={100} aria-label={E.progreso.texto} />}
+      <ol className="pasos-trabajo" data-testid="pasos-trabajo">
+        {pasos.map((p) => (
+          <li key={p.texto} data-estado={p.estado} aria-current={p.estado === "en-curso" ? "step" : undefined}>
+            <span aria-hidden="true">{MARCA[p.estado]}</span> {p.texto} <span className="solo-lectores">({ETIQUETA[p.estado]})</span>
+          </li>
+        ))}
+      </ol>
     </>
   );
 }

@@ -90,7 +90,7 @@ test("desde la pantalla de progreso de un trabajo terminado, un toque lleva al i
   await pagina.goto(`/trabajos/${trabajo.id}`);
 
   // (i) existe un enlace VISIBLE cuyo href es exactamente /plan/<plan_id>.
-  const enlacePlan = pagina.getByRole("link", { name: "Ver el itinerario" });
+  const enlacePlan = pagina.getByRole("link", { name: "Ver el plan" });
   await expect(enlacePlan).toBeVisible();
   await expect(enlacePlan).toHaveAttribute("href", `/plan/${planId}`);
 

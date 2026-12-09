@@ -1468,6 +1468,8 @@ html {
   color: var(--aviso-texto);
 }
 .estado-vacio {
+  max-width: 40rem;
+  margin-inline: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1489,4 +1491,51 @@ html {
     transition-duration: 0s !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Pasos de la preparación del plan (b6): el símbolo y el texto llevan el estado, no solo el color. */
+.pasos-trabajo {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pasos-trabajo li[data-estado="en-curso"] {
+  font-weight: 700;
+}
+.pasos-trabajo li[data-estado="pendiente"] {
+  color: var(--texto-suave);
+}
+.pasos-trabajo li[data-estado="fallido"] {
+  color: var(--peligro-texto);
+  font-weight: 700;
+}
+
+/* Esqueleto con la forma real de la lista y del plan: reserva el alto para no mover nada al cargar (CLS). */
+.esqueleto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-2);
+}
+.esqueleto-bloque {
+  min-height: calc(var(--espacio-8) * 2);
+  border-radius: var(--radio-medio);
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+}
+.esqueleto-bloque-corto {
+  min-height: calc(var(--espacio-8) + var(--espacio-4));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .esqueleto-bloque {
+    animation: pulso-esqueleto 1.4s ease-in-out infinite;
+  }
+}
+@keyframes pulso-esqueleto {
+  50% {
+    background: var(--borde);
+  }
+}
+
+.texto-peligro {
+  color: var(--peligro-texto);
 }

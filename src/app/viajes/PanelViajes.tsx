@@ -1,7 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { EstadoVacio } from "@/app/EstadoVacio";
+import { pasoActual } from "@/lib/cola/pasos";
+import { IconoPlane } from "@/lib/iconos/lucide";
 import { TEXTOS_COMPARTIR } from "@/lib/textos/compartir";
+import { conDestino, TEXTOS_ESPERA as E } from "@/lib/textos/espera";
 import { TEXTOS_VIAJES as T } from "@/lib/textos/viajes";
 import { esViajePasado, hoyLocalISO } from "@/lib/viajes/clasificar";
 import {
@@ -51,7 +55,7 @@ export function PanelViajes() {
           return;
         }
         if (!respuesta.ok) {
-          setError(T.errorCarga.texto);
+          setError(E.errorCargaViajes.texto);
           return;
         }
         const datos: { correo: string; viajes: ViajeListado[] } = await respuesta.json();
@@ -61,7 +65,7 @@ export function PanelViajes() {
         setCorreo(datos.correo);
         setViajes(datos.viajes);
       } catch {
-        if (!cancelado) setError(T.errorCarga.texto);
+        if (!cancelado) setError(E.errorCargaViajes.texto);
       }
     }
 
@@ -144,14 +148,21 @@ export function PanelViajes() {
               setRecargaId((n) => n + 1);
             }}
           >
-            {T.reintentar.texto}
+            {E.reintentar.texto}
           </button>
         </p>
       </div>
     );
   }
 
-  if (!viajes) return <p>{T.cargando.texto}</p>;
+  if (!viajes)
+    return (
+      <div className="esqueleto" role="status" aria-busy="true" data-testid="esqueleto-viajes">
+        <span className="solo-lectores">{T.cargando.texto}</span>
+        <div className="esqueleto-bloque" />
+        <div className="esqueleto-bloque" />
+      </div>
+    );
 
   const hoy = hoyLocalISO(new Date());
   const proximos = ordenarProximos(viajes.filter((v) => !esViajePasado(v.fecha_fin, hoy)));
@@ -166,12 +177,15 @@ export function PanelViajes() {
     const situacion = situacionViaje(viaje.fecha_inicio, viaje.fecha_fin, hoy);
     const textoDeSituacion = textoSituacion(situacion);
     const planListo = viaje.estado === "completado" && viaje.plan_id;
+    const fallado = viaje.estado === "fallido" || viaje.estado === "caducado";
+    const preparando = ["encolado", "en-curso", "pausado", "pausado-por-cuota"].includes(viaje.estado);
+    const { n, de } = pasoActual(viaje.estado);
     const enlace = planListo
       ? {
           href: `/plan/${viaje.plan_id}`,
           texto: situacion.tipo === "en-curso" ? T.abrirHoy.texto : T.verItinerario.texto,
         }
-      : { href: `/trabajos/${viaje.id}`, texto: T.verProgreso.texto };
+      : { href: `/trabajos/${viaje.id}`, texto: fallado ? E.verQuePaso.texto : preparando ? E.verProgreso.texto : T.verProgreso.texto };
     return (
       <li key={viaje.id} className="tarjeta-parada pila">
         <div>
@@ -186,7 +200,20 @@ export function PanelViajes() {
             <p>{formatearRangoViaje(viaje.fecha, null)}</p>
           )}
           {textoDeSituacion && <p>{textoDeSituacion}</p>}
-          <p className="ayuda">{etiquetaEstado(viaje.estado)}</p>
+          {preparando ? (
+            <>
+              <p data-testid="tarjeta-preparando">
+                {conDestino(E.tarjetaPreparando.texto, viaje.destino).replace("{n}", String(n)).replace("{de}", String(de))}
+              </p>
+              <progress value={n - 1} max={de} aria-label={E.progreso.texto} />
+            </>
+          ) : fallado ? (
+            <p className="texto-peligro" data-testid="tarjeta-fallida">
+              {E.tarjetaFallo.texto}
+            </p>
+          ) : (
+            <p className="ayuda">{etiquetaEstado(viaje.estado)}</p>
+          )}
           {viaje.compartido && (
             <p className="etiqueta-compartido" data-testid="etiqueta-compartido">
               {TEXTOS_COMPARTIR.etiquetaViaje}
@@ -274,14 +301,14 @@ export function PanelViajes() {
       </div>
 
       {viajes.length === 0 && (
-        <div className="aviso">
-          <p>{T.sinViajes.texto}</p>
-          <p>
-            <a href="/criterios" className="boton boton-principal">
-              {T.empezar.texto}
-            </a>
-          </p>
-        </div>
+        <EstadoVacio
+          testId="viajes-vacio"
+          icono={IconoPlane}
+          ilustracion={<IlustracionViajes />}
+          titulo={E.vacioTitulo.texto}
+          texto={E.vacioTexto.texto}
+          accion={{ texto: E.planificar.texto, href: "/criterios" }}
+        />
       )}
 
       {viajes.length > 0 && (
@@ -305,5 +332,17 @@ export function PanelViajes() {
         </>
       )}
     </div>
+  );
+}
+
+// SVG propio y decorativo (sin coste ni licencia): una maleta con el color del texto.
+function IlustracionViajes() {
+  return (
+    <svg aria-hidden="true" focusable="false" width={96} height={96} viewBox="0 0 96 96" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
+      <rect x="16" y="30" width="64" height="46" rx="8" />
+      <path d="M36 30v-6a6 6 0 0 1 6-6h12a6 6 0 0 1 6 6v6" />
+      <path d="M16 52h64" />
+      <path d="M42 52v6h12v-6" />
+    </svg>
   );
 }

@@ -34,7 +34,7 @@ test("progreso: sin violaciones serious ni critical en curso y completado (txt-a
 
   estado = { ...estado, estado: "completado", etapa: "guardando", porcentaje: 100, plan_id: "plan-axe" };
   await page.reload();
-  await page.getByRole("link", { name: "Ver el itinerario" }).waitFor();
+  await page.getByRole("link", { name: "Ver el plan" }).waitFor();
   await comprobarAccesibilidad(page);
 });
 

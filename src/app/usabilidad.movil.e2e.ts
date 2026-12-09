@@ -83,7 +83,7 @@ for (const [nombre, fixture] of [
 
     const texto = await page.locator("main, body").first().innerText();
     expect(texto.trim().length).toBeGreaterThanOrEqual(80);
-    await expect(page.getByText(/encontrarás este viaje en «Mis viajes»/)).toBeVisible();
+    await expect(page.getByText(/tu viaje ya está en Mis viajes/)).toBeVisible();
     await expect(page.getByText(/única forma/)).toHaveCount(0);
   });
 }
@@ -143,10 +143,10 @@ test("un fallo de red al consultar el trabajo ofrece una salida, no un error cr�
   await page.route("**/api/trabajos/*", (route) => route.abort("failed"));
   await page.goto("/trabajos/trabajo-usabilidad-e2e");
 
-  const mensaje = page.getByRole("alert").filter({ hasText: /consultar el trabajo/ });
+  const mensaje = page.getByRole("alert").filter({ hasText: /consultar cómo va tu viaje/ });
   await expect(mensaje).toBeVisible();
   await expect(mensaje).not.toHaveText(REGEX_PROHIBIDA);
-  await expect(mensaje).toHaveText(/revisa tu conexión|vuelve a intentarlo/);
+  await expect(mensaje).toHaveText(/Revisa tu conexión/);
 });
 
 test("una sesión caducada a mitad de espera ofrece volver a entrar", async ({ page }) => {

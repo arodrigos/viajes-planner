@@ -112,7 +112,7 @@ describe("VistaPlan: acceso retirado (cmu-ac4)", () => {
     expect(await screen.findByTestId("acceso-retirado")).toHaveTextContent("Ya no tienes acceso a este plan. Quien lo creó ha dejado de compartirlo.");
     expect(screen.getByRole("link", { name: "Ir a Mis viajes" })).toHaveAttribute("href", "/viajes");
     expect(borrarCopiaPlan).toHaveBeenCalledWith("p");
-    expect(screen.queryByText("Cargando el plan…")).toBeNull();
+    expect(screen.queryByText("Cargando tu plan…")).toBeNull();
   });
 
   it("un 500 no borra la copia: sin saber si hay acceso, se conserva", async () => {

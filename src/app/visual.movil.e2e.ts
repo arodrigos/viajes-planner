@@ -56,7 +56,7 @@ const PAGINAS: Pagina[] = [
     nombre: "trabajos",
     ruta: "/trabajos/trabajo-movil-e2e",
     preparar: (page) => page.route("**/api/trabajos/*", (route) => route.fulfill({ json: TRABAJO_FIXTURE })),
-    esperar: (page) => page.getByText("verificando sitios").waitFor(),
+    esperar: (page) => page.getByTestId("pasos-trabajo").waitFor(),
   },
   // pantalla-ac9: los dos pasos de PanelAcceso, contra el backend real (sin
   // doblar la red) -el correo no hace falta que esté en la lista blanca,

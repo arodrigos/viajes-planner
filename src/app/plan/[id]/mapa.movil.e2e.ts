@@ -187,9 +187,10 @@ test("un día sin ninguna parada resuelta no muestra mapa, y explica por qué (m
   await expect(pagina.getByRole("heading", { name: DESTINO, exact: true })).toBeVisible();
 
   await expect(pagina.locator("canvas.maplibregl-canvas")).toHaveCount(0);
-  await expect(
-    pagina.getByText("Sin mapa: ninguna parada de este día se ha podido ubicar todavía."),
-  ).toBeVisible();
+  // b6-ac3: el aviso pasó a EstadoVacio (título + texto en elementos separados).
+  const sinMapa = pagina.getByTestId("mapa-sin-paradas");
+  await expect(sinMapa).toContainText("Sin mapa");
+  await expect(sinMapa).toContainText("Ninguna parada de este día se ha podido ubicar todavía.");
   await expect(pagina.locator(".tarjeta-parada")).toHaveCount(paradasSinResolver.length);
 
   await contexto.close();

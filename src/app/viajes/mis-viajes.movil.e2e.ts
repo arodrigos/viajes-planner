@@ -94,9 +94,9 @@ test("mis-viajes: el listado muestra exactamente los viajes propios, enlaza al p
   await expect(pagina).toHaveURL("/viajes");
 
   await expect(pagina.getByText(planFixture.destino)).toBeVisible();
-  await expect(pagina.getByText("Oporto")).toBeVisible();
+  await expect(pagina.getByText("Oporto", { exact: true })).toBeVisible();
   await expect(pagina.getByText("Plan listo")).toBeVisible();
-  await expect(pagina.getByText("Preparando el plan…")).toBeVisible();
+  await expect(pagina.getByText(/Preparando tu viaje a .* · paso \d de 4/)).toBeVisible();
 
   // (b) nada de B aparece en el HTML servido: ni su trabajo ni su plan.
   const html = await pagina.content();
@@ -140,7 +140,46 @@ test("mis-viajes: un fallo de /api/viajes muestra un mensaje de error, no una li
   // El filtro por texto descarta el otro role="alert" que Next.js inyecta
   // siempre (el route announcer), que si no haría fallar en modo estricto
   // -mismo patrón que acceso-ac6c.e2e.ts y pantalla-ac8.movil.e2e.ts.
-  const aviso = page.getByRole("alert").filter({ hasText: /no se ha podido cargar/i });
+  const aviso = page.getByRole("alert").filter({ hasText: /no hemos podido cargar/i });
   await expect(aviso).toBeVisible();
-  await expect(page.getByText(/todavía no has pedido ningún viaje/i)).toHaveCount(0);
+  await expect(page.getByText(/aún no tienes viajes/i)).toHaveCount(0);
+});
+
+// b6-ac1 / b6-ac5 / b6-ac6: estados de Mis viajes con GET /api/viajes simulado (sin datos reales).
+test.describe("b6: Mis viajes con estados simulados", () => {
+  test("b6-ac6: un viaje en curso no cae en el vacío y «Ver progreso» abre /trabajos/<id>", async ({ page }) => {
+    await page.route("**/api/viajes", (route) =>
+      route.fulfill({ json: { correo: "x@example.com", viajes: [{ id: "t-oporto", destino: "Oporto", fecha: "otoño", fecha_inicio: null, fecha_fin: null, estado: "en-curso", plan_id: null }] } }),
+    );
+    await page.goto("/viajes");
+    await expect(page.getByText("Aún no tienes viajes")).toHaveCount(0);
+    await expect(page.getByText("Preparando tu viaje a Oporto · paso 2 de 4")).toBeVisible();
+    await page.getByRole("link", { name: "Ver progreso" }).click();
+    await expect(page).toHaveURL(/\/trabajos\/t-oporto$/);
+  });
+
+  test("b6-ac6: un viaje fallido lo dice y ofrece volver a intentarlo", async ({ page }) => {
+    await page.route("**/api/viajes", (route) =>
+      route.fulfill({ json: { correo: "x@example.com", viajes: [{ id: "t-f", destino: "Oporto", fecha: "otoño", fecha_inicio: null, fecha_fin: null, estado: "fallido", plan_id: null }] } }),
+    );
+    await page.goto("/viajes");
+    await expect(page.getByText("No hemos podido preparar el plan")).toBeVisible();
+    await page.getByRole("link", { name: "Ver qué pasó y volver a intentarlo" }).click();
+    await expect(page).toHaveURL(/\/trabajos\/t-f$/);
+  });
+
+  test("b6-ac5: si falla la carga, Reintentar vuelve a pedirla y pinta la lista", async ({ page }) => {
+    let llamadas = 0;
+    await page.route("**/api/viajes", (route) => {
+      llamadas += 1;
+      return llamadas === 1
+        ? route.fulfill({ status: 500, json: { error: "x" } })
+        : route.fulfill({ json: { correo: "x@example.com", viajes: [{ id: "t1", destino: "Lisboa", fecha: "otoño", fecha_inicio: null, fecha_fin: null, estado: "completado", plan_id: "p1" }] } });
+    });
+    await page.goto("/viajes");
+    await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toContainText("No hemos podido cargar tus viajes. Comprueba la conexión y toca Reintentar.");
+    await page.getByRole("button", { name: "Reintentar" }).click();
+    await expect(page.getByText("Lisboa")).toBeVisible();
+    expect(llamadas).toBe(2);
+  });
 });
