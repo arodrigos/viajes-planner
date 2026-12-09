@@ -5,6 +5,7 @@ import { etiquetaDiaCorta, moverParadaDeDia, ordenConParadaEnFranja, type Movimi
 import type { ArregloPropuesto } from "@/lib/plan/arreglos";
 import { ordenDeParadas, type EntradaOrden } from "@/lib/plan/reordenar";
 import { TEXTOS_ARREGLOS } from "@/lib/textos/arreglos";
+import { useAvisoUnico } from "./avisoUnico";
 import type { DiaPublico, PlanPublico } from "./tiposVista";
 
 function pareceUnPlan(datos: unknown): datos is PlanPublico {
@@ -75,11 +76,22 @@ export function useArreglos(plan: PlanPublico, alActualizar: (plan: PlanPublico)
   });
 
   // Sin temporizador (WCAG 2.2.1): el aviso se va con ✕ o con la siguiente acción.
-  const mostrarAviso = useCallback((nuevo: AvisoArreglo | null) => setAviso(nuevo), []);
+  const { abrir: abrirUnico, soltar: soltarUnico, registrar: registrarUnico } = useAvisoUnico();
+  const mostrarAviso = useCallback(
+    (nuevo: AvisoArreglo | null) => {
+      if (nuevo) abrirUnico();
+      else soltarUnico();
+      setAviso(nuevo);
+    },
+    [abrirUnico, soltarUnico],
+  );
   const cerrarAviso = useCallback(() => {
     inverso.current = null;
-    setAviso(null);
-  }, []);
+    mostrarAviso(null);
+  }, [mostrarAviso]);
+  useEffect(() => {
+    registrarUnico(cerrarAviso);
+  });
 
   const releer = useCallback(async (forzar = false): Promise<PlanPublico | null> => {
     const mia = epoca.current;

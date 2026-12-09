@@ -14,6 +14,7 @@ import type { PresupuestoPublico } from "@/lib/presupuesto/texto";
 import { esperaMs, type OperacionCola } from "@/lib/sinConexion/colaSalida";
 import { ERRORES_GASTO as E, TEXTOS_GASTOS as T } from "@/lib/textos/gastos";
 import { AvisoDeshacer } from "./AvisoDeshacer";
+import { useAvisoUnico } from "./avisoUnico";
 import { FormularioGasto } from "./FormularioGasto";
 
 interface Props {
@@ -50,6 +51,10 @@ export function SeccionGastos({ planId, fechas, hoy, presupuesto }: Props) {
   const [confirmando, setConfirmando] = useState<string | null>(null);
   const [errorBorrar, setErrorBorrar] = useState(false);
   const [deshacer, setDeshacer] = useState<Gasto | null>(null);
+  const { abrir: abrirUnico, soltar: soltarUnico, registrar: registrarUnico } = useAvisoUnico();
+  useEffect(() => {
+    registrarUnico(() => setDeshacer(null));
+  });
   const abiertaRef = useRef(false);
   // Las promesas de IndexedDB y fetch pueden resolverse tras desmontar; un
   // setState entonces llega a `window` ya destruido (jsdom en los tests).
@@ -176,6 +181,7 @@ export function SeccionGastos({ planId, fechas, hoy, presupuesto }: Props) {
       return setErrorBorrar(true);
     }
     setConfirmando(null);
+    abrirUnico();
     setDeshacer({ id: gasto.id, importe_centimos: gasto.importe_centimos, fecha: gasto.fecha, categoria: gasto.categoria, concepto: gasto.concepto, actualizado_cliente: gasto.actualizado_cliente });
     await refrescarOperaciones();
     void sincronizar();
@@ -185,6 +191,7 @@ export function SeccionGastos({ planId, fechas, hoy, presupuesto }: Props) {
   async function recuperar() {
     if (!deshacer) return;
     const { id, ...resto } = deshacer;
+    soltarUnico();
     setDeshacer(null);
     await guardar({ ...resto, actualizado_cliente: new Date().toISOString() }, id);
   }
@@ -290,7 +297,7 @@ export function SeccionGastos({ planId, fechas, hoy, presupuesto }: Props) {
         </ul>
       )}
       {errorBorrar && <p role="alert">{T.errorBorrar}</p>}
-      {deshacer && <AvisoDeshacer mensaje={T.borrado(nombreGasto(deshacer))} alDeshacer={() => void recuperar()} alCerrar={() => setDeshacer(null)} />}
+      {deshacer && <AvisoDeshacer mensaje={T.borrado(nombreGasto(deshacer))} alDeshacer={() => void recuperar()} alCerrar={() => { soltarUnico(); setDeshacer(null); }} />}
     </details>
   );
 }

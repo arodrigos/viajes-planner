@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AvisoDeshacer } from "./AvisoDeshacer";
+import { useAvisoUnico } from "./avisoUnico";
 import { generarPreparativos } from "@/lib/preparativos/generar";
 import { colaPreparativos } from "@/lib/preparativos/cola";
 import type { CategoriaPreparativo, DatosPreparativos } from "@/lib/preparativos/tipos";
@@ -55,6 +56,10 @@ export function SeccionPreparativos({ planId, datos, latitud, tiposReserva }: Pr
   const [copiaDe, setCopiaDe] = useState<string | null>(null);
   const [errorEncolar, setErrorEncolar] = useState(false);
   const [quitada, setQuitada] = useState<{ id: string; texto: string } | null>(null);
+  const { abrir: abrirUnico, soltar: soltarUnico, registrar: registrarUnico } = useAvisoUnico();
+  useEffect(() => {
+    registrarUnico(() => setQuitada(null));
+  });
   const [anuncio, setAnuncio] = useState("");
   // Marcas pintadas antes de que la cola (IndexedDB) las confirme: el toque se ve al instante.
   const [optimistas, setOptimistas] = useState<Record<string, EstadoMarca>>({});
@@ -214,13 +219,20 @@ export function SeccionPreparativos({ planId, datos, latitud, tiposReserva }: Pr
   }
 
   async function quitar(e: ElementoVista) {
+    abrirUnico();
     setQuitada({ id: e.id, texto: e.texto });
     setAnuncio(T.quitada(e.texto));
-    if (!(await marcar(e, "no_hace_falta"))) setQuitada(null);
+    if (!(await marcar(e, "no_hace_falta"))) {
+      soltarUnico();
+      setQuitada(null);
+    }
   }
 
   async function recuperar(e: ElementoVista) {
-    if (quitada?.id === e.id) setQuitada(null);
+    if (quitada?.id === e.id) {
+      soltarUnico();
+      setQuitada(null);
+    }
     setAnuncio(`${e.texto}: recuperado`);
     await marcar(e, "pendiente");
   }
@@ -306,7 +318,7 @@ export function SeccionPreparativos({ planId, datos, latitud, tiposReserva }: Pr
                 const e = lista.find((x) => x.id === quitada.id);
                 if (e) void recuperar(e);
               }}
-              alCerrar={() => setQuitada(null)}
+              alCerrar={() => { soltarUnico(); setQuitada(null); }}
             />
           )}
           {descartados.length > 0 && (

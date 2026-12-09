@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { mismoOrden, moverParada, ordenDeParadas, type EntradaOrden } from "@/lib/plan/reordenar";
+import { useAvisoUnico } from "./avisoUnico";
 import type { PlanPublico } from "./tiposVista";
 
 // Pausa tras la última pulsación: una ráfaga de botones es una sola versión.
@@ -94,13 +95,17 @@ export function useOrdenDia(plan: PlanPublico, alActualizar: (plan: PlanPublico)
     setPendientes(siguiente);
   }
 
+  const { abrir: abrirUnico, soltar: soltarUnico, registrar: registrarUnico } = useAvisoUnico();
+
   const mostrarAviso = useCallback((nuevo: AvisoOrden | null) => {
+    if (nuevo) abrirUnico();
+    else soltarUnico();
     if (temporizadorAviso.current) clearTimeout(temporizadorAviso.current);
     temporizadorAviso.current = null;
     setAviso(nuevo);
     // Un aviso con «Deshacer» no caduca (WCAG 2.2.1); los informativos sí.
     if (nuevo && !nuevo.conDeshacer) temporizadorAviso.current = setTimeout(() => setAviso(null), DURACION_AVISO_MS);
-  }, []);
+  }, [abrirUnico, soltarUnico]);
 
   const guardadoDe = useCallback((diaIndex: number): EntradaOrden[] => ordenDeParadas(planRef.current.dias[diaIndex]?.paradas ?? []), []);
 
@@ -223,6 +228,10 @@ export function useOrdenDia(plan: PlanPublico, alActualizar: (plan: PlanPublico)
     ultimo.current = null;
     mostrarAviso(null);
   }, [mostrarAviso]);
+
+  useEffect(() => {
+    registrarUnico(cerrarAviso);
+  });
 
   const informar = useCallback((texto: string) => mostrarAviso({ texto, conDeshacer: false }), [mostrarAviso]);
 
