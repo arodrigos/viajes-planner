@@ -1,4 +1,5 @@
 :root {
+  color-scheme: light dark;
   --background: #ffffff;
   --foreground: #171717;
   --borde: #d4d4d4;
@@ -8,6 +9,8 @@
   --preparativos-texto: #166534;
   /* Texto sobre un fondo --foco: blanco en claro, oscuro en modo oscuro, donde --foco es claro. */
   --texto-sobre-foco: #ffffff;
+  /* Texto atenuado (ayudas, atribuciones, metadatos): sustituye a las opacidades, que bajaban el contraste sin que nadie lo midiera. */
+  --texto-suave: #525252;
 
   --espacio-1: 0.25rem;
   --espacio-2: 0.5rem;
@@ -24,6 +27,13 @@
   --texto-h2: 1.25rem;
   --texto-h3: 1.1rem;
   --texto-grande: 1.25rem;
+  --texto-minimo: 0.75rem;
+  --texto-medio: 1.125rem;
+
+  --radio-pequeno: 0.375rem;
+  --radio-medio: 0.5rem;
+  --radio-hoja: 1rem;
+  --radio-pastilla: 999px;
 
   /* WCAG 2.1 2.5.5 (Target Size, Enhanced) y la guía de interfaz humana de
      Apple: 44px es el objetivo táctil mínimo cómodo, no un valor a ojo. */
@@ -72,6 +82,7 @@
     --preparativos-borde: #4ade80;
     --preparativos-texto: #86efac;
     --texto-sobre-foco: #0a0a0a;
+    --texto-suave: #a3a3a3;
 
     /* Mismo criterio que arriba, par (fondo, texto) propio para modo
        oscuro -no basta con reutilizar el de modo claro, porque el ratio de
@@ -100,9 +111,6 @@
     --aviso-borde: #f59e0b;
   }
 
-  html {
-    color-scheme: dark;
-  }
 }
 
 html {
@@ -235,7 +243,7 @@ h3 {
   align-items: center;
   gap: var(--espacio-2);
   padding: var(--espacio-1) var(--espacio-3);
-  border-radius: 999px;
+  border-radius: var(--radio-pastilla);
   width: fit-content;
 }
 
@@ -249,7 +257,7 @@ h3 {
   align-items: flex-start;
   padding: var(--espacio-3);
   border: 1px solid var(--borde);
-  border-radius: 0.5rem;
+  border-radius: var(--radio-medio);
   background: var(--superficie);
 }
 
@@ -267,7 +275,7 @@ h3 {
   width: 88px;
   height: 88px;
   object-fit: cover;
-  border-radius: 0.375rem;
+  border-radius: var(--radio-pequeno);
 }
 
 /* tar-ac1: miniatura junto al nombre y la hora; el resto de la tarjeta se
@@ -300,9 +308,9 @@ h3 {
      ocupa cuatro líneas y una caja de 88 px lo dejaba salir por el borde. */
   height: auto;
   min-height: 88px;
-  padding: var(--espacio-1, 4px);
+  padding: var(--espacio-1);
   gap: 2px;
-  font-size: 0.75rem;
+  font-size: var(--texto-minimo);
   line-height: 1.2;
   margin-top: 0;
   flex-direction: column;
@@ -328,7 +336,7 @@ h3 {
 
 .atribucion-foto {
   font-size: var(--texto-pequeno);
-  opacity: 0.85;
+  color: var(--texto-suave);
 }
 
 .foto-ausente {
@@ -338,15 +346,15 @@ h3 {
   padding: var(--espacio-2);
   margin-top: var(--espacio-2);
   border: 1px dashed var(--borde);
-  border-radius: 0.375rem;
+  border-radius: var(--radio-pequeno);
   width: fit-content;
   font-size: var(--texto-pequeno);
-  opacity: 0.8;
+  color: var(--texto-suave);
 }
 
 .dia-sin-paradas {
   font-size: var(--texto-pequeno);
-  opacity: 0.8;
+  color: var(--texto-suave);
   font-style: italic;
 }
 
@@ -385,7 +393,6 @@ h3 {
   margin: var(--espacio-1) 0 0;
   font-size: var(--texto-pequeno);
   color: var(--foreground);
-  opacity: 0.75;
 }
 
 .contador-conflictos {
@@ -393,7 +400,7 @@ h3 {
   margin: 0;
   padding: 0 var(--espacio-2);
   border: 1px solid var(--peligro-borde);
-  border-radius: 999px;
+  border-radius: var(--radio-pastilla);
   background: var(--peligro-fondo);
   color: var(--peligro-texto);
   font-size: var(--texto-base);
@@ -412,7 +419,7 @@ h3 {
 
 .etiqueta-modelo {
   font-style: italic;
-  opacity: 0.8;
+  color: var(--texto-suave);
 }
 
 .presupuesto-plan p {
@@ -423,13 +430,13 @@ h3 {
 /* bloque encaje-y-paseo (enc-ac1/enc-ac2) */
 .paseo-dia {
   font-size: var(--texto-pequeno);
-  opacity: 0.8;
+  color: var(--texto-suave);
 }
 
 .etiquetas-encaje {
-  gap: var(--espacio-1, 0.25rem);
+  gap: var(--espacio-1);
   font-size: var(--texto-pequeno);
-  opacity: 0.8;
+  color: var(--texto-suave);
 }
 
 /* botón con pinta de enlace, para que quepa dentro del texto del aviso de
@@ -450,12 +457,12 @@ h3 {
   margin-top: var(--espacio-2);
   padding: var(--espacio-2);
   border: 1px solid var(--borde);
-  border-radius: 0.375rem;
+  border-radius: var(--radio-pequeno);
 }
 
 .ayuda-alternativas {
   font-size: var(--texto-pequeno);
-  opacity: 0.8;
+  color: var(--texto-suave);
 }
 
 .lista-alternativas {
@@ -473,13 +480,13 @@ h3 {
   width: 4.5rem;
   height: 4.5rem;
   object-fit: cover;
-  border-radius: 0.375rem;
+  border-radius: var(--radio-pequeno);
   flex-shrink: 0;
 }
 
 .metadatos-alternativa {
   font-size: var(--texto-pequeno);
-  opacity: 0.8;
+  color: var(--texto-suave);
 }
 
 .alternativas-vacio {
@@ -507,7 +514,7 @@ textarea {
   min-height: var(--objetivo-tactil);
   padding: var(--espacio-2) var(--espacio-3);
   border: 1px solid var(--borde);
-  border-radius: 0.375rem;
+  border-radius: var(--radio-pequeno);
   background: var(--background);
 }
 
@@ -540,7 +547,7 @@ button,
   min-height: var(--objetivo-tactil);
   padding: var(--espacio-2) var(--espacio-4);
   border: 1px solid var(--borde);
-  border-radius: 0.375rem;
+  border-radius: var(--radio-pequeno);
   background: var(--superficie);
   cursor: pointer;
   text-align: center;
@@ -576,7 +583,7 @@ button[type="submit"],
 
 fieldset {
   border: 1px solid var(--borde);
-  border-radius: 0.375rem;
+  border-radius: var(--radio-pequeno);
   padding: var(--espacio-3);
   display: flex;
   flex-direction: column;
@@ -619,7 +626,7 @@ ol {
    apoyarse en title- así que tiene que ocupar sitio siempre, no aparecer. */
 .ayuda {
   font-size: var(--texto-pequeno);
-  opacity: 0.8;
+  color: var(--texto-suave);
 }
 
 /* Error de una acción (guardar una visita, cambiar una parada). No reutiliza
@@ -640,7 +647,7 @@ ol {
 .aviso {
   padding: var(--espacio-3);
   border: 1px solid var(--foco);
-  border-radius: 0.375rem;
+  border-radius: var(--radio-pequeno);
   background: var(--superficie);
   display: flex;
   flex-direction: column;
@@ -652,7 +659,7 @@ ol {
    más larga que una línea. */
 details {
   border: 1px solid var(--borde);
-  border-radius: 0.375rem;
+  border-radius: var(--radio-pequeno);
   padding: var(--espacio-2) var(--espacio-3);
 }
 
@@ -694,7 +701,7 @@ footer a,
    de visual.movil.e2e.ts sobre toda la página del plan. */
 .contenedor-mapa-dia {
   width: 100%;
-  border-radius: 0.5rem;
+  border-radius: var(--radio-medio);
   overflow: hidden;
   border: 1px solid var(--borde);
 }
@@ -711,7 +718,7 @@ footer a,
 .mapa-comprobando,
 .mapa-sin-paradas {
   font-size: var(--texto-pequeno);
-  opacity: 0.8;
+  color: var(--texto-suave);
   font-style: italic;
 }
 
@@ -729,7 +736,7 @@ footer a,
   border-radius: 50%;
   border: 2px solid var(--background);
   background: var(--foco);
-  color: #fff;
+  color: var(--texto-sobre-foco);
   font-weight: 700;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
 }
@@ -778,7 +785,7 @@ footer a,
   cursor: pointer;
 }
 .atribucion-guia {
-  color: var(--muted, #555);
+  color: var(--texto-suave);
   font-size: var(--texto-pequeno);
 }
 /* curiosidades-verificadas: cada curiosidad lleva su enlace a la frase; el
@@ -813,8 +820,8 @@ footer a,
 .ruta-viaje .tarjeta-etapa,
 .ruta-viaje .traslado-ruta,
 .ruta-viaje .ajustes-planificador {
-  border: 1px solid var(--borde, #ccc);
-  border-radius: 0.5rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-medio);
   padding: 0.75rem;
 }
 .ruta-viaje .traslado-ruta {
@@ -835,8 +842,8 @@ footer a,
 }
 .eventos-viaje,
 .eventos-dia {
-  border: 1px solid var(--borde, #ccc);
-  border-radius: 0.5rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-medio);
   padding: 0.75rem;
   margin: 0.5rem 0;
 }
@@ -863,7 +870,7 @@ footer a,
   aspect-ratio: 1080 / 1350;
   margin: 0;
   border: 1px dashed var(--foco);
-  border-radius: 0.375rem;
+  border-radius: var(--radio-pequeno);
 }
 .previa-infografia[hidden],
 .previa-infografia img[hidden] {
@@ -891,7 +898,7 @@ footer a,
 .tramo-parada {
   list-style: none;
   font-size: var(--texto-pequeno);
-  opacity: 0.85;
+  color: var(--texto-suave);
 }
 .tramo-parada a {
   display: inline-flex;
@@ -930,7 +937,7 @@ footer a,
   min-height: var(--objetivo-tactil);
   padding: 0 var(--espacio-3);
   border: 1px solid var(--borde);
-  border-radius: 999px;
+  border-radius: var(--radio-pastilla);
   background: var(--superficie);
   color: var(--foreground);
   text-decoration: none;
@@ -949,7 +956,7 @@ footer a,
   font-weight: 700;
   padding: 0 var(--espacio-2);
   border: 1px solid currentColor;
-  border-radius: 999px;
+  border-radius: var(--radio-pastilla);
 }
 
 .cabecera-plan .fila {
@@ -964,7 +971,7 @@ footer a,
 .menu-opciones {
   padding: var(--espacio-3);
   border: 1px solid var(--borde);
-  border-radius: 0.5rem;
+  border-radius: var(--radio-medio);
   background: var(--superficie);
 }
 
@@ -975,7 +982,7 @@ footer a,
 .dialogo-regenerar {
   max-width: min(32rem, calc(100vw - 2rem));
   border: 2px solid var(--peligro-borde);
-  border-radius: 0.5rem;
+  border-radius: var(--radio-medio);
   padding: var(--espacio-4);
 }
 
@@ -1003,7 +1010,7 @@ footer a,
   gap: var(--espacio-2);
   padding: var(--espacio-4);
   border: 2px solid var(--foco);
-  border-radius: 0.5rem;
+  border-radius: var(--radio-medio);
   background: var(--superficie);
 }
 .tarjeta-ahora h3,
@@ -1011,7 +1018,7 @@ footer a,
   margin: 0;
 }
 .ahora-parada {
-  font-size: 1.125rem;
+  font-size: var(--texto-medio);
 }
 .ahora-salida strong {
   font-weight: 700;
@@ -1041,7 +1048,7 @@ footer a,
   margin: 0;
   padding: var(--espacio-2);
   border: 1px solid var(--borde);
-  border-radius: 0.375rem;
+  border-radius: var(--radio-pequeno);
   font-size: var(--texto-pequeno);
 }
 
@@ -1058,7 +1065,7 @@ footer a,
   min-width: 1.5rem;
   height: 1.5rem;
   padding: 0 0.4rem;
-  border-radius: 999px;
+  border-radius: var(--radio-pastilla);
   background: var(--superficie);
   border: 1px solid var(--borde);
   font-size: var(--texto-pequeno);
@@ -1074,7 +1081,7 @@ footer a,
 .boton-orden {
   min-width: var(--objetivo-tactil);
   min-height: var(--objetivo-tactil);
-  gap: var(--espacio-1, 0.25rem);
+  gap: var(--espacio-1);
 }
 
 /* touch-action none solo en el asa: es lo que deja que la pulsación larga
@@ -1129,7 +1136,7 @@ footer a,
   gap: var(--espacio-2);
   padding: var(--espacio-2) var(--espacio-4);
   border: 1px solid var(--borde);
-  border-radius: 0.375rem;
+  border-radius: var(--radio-pequeno);
   background: var(--superficie);
 }
 
@@ -1182,7 +1189,7 @@ footer a,
 .seccion-reservas,
 .seccion-gastos {
   border: 1px solid var(--borde);
-  border-radius: 0.375rem;
+  border-radius: var(--radio-pequeno);
   padding: var(--espacio-2);
 }
 .compartir > summary,
@@ -1230,7 +1237,7 @@ footer a,
   padding: var(--espacio-3) var(--espacio-3) calc(var(--espacio-3) + env(safe-area-inset-bottom, 0px));
   background: var(--superficie);
   color: var(--foreground);
-  border-radius: 1rem 1rem 0 0;
+  border-radius: var(--radio-hoja) var(--radio-hoja) 0 0;
 }
 
 .hoja-arreglos ul {
@@ -1258,7 +1265,7 @@ footer a,
 
 .hora-reserva {
   margin: 0;
-  font-size: var(--texto-grande, 1.25rem);
+  font-size: var(--texto-grande);
   font-weight: 600;
 }
 
@@ -1278,7 +1285,7 @@ footer a,
 /* gastos-datos-y-comparacion: el titular y las filas en rojo cuando se pasa. */
 .titular-gasto {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: var(--texto-grande);
 }
 .gasto-pasado {
   color: var(--peligro-texto);
@@ -1288,7 +1295,7 @@ footer a,
   flex-wrap: wrap;
 }
 .marca-pendiente {
-  font-size: 0.875rem;
+  font-size: var(--texto-pequeno);
   font-style: italic;
 }
 .desglose-gastos > li {
@@ -1337,7 +1344,7 @@ footer a,
 .seccion-preparativos {
   border: 1px solid var(--borde);
   border-left: 4px solid var(--preparativos-borde);
-  border-radius: 0.375rem;
+  border-radius: var(--radio-pequeno);
   padding: var(--espacio-2);
 }
 .seccion-preparativos > summary {
@@ -1441,4 +1448,16 @@ footer a,
 .estado-vacio-titulo {
   margin: 0;
   font-weight: 700;
+}
+
+/* WCAG 2.3.3 y preferencia del sistema: con movimiento reducido nada se anima. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0s !important;
+    scroll-behavior: auto !important;
+  }
 }

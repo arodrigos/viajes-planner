@@ -39,11 +39,12 @@ test("progreso: sin violaciones serious ni critical en curso y completado (txt-a
 });
 
 // b1-ac5: las mismas pantallas en modo oscuro. Las que hoy fallan por contraste
-// (UX-10, UX-11, UX-12) se corrigen en b4; aquí solo se cubren las que no
-// necesitan sesión, porque las del plan requieren los perfiles sembrados.
+// (UX-10, UX-11, UX-12) quedan corregidas en b4; aquí van las que no necesitan
+// sesión y el plan «largo» con el mapa va en oscuro.movil.e2e.ts.
 for (const [nombre, ruta, encabezado] of [
   ["portada", "/", undefined],
   ["criterios", "/criterios", "Cuéntanos tu viaje"],
+  ["viajes (acceso)", "/viajes", undefined],
 ] as const) {
   test(`${nombre} en oscuro: sin violaciones serious ni critical (b1-ac5)`, async ({ page }) => {
     await page.goto(ruta);
@@ -51,3 +52,11 @@ for (const [nombre, ruta, encabezado] of [
     await comprobarAccesibilidad(page, [], { esquema: "dark" });
   });
 }
+
+test("progreso en oscuro: sin violaciones serious ni critical (b4-ac2)", async ({ page }) => {
+  const estado = { id: "trabajo-axe", estado: "en-curso", etapa: "pensando", porcentaje: 40, motivo: null, reintento_no_antes_de: null, plan_id: null };
+  await page.route("**/api/trabajos/*", (route) => route.fulfill({ json: estado }));
+  await page.goto("/trabajos/trabajo-axe");
+  await page.getByRole("heading", { level: 1 }).waitFor();
+  await comprobarAccesibilidad(page, [], { esquema: "dark" });
+});

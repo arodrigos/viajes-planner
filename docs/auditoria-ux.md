@@ -67,3 +67,10 @@ Se dejan fuera porque el brief prohíbe tocar la navegación principal, la ident
 - **#338, revocar USAGE del esquema a anon y authenticated**: necesita una migración con REVOKE, que no es aditiva.
 - **Deshacer quitar un acceso o eliminar el viaje entero**: exigiría guardar el estado borrado en la base. Conservan su confirmación con el nombre del elemento.
 - **Medición de campo (RUM) guardada**: exige una tabla nueva o un servicio de terceros.
+
+## Corregido en b4 (modo oscuro y contraste)
+
+- **UX-10, UX-11**: `.atribucion-guia` usa `--texto-suave` (#a3a3a3 sobre #0a0a0a en oscuro, 7,85:1) y `.marcador-parada` usa `--texto-sobre-foco` (7,79:1). Las opacidades que atenuaban texto (`.ayuda`, `.dia-sin-paradas`, `.atribucion-foto`, etc.) pasan a `--texto-suave`.
+- **UX-12**: `--borde` se declara decorativo (mismo criterio que `tokens.json`): los controles se distinguen por su texto y su relleno, y el par ya no se audita. Cambiar el color del borde de los campos queda como propuesta, porque altera la identidad visual.
+- `auditar:contraste` sale con 1 si un par no llega y `src/app/__tests__/contraste-tokens.test.ts` lo vigila en cada PR. Sin colores, radios ni tamaños de letra literales fuera de `:root` y sin `var()` con valor de reserva. Tokens añadidos: `--texto-suave`, `--radio-*`, y `--texto-minimo` y `--texto-medio` (0,75 y 1,125 rem, que existían sueltos).
+- `color-scheme: light dark`, dos `theme-color` con media y una regla global de `prefers-reduced-motion`.

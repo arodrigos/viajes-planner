@@ -87,12 +87,13 @@ const PARES_TOKENS: Array<[string, string, string, number]> = [
   ["foreground/superficie", "--foreground", "--superficie", 4.5],
   ["texto-sobre-foco/foco", "--texto-sobre-foco", "--foco", 4.5],
   ["foco/background", "--foco", "--background", 3],
-  ["borde/background", "--borde", "--background", 3],
   ["peligro-texto/peligro-fondo", "--peligro-texto", "--peligro-fondo", 4.5],
   ["aviso-texto/aviso-fondo", "--aviso-texto", "--aviso-fondo", 4.5],
   ["preparativos-texto/background", "--preparativos-texto", "--background", 4.5],
   ["preparativos-borde/background", "--preparativos-borde", "--background", 3],
   ["texto-suave/background", "--texto-suave", "--background", 4.5],
+  ["texto-suave/superficie", "--texto-suave", "--superficie", 4.5],
+  // --borde es decorativo (tokens.json): los controles se distinguen por su texto o relleno, no solo por el borde.
   ...["manana-temprano", "manana", "comida", "tarde", "cena", "noche"].map(
     (f): [string, string, string, number] => [`franja-${f}`, `--franja-${f}-texto`, `--franja-${f}-fondo`, 4.5],
   ),

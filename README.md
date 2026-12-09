@@ -609,7 +609,7 @@ hace el CI. Las comprobaciones SQL de `scripts/verificar-bd-prueba.sh`
 `node scripts/comprobar-auditoria.mjs docs/auditoria-ux.md`. Herramientas:
 
 ```bash
-npm run auditar:contraste   # ratios WCAG de los tokens de globals.css (JSON; resumen en stderr)
+npm run auditar:contraste   # ratios WCAG de los tokens de globals.css (JSON; sale con 1 si un par no llega; lo vigila src/app/__tests__/contraste-tokens.test.ts)
 # contra una preview, con VERIFICACION_DIR para los ficheros perfiles.json y sesion.json:
 URL_OBJETIVO=... CORREO_ACCESO=... CODIGO_ACCESO=... npm run sembrar:perfiles
 npm run medir:vitals        # LCP, CLS e INP (mediana de 5 corridas) en vitals.json

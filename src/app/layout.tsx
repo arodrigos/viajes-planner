@@ -18,6 +18,12 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // Mismos colores que --background en claro y en oscuro: la barra del
+  // navegador no desentona con la página.
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
+  ],
 };
 
 // guia-ac7(a): el enlace del pie tiene que existir en las cuatro páginas
