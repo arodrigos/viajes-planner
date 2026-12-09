@@ -17,6 +17,8 @@ const componer = (fg: string, bg: number[]) => {
   return [r, g, b].map((x, i) => Math.round(Number(x) * al + bg[i] * (1 - al)));
 };
 const hexDe = (n: number[]) => `#${n.map((x) => x.toString(16).padStart(2, "0")).join("")}`;
+// El minificador del build acorta #ffffff a #fff: se normaliza antes de comparar.
+const largo = (h: string) => (/^#[0-9a-f]{3}$/i.test(h) ? `#${[...h.slice(1)].map((x) => x + x).join("")}` : h.toLowerCase());
 const hex = (rgb: string) => {
   const n = rgb.match(/\d+(\.\d+)?/g)!.slice(0, 3).map((x) => Math.round(Number(x)));
   return `#${n.map((x) => x.toString(16).padStart(2, "0")).join("")}`;
@@ -118,10 +120,10 @@ for (const esquema of ["light", "dark"] as const) {
       const raiz = getComputedStyle(document.documentElement);
       return { fondo: s.backgroundColor, color: s.color, borde: s.borderTopWidth, colorBorde: s.borderTopColor, foco: raiz.getPropertyValue("--foco").trim(), sobreFoco: raiz.getPropertyValue("--texto-sobre-foco").trim(), background: raiz.getPropertyValue("--background").trim() };
     });
-    expect(hex(estilo.fondo)).toBe(estilo.foco);
-    expect(hex(estilo.color)).toBe(estilo.sobreFoco);
+    expect(hex(estilo.fondo)).toBe(largo(estilo.foco));
+    expect(hex(estilo.color)).toBe(largo(estilo.sobreFoco));
     expect(estilo.borde).toBe("2px");
-    expect(hex(estilo.colorBorde)).toBe(estilo.background);
+    expect(hex(estilo.colorBorde)).toBe(largo(estilo.background));
     expect(ratio(hex(estilo.color), hex(estilo.fondo))).toBeGreaterThanOrEqual(4.5);
 
     // La atribución va dentro del control de MapLibre, con su fondo claro y texto oscuro en los dos esquemas.
