@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { EstadoVacio } from "@/app/EstadoVacio";
 import { pasoActual } from "@/lib/cola/pasos";
 import { IconoPlane } from "@/lib/iconos/lucide";
 import { TEXTOS_COMPARTIR } from "@/lib/textos/compartir";
 import { conDestino, TEXTOS_ESPERA as E } from "@/lib/textos/espera";
-import { TEXTOS_VIAJES as T } from "@/lib/textos/viajes";
+import { CONFIRMAR_VIAJE, TEXTOS_VIAJES as T } from "@/lib/textos/viajes";
 import { esViajePasado, hoyLocalISO } from "@/lib/viajes/clasificar";
 import {
   esFechaISO,
@@ -42,6 +42,14 @@ export function PanelViajes() {
   const [confirmandoId, setConfirmandoId] = useState<string | null>(null);
   const [eliminandoId, setEliminandoId] = useState<string | null>(null);
   const [errorEliminarId, setErrorEliminarId] = useState<string | null>(null);
+  const volverA = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (confirmandoId === null && volverA.current) {
+      document.getElementById(volverA.current)?.focus();
+      volverA.current = null;
+    }
+  }, [confirmandoId]);
 
   useEffect(() => {
     let cancelado = false;
@@ -100,6 +108,13 @@ export function PanelViajes() {
   // invoca desde el botón del segundo paso, nunca del primer "Eliminar".
   // borrar-ac2/ac3: el borrado real lo hace el servidor (marcado, filtrado
   // por sesión); aquí solo se refleja el resultado en la lista local.
+  // Cancelar o Esc cierran sin enviar nada y devuelven el foco al botón de origen.
+  function cancelarEliminar(id: string) {
+    if (eliminandoId === id) return;
+    volverA.current = `eliminar-viaje-${id}`;
+    setConfirmandoId(null);
+  }
+
   async function eliminarViaje(id: string) {
     setEliminandoId(id);
     setErrorEliminarId(null);
@@ -230,13 +245,17 @@ export function PanelViajes() {
           // y «Eliminar de verdad» pasa a `.boton-peligro` (relleno),
           // para que los dos dejen de compartir exactamente el mismo
           // estilo computado.
-          <div className="aviso" role="alertdialog" aria-label={`Eliminar viaje a ${viaje.destino}`}>
-            <p>
-              Vas a eliminar el viaje a <strong>{viaje.destino}</strong>. Dejarás de verlo y de poder
-              abrirlo, y no se puede deshacer desde la aplicación.
-            </p>
+          <div
+            className="aviso"
+            role="alertdialog"
+            aria-label={CONFIRMAR_VIAJE.tituloEliminar(viaje.destino)}
+            onKeyDown={(evento) => {
+              if (evento.key === "Escape") cancelarEliminar(viaje.id);
+            }}
+          >
+            <p>{CONFIRMAR_VIAJE.confirmarEliminar(viaje.destino)}</p>
             <div className="fila">
-              <button type="button" autoFocus onClick={() => setConfirmandoId(null)}>
+              <button type="button" autoFocus onClick={() => cancelarEliminar(viaje.id)}>
                 {T.cancelar.texto}
               </button>
               <button
@@ -261,7 +280,7 @@ export function PanelViajes() {
               {enlace.texto}
             </a>
             {!viaje.compartido && (
-              <button type="button" className="accion-peligro" onClick={() => setConfirmandoId(viaje.id)}>
+              <button type="button" id={`eliminar-viaje-${viaje.id}`} className="accion-peligro" onClick={() => setConfirmandoId(viaje.id)}>
                 {T.eliminar.texto}
               </button>
             )}

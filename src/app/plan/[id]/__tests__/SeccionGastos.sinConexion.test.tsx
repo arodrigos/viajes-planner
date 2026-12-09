@@ -155,16 +155,33 @@ describe("SeccionGastos sin conexión (off-ac1..off-ac4, uat-17, uat-18)", () =>
     expect(s.lista).toHaveLength(2);
   });
 
+  it("b7-ac5: el cuerpo de un rechazo que no es nuestro no llega a la pantalla", async () => {
+    const s = servidor();
+    s.estado.putEstado = 500;
+    s.estado.putCuerpo = { error: "PGRST116 relation viajes_planner.gastos does not exist" };
+    const u = await abrir();
+    await u.type(screen.getByLabelText("Importe (€)"), "12");
+    await u.click(screen.getByRole("button", { name: "Entradas" }));
+    await u.click(screen.getByRole("button", { name: "Apuntar" }));
+    await waitFor(() => expect(s.estado.llamadas.some((l) => l.metodo === "PUT")).toBe(true));
+    s.estado.putEstado = 400;
+    s.estado.putCuerpo = { error: "PGRST116 relation viajes_planner.gastos does not exist" };
+    await volverLaRed(s);
+    const rechazado = await screen.findByTestId("gasto-rechazado");
+    expect(rechazado.textContent).toBe("El servidor no ha aceptado este gasto. Edítalo o descártalo");
+    expect(document.body.textContent).not.toContain("PGRST116");
+  });
+
   it("off-ac4: un rechazo (400) deja el gasto en rojo con su motivo, con Editar y Descartar, y no desaparece solo", async () => {
     const s = servidor();
     s.estado.putEstado = 400;
-    s.estado.putCuerpo = { error: "Ese gasto no se puede guardar" };
+    s.estado.putCuerpo = { error: "Elige un día válido del viaje" };
     const u = await abrir();
     await u.type(screen.getByLabelText("Importe (€)"), "12");
     await u.click(screen.getByRole("button", { name: "Entradas" }));
     await u.click(screen.getByRole("button", { name: "Apuntar" }));
     const rechazado = await screen.findByTestId("gasto-rechazado");
-    expect(rechazado.textContent).toBe("No se ha podido subir: Ese gasto no se puede guardar");
+    expect(rechazado.textContent).toBe("No se ha podido subir: Elige un día válido del viaje");
     const fila = rechazado.closest("li")!;
     expect(fila.className).toContain("gasto-rechazado");
     expect(within(fila).getByRole("button", { name: "Editar" })).toBeTruthy();

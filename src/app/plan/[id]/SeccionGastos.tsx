@@ -42,6 +42,10 @@ function aPresupuesto(p: PresupuestoPublico, fechas: string[]) {
 // plan ya calcula. Todo alta, edición y borrado pasa por la cola de salida (se
 // intenta subir enseguida y, sin red, espera): la lista es el espejo del
 // servidor guardado en IndexedDB más lo pendiente. Nunca toca el plan.
+// El motivo viene del cuerpo de la respuesta: solo se enseña si es uno de los
+// nuestros. Un cuerpo de Supabase o de HTML no llega a la pantalla (b7-ac5).
+const MOTIVOS_DEL_CATALOGO = new Set<string>(Object.values(E));
+
 export function SeccionGastos({ planId, fechas, hoy, presupuesto }: Props) {
   const [abierta, setAbierta] = useState(false);
   const [espejo, setEspejo] = useState<Gasto[] | null>(null);
@@ -274,7 +278,7 @@ export function SeccionGastos({ planId, fechas, hoy, presupuesto }: Props) {
               <li key={g.id} className={g.estado === "rechazado" ? "fila gasto-rechazado" : "fila"} data-testid="gasto" data-estado={g.estado}>
                 <span data-sensible>{descripcion(g)}</span>
                 {(g.estado === "pendiente" || g.estado === "sin-sesion") && <span className="marca-pendiente" data-testid="gasto-pendiente">{T.pendiente}</span>}
-                {g.estado === "rechazado" && <span role="alert" data-testid="gasto-rechazado">{g.error ? T.rechazado(g.error) : T.rechazadoSinMotivo}</span>}
+                {g.estado === "rechazado" && <span role="alert" data-testid="gasto-rechazado">{g.error && MOTIVOS_DEL_CATALOGO.has(g.error) ? T.rechazado(g.error) : T.rechazadoSinMotivo}</span>}
                 {confirmando === g.id ? (
                   <span className="fila" role="group" aria-label={`${T.borrar}: confirmar`}>
                     <span>{T.confirmarBorrar(nombreGasto(g))}</span>
