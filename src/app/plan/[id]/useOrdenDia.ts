@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { mismoOrden, moverParada, ordenDeParadas, type EntradaOrden } from "@/lib/plan/reordenar";
+import { useAvisoUnico } from "./avisoUnico";
 import type { PlanPublico } from "./tiposVista";
 
 // Pausa tras la última pulsación: una ráfaga de botones es una sola versión.
@@ -41,6 +42,7 @@ export interface OrdenDia {
   mover: (diaIndex: number, id: string, direccion: "arriba" | "abajo") => void;
   aplicarOrden: (diaIndex: number, orden: EntradaOrden[], opciones?: OpcionesAplicar) => void;
   deshacer: () => void;
+  cerrarAviso: () => void;
   // Aviso sin cambio guardado (p. ej. «ya va en el orden más corto»).
   informar: (texto: string) => void;
   reintentar: () => void;
@@ -93,12 +95,17 @@ export function useOrdenDia(plan: PlanPublico, alActualizar: (plan: PlanPublico)
     setPendientes(siguiente);
   }
 
+  const { abrir: abrirUnico, soltar: soltarUnico, registrar: registrarUnico } = useAvisoUnico();
+
   const mostrarAviso = useCallback((nuevo: AvisoOrden | null) => {
+    if (nuevo) abrirUnico();
+    else soltarUnico();
     if (temporizadorAviso.current) clearTimeout(temporizadorAviso.current);
     temporizadorAviso.current = null;
     setAviso(nuevo);
-    if (nuevo) temporizadorAviso.current = setTimeout(() => setAviso(null), DURACION_AVISO_MS);
-  }, []);
+    // Un aviso con «Deshacer» no caduca (WCAG 2.2.1); los informativos sí.
+    if (nuevo && !nuevo.conDeshacer) temporizadorAviso.current = setTimeout(() => setAviso(null), DURACION_AVISO_MS);
+  }, [abrirUnico, soltarUnico]);
 
   const guardadoDe = useCallback((diaIndex: number): EntradaOrden[] => ordenDeParadas(planRef.current.dias[diaIndex]?.paradas ?? []), []);
 
@@ -217,6 +224,15 @@ export function useOrdenDia(plan: PlanPublico, alActualizar: (plan: PlanPublico)
     aplicarOrden(previo.diaIndex, previo.anterior, { inmediato: true, aviso: TEXTOS_ORDEN.restaurado, conDeshacer: false });
   }, [aplicarOrden]);
 
+  const cerrarAviso = useCallback(() => {
+    ultimo.current = null;
+    mostrarAviso(null);
+  }, [mostrarAviso]);
+
+  useEffect(() => {
+    registrarUnico(cerrarAviso);
+  });
+
   const informar = useCallback((texto: string) => mostrarAviso({ texto, conDeshacer: false }), [mostrarAviso]);
 
   const reintentar = useCallback(() => {
@@ -236,5 +252,5 @@ export function useOrdenDia(plan: PlanPublico, alActualizar: (plan: PlanPublico)
 
   const recalculando = useCallback((diaIndex: number) => pendientes[diaIndex] !== undefined, [pendientes]);
 
-  return { ordenEnPantalla, recalculando, mover, aplicarOrden, deshacer, informar, reintentar, estado, mensaje, aviso };
+  return { ordenEnPantalla, recalculando, mover, aplicarOrden, deshacer, cerrarAviso, informar, reintentar, estado, mensaje, aviso };
 }

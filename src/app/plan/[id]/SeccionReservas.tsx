@@ -11,6 +11,7 @@ import { piezasReserva } from "@/lib/reservas/resumen";
 import { TOPE_RESERVAS, type Reserva } from "@/lib/reservas/tipos";
 import { TEXTOS_IMPORTAR as TI, TEXTOS_RESERVAS as T } from "@/lib/textos/reservas";
 import { AvisoDeshacer } from "./AvisoDeshacer";
+import { useAvisoUnico } from "./avisoUnico";
 import { FormularioReserva } from "./FormularioReserva";
 import { BotonImportar, ListaEventos } from "./ImportarReservas";
 
@@ -63,6 +64,10 @@ export function SeccionReservas({
   const [formulario, setFormulario] = useState<"nueva" | string | null>(null);
   const [errorBorrar, setErrorBorrar] = useState(false);
   const [aviso, setAviso] = useState<{ id: string; mensaje: string } | null>(null);
+  const { abrir: abrirUnico, soltar: soltarUnico, registrar: registrarUnico } = useAvisoUnico();
+  useEffect(() => {
+    registrarUnico(cerrarAviso);
+  });
   // Reservas quitadas de la pantalla cuyo DELETE aún no ha salido: si el servidor
   // falla, se devuelven a la lista tal como estaban.
   const quitadas = useRef(new Map<string, Reserva>());
@@ -176,6 +181,7 @@ export function SeccionReservas({
 
   // Otra acción de cambio cierra el aviso anterior (y envía su DELETE) antes de empezar.
   function cerrarAviso() {
+    soltarUnico();
     cola.cerrar();
     setAviso(null);
   }
@@ -183,6 +189,8 @@ export function SeccionReservas({
   function borrar(r: Reserva) {
     setErrorBorrar(false);
     quitadas.current.set(r.id, r);
+    // Abre antes de encolar: cierra el aviso ajeno (o el propio anterior, enviando su DELETE).
+    abrirUnico();
     cola.borrar(r.id);
     setReservas((previas) => (previas ?? []).filter((p) => p.id !== r.id));
     setAviso({ id: r.id, mensaje: T.borrada(descripcionReserva(r)) });

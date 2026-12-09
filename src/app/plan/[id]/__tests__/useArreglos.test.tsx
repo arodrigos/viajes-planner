@@ -358,3 +358,25 @@ describe("useArreglos: otra franja y alternativa", () => {
     expect(JSON.parse((fetchFalso.mock.calls[0] as [string, RequestInit])[1].body as string)).toEqual({ alternativa_id: "alt0" });
   });
 });
+
+describe("useArreglos: avisos sin límite de tiempo (b5-ac2, WCAG 2.2.1)", () => {
+  it("el aviso con Deshacer sigue a los 60 s y se va solo con cerrarAviso", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const servidor = plan(2, ["b"], ["c", "a"]);
+      vi.stubGlobal("fetch", vi.fn((_u: string, init?: RequestInit) => (init?.method === "POST" ? respuesta(200, { version: 2 }) : respuesta(200, servidor))));
+      const { result } = montar();
+      await act(async () => {
+        await result.current.aplicar(OTRO_DIA, "a", 0);
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(60_000);
+      });
+      expect(result.current.aviso).toEqual({ texto: "Movida al martes 17", conDeshacer: true });
+      act(() => result.current.cerrarAviso());
+      expect(result.current.aviso).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

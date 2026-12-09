@@ -107,7 +107,7 @@ describe("SeccionPreparativos", () => {
     expect(screen.queryAllByTestId("preparativo").some((f) => f.textContent!.includes("Carrito"))).toBe(false);
     expect(screen.getByText("No me hacen falta (1)")).toBeInTheDocument();
     expect(screen.getByTestId("preparativos-progreso")).toHaveTextContent(`de ${total0 - 1} listos`);
-    await userEvent.click(within(screen.getByTestId("preparativos-deshacer")).getByRole("button", { name: "Deshacer" }));
+    await userEvent.click(within(screen.getByTestId("aviso-deshacer")).getByRole("button", { name: "Deshacer" }));
     expect(fila()).toBeDefined();
     // Se espera a que la subida del deshacer termine: si llega después del segundo «No me hace falta», lo pisa.
     await waitFor(() => expect(s.puts.at(-1)?.cuerpo.estado).toBe("pendiente"));
