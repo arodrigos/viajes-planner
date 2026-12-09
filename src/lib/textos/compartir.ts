@@ -9,7 +9,8 @@ export const TEXTOS_COMPARTIR = {
   conAcceso: "Con acceso",
   vacio: "Todavía no lo has compartido con nadie",
   quitar: "Quitar acceso",
-  confirmarQuitar: "¿Quitar el acceso? Dejará de ver este plan y su copia guardada se borrará cuando vuelva a abrirlo con conexión.",
+  // Nombra el correo y la consecuencia: quien confirma sabe a quién se lo quita.
+  confirmarQuitar: (correo: string) => `¿Quitar el acceso a ${correo}? Dejará de ver este plan y su copia guardada se borrará cuando vuelva a abrirlo con conexión.`,
   cancelar: "Cancelar",
   confirmarQuitarBoton: "Sí, quitar acceso",
   quitando: "Quitando…",

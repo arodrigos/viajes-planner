@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { guardarBorrador, leerBorrador } from "@/lib/criterios/borrador";
 import { validarCriterios } from "@/lib/criterios/validar";
+import { erroresDeCampos, type CampoCriterios } from "@/lib/criterios/erroresCampo";
 import { accesoPendienteCaducado, borrarAccesoPendiente, leerAccesoPendiente } from "@/lib/auth/accesoPendiente";
 import { TEXTOS_ACCESO } from "@/lib/textos/acceso";
+import { TEXTOS_CRITERIOS as T } from "@/lib/textos/criterios";
 import { PanelAcceso, type CodigoPedido } from "./PanelAcceso";
 import { ETIQUETA_INTERES, INTERESES, MAX_INTERESES, RITMOS, type Interes, type Ritmo } from "@/lib/criterios/intereses";
 import { MODOS_TRANSPORTE, type CriteriosViaje, type Modo, type Perfil } from "@/lib/criterios/tipos";
@@ -14,9 +16,9 @@ const ETIQUETAS_MODO: Record<Modo, string> = { coche: "Coche", avion: "Avión", 
 
 const ETIQUETAS_RITMO: Record<Ritmo, string> = { tranquilo: "Tranquilo", normal: "Normal", intenso: "Intenso" };
 const AYUDA_RITMO: Record<Ritmo, string> = {
-  tranquilo: "Menos paradas cada día",
-  normal: "El ritmo de siempre",
-  intenso: "Más paradas cada día",
+  tranquilo: T.ayudaRitmoTranquilo.texto,
+  normal: T.ayudaRitmoNormal.texto,
+  intenso: T.ayudaRitmoIntenso.texto,
 };
 
 const CRITERIOS_INICIALES: CriteriosViaje = {
@@ -35,16 +37,13 @@ const CRITERIOS_INICIALES: CriteriosViaje = {
 // navegar ni salir nunca de esta página.
 type Vista = "formulario" | "pidiendo-acceso";
 
-// cam-ac2: un 5xx o un fallo de red no son «criterios no válidos»: el viajero
-// no tiene nada que corregir y sus datos siguen en el formulario.
-const MENSAJE_FALLO_NUESTRO =
-  "No hemos podido preparar tu viaje por un fallo nuestro. Tus datos siguen en el formulario: vuelve a intentarlo en unos minutos.";
-
 export function FormularioCriterios() {
   const router = useRouter();
   const [criterios, setCriterios] = useState<CriteriosViaje>(CRITERIOS_INICIALES);
   const [conAlojamiento, setConAlojamiento] = useState(false);
-  const [errores, setErrores] = useState<string[]>([]);
+  const [errores, setErrores] = useState<Partial<Record<CampoCriterios, string>>>({});
+  const [enfocar, setEnfocar] = useState(0);
+  const formulario = useRef<HTMLFormElement>(null);
   const [cargado, setCargado] = useState(false);
   const [vista, setVista] = useState<Vista>("formulario");
   const [mensajeEnvio, setMensajeEnvio] = useState<string | null>(null);
@@ -108,26 +107,24 @@ export function FormularioCriterios() {
         setVista("pidiendo-acceso");
         return;
       }
+      // El mensaje se elige por el tipo de fallo, nunca por el cuerpo de la
+      // respuesta: puede traer texto de Supabase o HTML que no es para nadie.
       if (respuesta.status === 429) {
-        // acceso-ac6(c): el borrador ya está en localStorage desde el
-        // primer cambio (ver el efecto de guardarBorrador); no se toca
-        // aquí, así que sobrevive al intento fallido sin hacer nada extra.
-        setMensajeEnvio("Has alcanzado el límite de viajes por hora. Puedes volver a intentarlo más tarde: lo escrito no se pierde.");
+        // El borrador ya está en localStorage desde el primer cambio.
+        setMensajeEnvio(T.errorLimite.texto);
         return;
       }
       if (respuesta.status === 400) {
-        // cam-ac2: solo un 400 es de verdad un problema de los datos; los
-        // mensajes por campo vienen del propio validador del servidor.
-        const cuerpo = (await respuesta.json().catch(() => null)) as { detalle?: unknown } | null;
-        const detalle = Array.isArray(cuerpo?.detalle)
-          ? cuerpo.detalle.filter((d): d is string => typeof d === "string")
-          : [];
-        setErrores(detalle.length > 0 ? detalle : ["Los criterios no son válidos. Revisa el formulario e inténtalo de nuevo."]);
+        // Solo un 400 es de verdad un problema de los datos. Se señala el
+        // campo con la validación local; si el servidor ve algo que ella no,
+        // queda el mensaje general.
+        setErrores(erroresDeCampos(datos));
+        setMensajeEnvio(T.errorCriterios.texto);
         return;
       }
-      setMensajeEnvio(MENSAJE_FALLO_NUESTRO);
+      setMensajeEnvio(T.errorNuestro.texto);
     } catch {
-      setMensajeEnvio(MENSAJE_FALLO_NUESTRO);
+      setMensajeEnvio(T.errorRed.texto);
     } finally {
       setEnviando(false);
     }
@@ -188,19 +185,52 @@ export function FormularioCriterios() {
     });
   }
 
+  // Un campo se valida al salir de él, no mientras se escribe: un error a
+  // media palabra regaña a quien aún no ha terminado. Moverse dentro del mismo
+  // grupo (inicio → fin) no cuenta como salir.
+  function alSalir(campo: CampoCriterios) {
+    return (e: React.FocusEvent<HTMLElement>) => {
+      if (e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget)) return;
+      const mensaje = erroresDeCampos(criterios)[campo];
+      setErrores((previos) => {
+        const siguientes = { ...previos };
+        if (mensaje) siguientes[campo] = mensaje;
+        else delete siguientes[campo];
+        return siguientes;
+      });
+    };
+  }
+
   function alSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const resultado = validarCriterios(criterios);
-    setErrores(resultado.errores);
-    if (resultado.valido) void enviarPlan(criterios);
+    const porCampo = erroresDeCampos(criterios);
+    setErrores(porCampo);
+    if (Object.keys(porCampo).length > 0) {
+      setEnfocar((n) => n + 1);
+      return;
+    }
+    // Sin error de campo pero con el esquema en contra (p. ej. un destino de
+    // más de 120 caracteres): mensaje general en vez de enviar a ciegas.
+    if (!validarCriterios(criterios).valido) {
+      setMensajeEnvio(T.errorCriterios.texto);
+      return;
+    }
+    setMensajeEnvio(null);
+    void enviarPlan(criterios);
   }
+
+  // Al enviar con errores, el foco va al primer campo mal: así lo anuncia el
+  // lector de pantalla y quien usa teclado no tiene que buscarlo.
+  useEffect(() => {
+    if (enfocar > 0) formulario.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  }, [enfocar]);
 
   if (vista === "pidiendo-acceso") {
     return <PanelAcceso criterios={criterios} recuperado={codigoRecuperado} onVerificado={() => void enviarPlan(criterios)} />;
   }
 
   return (
-    <form onSubmit={alSubmit} aria-label="Criterios del viaje" className="formulario">
+    <form ref={formulario} onSubmit={alSubmit} noValidate aria-label={T.etiquetaFormulario.texto} className="formulario">
       {/* usabilidad-ac8(b): el aviso previo es la pieza central de este
           bloque. Va ANTES de cualquier interacción, no solo cuando el envío
           falla con 401 -convierte la sorpresa de "pulsé Continuar y no pasó
@@ -209,32 +239,27 @@ export function FormularioCriterios() {
         {/* txt-ac1: el aviso previo también fija que el código no es una
             comprobación suelta, es un inicio de sesión -con cuenta propia
             detrás, aunque hoy nadie la vea ni la gestione desde aquí. */}
-        <p>
-          Para pedir el plan te pediremos que confirmes tu correo con un código: es un inicio de sesión, y la
-          primera vez crea tu cuenta. No perderás lo que escribas mientras tanto.
-        </p>
+        <p>{T.avisoPrevio.texto}</p>
       </div>
-      {enviando && <p role="status">Enviando…</p>}
-      {mensajeEnvio && (
-        <p role="alert" className="pila">
-          {mensajeEnvio}
-        </p>
-      )}
+      {enviando && <p role="status">{T.enviando.texto}</p>}
       <div className="campo">
-        <label htmlFor="destino_o_tipo">Destino o tipo de viaje</label>
+        <label htmlFor="destino_o_tipo">{T.etiquetaDestino.texto}</label>
         <input
           id="destino_o_tipo"
           type="text"
-          aria-describedby="ayuda-destino_o_tipo"
+          aria-describedby={errores.destino ? "ayuda-destino_o_tipo error-destino" : "ayuda-destino_o_tipo"}
+          aria-invalid={errores.destino ? true : undefined}
           value={criterios.destino_o_tipo}
           onChange={(e) => setCriterios((c) => ({ ...c, destino_o_tipo: e.target.value }))}
+          onBlur={alSalir("destino")}
         />
         <p id="ayuda-destino_o_tipo" className="ayuda">
-          Un destino concreto («Roma») o un tipo de viaje («playa tranquila», «ciudad con niños»). Puedes escribir un país, una región o varios países (p. ej. «Portugal y España»): te propondremos varias ciudades.
+          {T.ayudaDestino.texto}
         </p>
+        <MensajeCampo id="error-destino" texto={errores.destino} />
       </div>
 
-      <fieldset>
+      <fieldset onBlur={alSalir("fechas")}>
         <legend>Fechas o época</legend>
         <label>
           <input
@@ -243,11 +268,13 @@ export function FormularioCriterios() {
             checked={criterios.fechas.modo === "epoca"}
             onChange={() => setCriterios((c) => ({ ...c, fechas: { modo: "epoca", epoca: "" } }))}
           />
-          Usar una época del año
+          {T.usarEpoca.texto}
         </label>
         {criterios.fechas.modo === "epoca" && (
           <input
             aria-label="Época del año"
+            aria-invalid={errores.fechas ? true : undefined}
+            aria-describedby={errores.fechas ? "error-fechas" : undefined}
             type="text"
             value={criterios.fechas.epoca}
             onChange={(e) => setCriterios((c) => ({ ...c, fechas: { modo: "epoca", epoca: e.target.value } }))}
@@ -266,6 +293,8 @@ export function FormularioCriterios() {
           <div className="fila">
             <input
               aria-label="Fecha de inicio"
+              aria-invalid={errores.fechas ? true : undefined}
+              aria-describedby={errores.fechas ? "error-fechas" : undefined}
               type="date"
               value={criterios.fechas.inicio}
               onChange={(e) =>
@@ -277,6 +306,8 @@ export function FormularioCriterios() {
             />
             <input
               aria-label="Fecha de fin"
+              aria-invalid={errores.fechas ? true : undefined}
+              aria-describedby={errores.fechas ? "error-fechas" : undefined}
               type="date"
               value={criterios.fechas.fin}
               onChange={(e) =>
@@ -288,6 +319,7 @@ export function FormularioCriterios() {
             />
           </div>
         )}
+        <MensajeCampo id="error-fechas" texto={errores.fechas} />
       </fieldset>
 
       <div className="campo">
@@ -297,12 +329,16 @@ export function FormularioCriterios() {
           type="number"
           min={1}
           max={60}
+          aria-invalid={errores.dias ? true : undefined}
+          aria-describedby={errores.dias ? "error-dias" : undefined}
           value={criterios.dias}
           onChange={(e) => setCriterios((c) => ({ ...c, dias: Number(e.target.value) }))}
+          onBlur={alSalir("dias")}
         />
+        <MensajeCampo id="error-dias" texto={errores.dias} />
       </div>
 
-      <fieldset>
+      <fieldset onBlur={alSalir("edad")}>
         <legend>Personas y edades</legend>
         {criterios.personas.map((persona, indice) => (
           <div key={indice} className="fila">
@@ -312,6 +348,8 @@ export function FormularioCriterios() {
               type="number"
               min={0}
               max={120}
+              aria-invalid={errores.edad ? true : undefined}
+              aria-describedby={errores.edad ? "error-edad" : undefined}
               value={persona.edad}
               onChange={(e) => actualizarPersona(indice, Number(e.target.value))}
             />
@@ -325,6 +363,7 @@ export function FormularioCriterios() {
         <button type="button" onClick={añadirPersona}>
           + Añadir persona
         </button>
+        <MensajeCampo id="error-edad" texto={errores.edad} />
       </fieldset>
 
       <div className="campo">
@@ -342,22 +381,25 @@ export function FormularioCriterios() {
       </div>
 
       <div className="campo">
-        <label htmlFor="presupuesto_eur">Presupuesto total (€)</label>
+        <label htmlFor="presupuesto_eur">{T.etiquetaPresupuesto.texto}</label>
         <input
           id="presupuesto_eur"
           type="number"
           min={1}
-          aria-describedby="ayuda-presupuesto_eur"
+          aria-describedby={errores.presupuesto ? "ayuda-presupuesto_eur error-presupuesto" : "ayuda-presupuesto_eur"}
+          aria-invalid={errores.presupuesto ? true : undefined}
           value={criterios.presupuesto_eur}
           onChange={(e) => setCriterios((c) => ({ ...c, presupuesto_eur: Number(e.target.value) }))}
+          onBlur={alSalir("presupuesto")}
         />
         <p id="ayuda-presupuesto_eur" className="ayuda">
-          Presupuesto total del viaje, no por persona.
+          {T.ayudaPresupuesto.texto}
         </p>
+        <MensajeCampo id="error-presupuesto" texto={errores.presupuesto} />
       </div>
 
       <fieldset aria-describedby="ayuda-transporte">
-        <legend>¿Cómo te moverías entre ciudades?</legend>
+        <legend>{T.leyendaTransporte.texto}</legend>
         {MODOS_TRANSPORTE.map((modo) => (
           <label key={modo}>
             <input
@@ -369,8 +411,7 @@ export function FormularioCriterios() {
           </label>
         ))}
         <p id="ayuda-transporte" className="ayuda">
-          Solo cuenta si el destino es un país, una región o varios países: así elegimos los traslados. Si no marcas
-          ninguna, vale cualquiera.
+          {T.ayudaTransporte.texto}
         </p>
       </fieldset>
 
@@ -405,17 +446,17 @@ export function FormularioCriterios() {
           </label>
         ))}
         <p id="ayuda-intereses" className="ayuda">
-          Marca hasta 3; si no marcas ninguno, el plan sale como siempre.
+          {T.ayudaIntereses.texto}
         </p>
         {avisoIntereses && (
           <p role="status" className="ayuda">
-            Puedes marcar hasta 3 intereses
+            {T.avisoIntereses.texto}
           </p>
         )}
       </fieldset>
 
-      <fieldset>
-        <legend>Alojamiento (opcional, solo si ya lo has reservado)</legend>
+      <fieldset onBlur={alSalir("alojamiento")}>
+        <legend>{T.leyendaAlojamiento.texto}</legend>
         <label>
           <input
             type="checkbox"
@@ -425,29 +466,41 @@ export function FormularioCriterios() {
               setCriterios((c) => ({ ...c, alojamiento: e.target.checked ? { direccion: "" } : undefined }));
             }}
           />
-          Ya tengo alojamiento reservado
+          {T.tengoAlojamiento.texto}
         </label>
         {conAlojamiento && (
           <input
             aria-label="Dirección del alojamiento"
+            aria-invalid={errores.alojamiento ? true : undefined}
+            aria-describedby={errores.alojamiento ? "error-alojamiento" : undefined}
             type="text"
             value={criterios.alojamiento?.direccion ?? ""}
             onChange={(e) => setCriterios((c) => ({ ...c, alojamiento: { direccion: e.target.value } }))}
           />
         )}
+        <MensajeCampo id="error-alojamiento" texto={errores.alojamiento} />
       </fieldset>
 
-      <button type="submit" disabled={enviando}>
-        Continuar
-      </button>
-
-      {errores.length > 0 && (
-        <ul role="alert" className="pila">
-          {errores.map((error) => (
-            <li key={error}>{error}</li>
-          ))}
-        </ul>
+      {/* Junto al botón: es donde está el pulgar, y arriba del todo quedaría fuera de la pantalla. */}
+      {mensajeEnvio && (
+        <p role="alert" className="mensaje-error">
+          {mensajeEnvio}
+        </p>
       )}
+      <button type="submit" disabled={enviando}>
+        {T.continuar.texto}
+      </button>
     </form>
+  );
+}
+
+// Sin role="alert": el campo apunta a su mensaje con aria-describedby y, al
+// enviar, el foco va al primero. Un alert por campo leería varios a la vez.
+function MensajeCampo({ id, texto }: { id: string; texto?: string }) {
+  if (!texto) return null;
+  return (
+    <p id={id} className="mensaje-error">
+      {texto}
+    </p>
   );
 }

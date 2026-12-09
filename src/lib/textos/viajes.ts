@@ -32,3 +32,10 @@ export const TEXTOS_VIAJES = {
   estadoCaducado: t("estado", "Caducado"),
   estadoDesconocido: t("estado", "Estado sin identificar"),
 } as const;
+
+// Interpolan el destino: fuera del catálogo `t()` porque no son una cadena fija.
+export const CONFIRMAR_VIAJE = {
+  // Nombra el viaje y dice la consecuencia, sin prometer papelera ni recuperación.
+  confirmarEliminar: (destino: string) => `Vas a eliminar el viaje a ${destino}. Dejarás de verlo y de poder abrirlo, y no se puede deshacer desde la aplicación.`,
+  tituloEliminar: (destino: string) => `Eliminar viaje a ${destino}`,
+} as const;
