@@ -68,7 +68,7 @@ test("peso-visual: la acción principal pesa más que «Eliminar», y en el diá
   });
   if (errorCompletado) throw new Error(`No se pudo sembrar el trabajo completado: ${errorCompletado.message}`);
 
-  // Segundo viaje SIN completar, para que "Ver el progreso" (la otra
+  // Segundo viaje SIN completar, para que "Ver progreso" (la otra
   // variante del enlace principal, peso-ac1) también entre en la comparación.
   const { error: errorEncolado } = await supabase.from("trabajos").insert({
     usuario_id: usuario.user.id,
@@ -116,7 +116,7 @@ test("peso-visual: la acción principal pesa más que «Eliminar», y en el diá
     // a mano-, y «Eliminar» resuelve al color de peligro real.
     for (const [tarjeta, textoEnlace] of [
       [tarjetaCompletado, "Ver el itinerario"],
-      [tarjetaEncolada, "Ver el progreso"],
+      [tarjetaEncolada, "Ver progreso"],
     ] as const) {
       const enlace = tarjeta.getByRole("link", { name: textoEnlace });
       const boton = tarjeta.getByRole("button", { name: "Eliminar" });
