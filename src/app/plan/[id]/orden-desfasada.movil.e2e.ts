@@ -23,9 +23,9 @@ test("un 409 de version-desfasada recoloca las paradas y enseña el aviso dentro
   );
 
   expect(await ordenPintado(pagina)).toEqual(["Alfa", "Beta", "Gamma"]);
-  await pagina.getByRole("button", { name: "Subir «Gamma»" }).scrollIntoViewIfNeeded();
-  await pagina.getByRole("button", { name: "Subir «Gamma»" }).click();
-  await pagina.getByRole("button", { name: "Subir «Gamma»" }).click();
+  await pagina.getByRole("button", { name: "Subir Gamma" }).scrollIntoViewIfNeeded();
+  await pagina.getByRole("button", { name: "Subir Gamma" }).click();
+  await pagina.getByRole("button", { name: "Subir Gamma" }).click();
   expect(await ordenPintado(pagina)).toEqual(["Gamma", "Alfa", "Beta"]);
 
   const aviso = pagina.getByText(AVISO);
@@ -51,7 +51,7 @@ test("un 500 real sigue enseñando «No se ha podido guardar el nuevo orden.» (
     ruta.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: "interno", mensaje: "No se ha podido guardar el nuevo orden." }) }),
   );
 
-  await pagina.getByRole("button", { name: "Subir «Gamma»" }).click();
+  await pagina.getByRole("button", { name: "Subir Gamma" }).click();
   await expect(pagina.locator(".aviso-orden-error")).toContainText("No se ha podido guardar el nuevo orden");
   await expect(pagina.locator(".aviso-orden-info")).toHaveCount(0);
   await contexto.close();

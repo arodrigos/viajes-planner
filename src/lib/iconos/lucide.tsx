@@ -96,3 +96,30 @@ export function IconoX({ tamano = 20 }: { tamano?: number }) {
     </Lucide>
   );
 }
+
+export function IconoFlechaIzquierda({ tamano = 20 }: { tamano?: number }) {
+  return (
+    <Lucide nombre="arrow-left" tamano={tamano}>
+      <path d="m12 19-7-7 7-7" />
+      <path d="M19 12H5" />
+    </Lucide>
+  );
+}
+
+export function IconoFlechaArriba({ tamano = 20 }: { tamano?: number }) {
+  return (
+    <Lucide nombre="arrow-up" tamano={tamano}>
+      <path d="m5 12 7-7 7 7" />
+      <path d="M12 19V5" />
+    </Lucide>
+  );
+}
+
+export function IconoFlechaAbajo({ tamano = 20 }: { tamano?: number }) {
+  return (
+    <Lucide nombre="arrow-down" tamano={tamano}>
+      <path d="M12 5v14" />
+      <path d="m19 12-7 7-7-7" />
+    </Lucide>
+  );
+}

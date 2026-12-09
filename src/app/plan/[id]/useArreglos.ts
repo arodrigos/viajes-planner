@@ -7,8 +7,6 @@ import { ordenDeParadas, type EntradaOrden } from "@/lib/plan/reordenar";
 import { TEXTOS_ARREGLOS } from "@/lib/textos/arreglos";
 import type { DiaPublico, PlanPublico } from "./tiposVista";
 
-export const DURACION_AVISO_ARREGLO_MS = 8_000;
-
 function pareceUnPlan(datos: unknown): datos is PlanPublico {
   if (typeof datos !== "object" || datos === null) return false;
   const { version, dias } = datos as { version?: unknown; dias?: unknown };
@@ -23,6 +21,7 @@ export interface AvisoArreglo {
 export interface Arreglos {
   aplicar: (arreglo: ArregloPropuesto, paradaId: string, diaIndex: number) => Promise<void>;
   deshacer: () => void;
+  cerrarAviso: () => void;
   aviso: AvisoArreglo | null;
   error: string | null;
   ocupado: boolean;
@@ -69,24 +68,17 @@ export function useArreglos(plan: PlanPublico, alActualizar: (plan: PlanPublico)
   // no la alcanza hasta que releer() termina: sin esta ref, el efecto de abajo
   // pisaba la versión del POST en cada render y el inverso salía con la vieja (409).
   const versionConfirmada = useRef(plan.version);
-  const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     planRef.current = plan.version < versionConfirmada.current ? { ...plan, version: versionConfirmada.current } : plan;
     versionConfirmada.current = Math.max(versionConfirmada.current, plan.version);
     alActualizarRef.current = alActualizar;
   });
-  useEffect(
-    () => () => {
-      if (temporizador.current) clearTimeout(temporizador.current);
-    },
-    [],
-  );
 
-  const mostrarAviso = useCallback((nuevo: AvisoArreglo | null) => {
-    if (temporizador.current) clearTimeout(temporizador.current);
-    temporizador.current = null;
-    setAviso(nuevo);
-    if (nuevo) temporizador.current = setTimeout(() => setAviso(null), DURACION_AVISO_ARREGLO_MS);
+  // Sin temporizador (WCAG 2.2.1): el aviso se va con ✕ o con la siguiente acción.
+  const mostrarAviso = useCallback((nuevo: AvisoArreglo | null) => setAviso(nuevo), []);
+  const cerrarAviso = useCallback(() => {
+    inverso.current = null;
+    setAviso(null);
   }, []);
 
   const releer = useCallback(async (forzar = false): Promise<PlanPublico | null> => {
@@ -281,5 +273,5 @@ export function useArreglos(plan: PlanPublico, alActualizar: (plan: PlanPublico)
     })();
   }, [encolar, mostrarAviso, pintar, releer]);
 
-  return { aplicar, deshacer, aviso, error, ocupado };
+  return { aplicar, deshacer, cerrarAviso, aviso, error, ocupado };
 }

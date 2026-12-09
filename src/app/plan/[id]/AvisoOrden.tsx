@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { IconoX } from "@/lib/iconos/lucide";
+import { TEXTOS_ARREGLOS } from "@/lib/textos/arreglos";
 import { TEXTOS_ORDEN, type OrdenDia } from "./useOrdenDia";
 
 // Aviso fijo abajo con región viva: confirma el guardado, ofrece Deshacer y,
@@ -32,9 +34,14 @@ export function AvisoOrden({ orden }: { orden: OrdenDia }) {
           <div className="aviso-orden">
             <span>{orden.aviso.conDeshacer ? `${orden.aviso.texto} · ` : orden.aviso.texto}</span>
             {orden.aviso.conDeshacer && (
-              <button type="button" className="boton" onClick={orden.deshacer}>
-                Deshacer
-              </button>
+              <span className="fila">
+                <button type="button" className="boton" onClick={orden.deshacer}>
+                  Deshacer
+                </button>
+                <button type="button" className="boton" aria-label={TEXTOS_ARREGLOS.cerrarAviso.texto} onClick={orden.cerrarAviso}>
+                  <IconoX />
+                </button>
+              </span>
             )}
           </div>
         )

@@ -23,7 +23,7 @@ test("Ahora, Sal a las y el mapa siguen el orden nuevo (reo-ac5)", async ({ brow
   await expect(ahora).toContainText("Alfa");
   await expect(pagina.locator('.marcador-parada[data-orden="1"]')).toHaveAttribute("data-parada-id", "a");
 
-  await pagina.getByRole("button", { name: "Bajar «Alfa»" }).click();
+  await pagina.getByRole("button", { name: "Bajar Alfa" }).click();
   await expect(pagina.getByText("Orden guardado")).toBeVisible();
   expect(await ordenPintado(pagina)).toEqual(["Beta", "Alfa", "Gamma"]);
 

@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { IconoFlechaIzquierda } from "@/lib/iconos/lucide";
 import { formatearEuros } from "@/lib/formato/numeros";
 import { formatearFechaCorta } from "@/lib/etapas/ruta";
 import { AvisoCiudad } from "./AvisoCiudad";
@@ -47,6 +49,28 @@ export function CabeceraPlan({ plan, planId, onRegenerado, onCiudadGuardada, sol
   const [regenerando, setRegenerando] = useState(false);
   const [errorRegenerar, setErrorRegenerar] = useState<string | null>(null);
   const dialogo = useRef<HTMLDialogElement>(null);
+  const botonMenu = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+
+  // Esc o tocar fuera cierran el menú; con Esc el foco vuelve a su botón.
+  useEffect(() => {
+    if (!menuAbierto) return;
+    const alTeclear = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setMenuAbierto(false);
+      botonMenu.current?.focus();
+    };
+    const alTocar = (e: PointerEvent) => {
+      const destino = e.target as Node;
+      if (!menu.current?.contains(destino) && !botonMenu.current?.contains(destino)) setMenuAbierto(false);
+    };
+    document.addEventListener("keydown", alTeclear);
+    document.addEventListener("pointerdown", alTocar);
+    return () => {
+      document.removeEventListener("keydown", alTeclear);
+      document.removeEventListener("pointerdown", alTocar);
+    };
+  }, [menuAbierto]);
 
   useEffect(() => {
     const el = dialogo.current;
@@ -78,9 +102,12 @@ export function CabeceraPlan({ plan, planId, onRegenerado, onCiudadGuardada, sol
 
   return (
     <header className="cabecera-plan pila">
+      <Link href="/viajes" className="enlace-volver" data-testid="volver-viajes">
+        <IconoFlechaIzquierda /> Mis viajes
+      </Link>
       <div className="fila">
         <h1>{plan.destino}</h1>
-        <button type="button" className="boton" aria-expanded={menuAbierto} aria-controls="menu-opciones" onClick={() => setMenuAbierto(!menuAbierto)}>
+        <button type="button" ref={botonMenu} className="boton" aria-expanded={menuAbierto} aria-controls="menu-opciones" onClick={() => setMenuAbierto(!menuAbierto)}>
           Opciones del viaje
         </button>
       </div>
@@ -97,7 +124,7 @@ export function CabeceraPlan({ plan, planId, onRegenerado, onCiudadGuardada, sol
       </p>
 
       {/* Siempre montado y solo oculto: BotonInfografia pide su previsualización al montarse. */}
-      <div id="menu-opciones" className="menu-opciones pila" hidden={!menuAbierto}>
+      <div id="menu-opciones" ref={menu} className="menu-opciones pila" hidden={!menuAbierto}>
         {/* ics-ac2: enlace de descarga directo, sin JS -- `download` basta
             porque la petición es same-origin y lleva la cookie de sesión. */}
         <a className="boton" href={`/api/plan/${planId}/calendario.ics`} download aria-describedby="ayuda-calendario">

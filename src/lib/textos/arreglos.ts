@@ -3,6 +3,8 @@ import { t } from "./tipos";
 export const TEXTOS_ARREGLOS = {
   arreglar: t("boton", "Arreglar"),
   tituloHoja: t("titulo", "Arreglar {parada}"),
+  cerrar: t("boton", "Cerrar"),
+  cerrarAviso: t("boton", "Cerrar aviso"),
   dejarla: t("boton", "Dejarla como está"),
   sinOpciones: t("vacio", "No hay otra franja ni otro día en que abra. Puedes dejarla o quitarla tú desde la tarjeta"),
   sinChoques: t("ayuda", "sin choque con tus reservas"),

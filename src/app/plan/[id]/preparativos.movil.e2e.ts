@@ -93,8 +93,8 @@ test("marcar sobrevive a la recarga, funciona sin red y 'No me hace falta' se de
   const tercera = pagina.getByTestId("preparativo").nth(2);
   const textoTercera = (await tercera.locator(".casilla-preparativo span").innerText()).trim();
   await tercera.getByRole("button", { name: "No me hace falta" }).click();
-  await expect(pagina.getByTestId("preparativos-deshacer")).toBeVisible();
-  await pagina.getByTestId("preparativos-deshacer").getByRole("button").click();
+  await expect(pagina.getByTestId("aviso-deshacer")).toBeVisible();
+  await pagina.getByTestId("aviso-deshacer").getByRole("button").click();
   await expect(pagina.getByTestId("preparativo").filter({ hasText: textoTercera }).first()).toBeVisible();
 
   await comprobarAccesibilidad(pagina);

@@ -68,6 +68,8 @@ export function PanelDia({ dia: diaDelServidor, indice, etapa, destino, eventos,
   const paradasVista = [...dia.paradas, ...sitios.anadidos];
   const recalculando = ordenPendiente !== undefined;
   const conControles = onMover !== undefined && dia.paradas.length >= 2;
+  // WCAG 2.5.7: el movimiento por botón se anuncia igual que lo vería quien arrastra.
+  const [anuncioOrden, setAnuncioOrden] = useState("");
   const conArrastre = conControles && onReordenar !== undefined;
   const tieneAlgunaParada = paradasVista.length > 0;
   const ubicadas = ubicadasDelDia(dia.paradas);
@@ -328,7 +330,11 @@ export function PanelDia({ dia: diaDelServidor, indice, etapa, destino, eventos,
                               numero: dia.paradas.indexOf(parada) + 1,
                               esPrimera: !puedeMoverParada(ordenActual, parada.id, "arriba"),
                               esUltima: !puedeMoverParada(ordenActual, parada.id, "abajo"),
-                              onMover: (direccion) => onMover(parada.id, direccion),
+                              onMover: (direccion) => {
+                                const numero = dia.paradas.indexOf(parada) + 1 + (direccion === "arriba" ? -1 : 1);
+                                setAnuncioOrden(`${parada.nombre}, ahora la ${numero} de ${dia.paradas.length}`);
+                                onMover(parada.id, direccion);
+                              },
                             }
                           : undefined
                       }
@@ -430,6 +436,7 @@ export function PanelDia({ dia: diaDelServidor, indice, etapa, destino, eventos,
         />
       )}
       {avisoCambio && <p role="status" className="ayuda">{avisoCambio}</p>}
+      <p className="solo-lectores" role="status" aria-live="polite" data-testid="anuncio-orden">{anuncioOrden}</p>
       <EventosDia eventos={eventos} />
       {/* enc-ac2: ausente cuando el día tiene menos de dos paradas
           resueltas -- nunca un paseo a medias. */}

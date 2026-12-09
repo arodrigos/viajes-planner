@@ -7,8 +7,8 @@ import { NOMBRES, abrirPlan, iniciarSesion, ordenPintado, parada, sembrarDia, ul
 // reo-ac1..ac4 y ac7: reordenar un día con los botones, contra la API real.
 test.use({ viewport: { width: 390, height: 844 } });
 
-const bajar = (n: string) => `Bajar «${n}»`;
-const subir = (n: string) => `Subir «${n}»`;
+const bajar = (n: string) => `Bajar ${n}`;
+const subir = (n: string) => `Subir ${n}`;
 
 const tres = () => [
   parada("a", NOMBRES.a, "manana", 0),

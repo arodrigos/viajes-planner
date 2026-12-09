@@ -10,6 +10,7 @@ import { formatearEurosCentimos as eur } from "@/lib/formato/numeros";
 import type { PresupuestoPublico } from "@/lib/presupuesto/texto";
 import { esperaMs, type OperacionCola } from "@/lib/sinConexion/colaSalida";
 import { ERRORES_GASTO as E, TEXTOS_GASTOS as T } from "@/lib/textos/gastos";
+import { AvisoDeshacer } from "./AvisoDeshacer";
 import { FormularioGasto } from "./FormularioGasto";
 
 interface Props {
@@ -19,7 +20,6 @@ interface Props {
   presupuesto: PresupuestoPublico;
 }
 
-const MS_DESHACER = 8000;
 // Sin sesión no hay un fallo que vaya a cambiar solo; se vuelve a mirar de vez en cuando.
 const MS_REINTENTO_SIN_SESION = 30_000;
 
@@ -47,7 +47,6 @@ export function SeccionGastos({ planId, fechas, hoy, presupuesto }: Props) {
   const [confirmando, setConfirmando] = useState<string | null>(null);
   const [errorBorrar, setErrorBorrar] = useState(false);
   const [deshacer, setDeshacer] = useState<Gasto | null>(null);
-  const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null);
   const abiertaRef = useRef(false);
   // Las promesas de IndexedDB y fetch pueden resolverse tras desmontar; un
   // setState entonces llega a `window` ya destruido (jsdom en los tests).
@@ -146,7 +145,6 @@ export function SeccionGastos({ planId, fechas, hoy, presupuesto }: Props) {
     return () => clearTimeout(t);
   }, [operaciones, sincronizar]);
 
-  useEffect(() => () => void (temporizador.current && clearTimeout(temporizador.current)), []);
 
   const lista: GastoVista[] = useMemo(() => fusionarLista(espejo ?? [], operaciones), [espejo, operaciones]);
   const diaInicial = fechas.includes(hoy) ? hoy : (fechas[0] ?? "");
@@ -176,8 +174,6 @@ export function SeccionGastos({ planId, fechas, hoy, presupuesto }: Props) {
     }
     setConfirmando(null);
     setDeshacer({ id: gasto.id, importe_centimos: gasto.importe_centimos, fecha: gasto.fecha, categoria: gasto.categoria, concepto: gasto.concepto, actualizado_cliente: gasto.actualizado_cliente });
-    if (temporizador.current) clearTimeout(temporizador.current);
-    temporizador.current = setTimeout(() => setDeshacer(null), MS_DESHACER);
     await refrescarOperaciones();
     void sincronizar();
   }
@@ -203,6 +199,9 @@ export function SeccionGastos({ planId, fechas, hoy, presupuesto }: Props) {
     const dia = g.fecha ? `${T.dia.toLowerCase()} ${fechas.indexOf(g.fecha) + 1}` : T.todoElViaje.toLowerCase();
     return [T.categorias[g.categoria], eur(g.importe_centimos), dia, g.concepto].filter(Boolean).join(" · ");
   };
+
+  // Nombre corto del gasto para confirmar y avisar: sin el día, que no lo distingue.
+  const nombreGasto = (g: Gasto) => [T.categorias[g.categoria], eur(g.importe_centimos), g.concepto].filter(Boolean).join(" · ");
 
   return (
     <details className="seccion-gastos pila" open={abierta} onToggle={(e) => setAbierta(e.currentTarget.open)}>
@@ -260,7 +259,7 @@ export function SeccionGastos({ planId, fechas, hoy, presupuesto }: Props) {
                 {g.estado === "rechazado" && <span role="alert" data-testid="gasto-rechazado">{g.error ? T.rechazado(g.error) : T.rechazadoSinMotivo}</span>}
                 {confirmando === g.id ? (
                   <span className="fila" role="group" aria-label={`${T.borrar}: confirmar`}>
-                    <span>{T.confirmarBorrar}</span>
+                    <span>{T.confirmarBorrar(nombreGasto(g))}</span>
                     <button type="button" autoFocus onClick={() => setConfirmando(null)}>{T.cancelar}</button>
                     <button type="button" className="boton-peligro" onClick={() => void borrar(g)}>{T.confirmarBorrarBoton}</button>
                   </span>
@@ -280,12 +279,7 @@ export function SeccionGastos({ planId, fechas, hoy, presupuesto }: Props) {
         </ul>
       )}
       {errorBorrar && <p role="alert">{T.errorBorrar}</p>}
-      {deshacer && (
-        <p role="status" className="fila" data-testid="gastos-deshacer">
-          <span>{T.borrado}</span>
-          <button type="button" onClick={() => void recuperar()}>{T.deshacer}</button>
-        </p>
-      )}
+      {deshacer && <AvisoDeshacer mensaje={T.borrado(nombreGasto(deshacer))} alDeshacer={() => void recuperar()} alCerrar={() => setDeshacer(null)} />}
     </details>
   );
 }

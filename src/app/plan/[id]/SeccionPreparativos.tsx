@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AvisoDeshacer } from "./AvisoDeshacer";
 import { generarPreparativos } from "@/lib/preparativos/generar";
 import { colaPreparativos } from "@/lib/preparativos/cola";
 import type { CategoriaPreparativo, DatosPreparativos } from "@/lib/preparativos/tipos";
@@ -19,7 +20,6 @@ interface Props {
   tiposReserva: TipoReserva[];
 }
 
-const MS_DESHACER = 5000;
 const MS_REINTENTO_SIN_SESION = 30_000;
 const ORDEN: CategoriaPreparativo[] = ["documentos", "ninos", "salud", "ropa", "electronica", "antes-de-salir"];
 
@@ -58,7 +58,6 @@ export function SeccionPreparativos({ planId, datos, latitud, tiposReserva }: Pr
   const [anuncio, setAnuncio] = useState("");
   // Marcas pintadas antes de que la cola (IndexedDB) las confirme: el toque se ve al instante.
   const [optimistas, setOptimistas] = useState<Record<string, EstadoMarca>>({});
-  const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null);
   const abiertaRef = useRef(false);
   const ultimoSello = useRef(0);
   const anteriores = useRef<OperacionCola[]>([]);
@@ -67,7 +66,6 @@ export function SeccionPreparativos({ planId, datos, latitud, tiposReserva }: Pr
     montado.current = true;
     return () => {
       montado.current = false;
-      if (temporizador.current) clearTimeout(temporizador.current);
     };
   }, []);
 
@@ -218,8 +216,6 @@ export function SeccionPreparativos({ planId, datos, latitud, tiposReserva }: Pr
   async function quitar(e: ElementoVista) {
     setQuitada({ id: e.id, texto: e.texto });
     setAnuncio(T.quitada(e.texto));
-    if (temporizador.current) clearTimeout(temporizador.current);
-    temporizador.current = setTimeout(() => montado.current && setQuitada(null), MS_DESHACER);
     if (!(await marcar(e, "no_hace_falta"))) setQuitada(null);
   }
 
@@ -304,10 +300,14 @@ export function SeccionPreparativos({ planId, datos, latitud, tiposReserva }: Pr
             );
           })}
           {quitada && (
-            <p role="status" className="fila" data-testid="preparativos-deshacer">
-              <span>{T.quitada(quitada.texto)}</span>
-              <button type="button" onClick={() => { const e = lista.find((x) => x.id === quitada.id); if (e) void recuperar(e); }}>{T.deshacer}</button>
-            </p>
+            <AvisoDeshacer
+              mensaje={T.quitada(quitada.texto)}
+              alDeshacer={() => {
+                const e = lista.find((x) => x.id === quitada.id);
+                if (e) void recuperar(e);
+              }}
+              alCerrar={() => setQuitada(null)}
+            />
           )}
           {descartados.length > 0 && (
             <details className="pila" data-testid="preparativos-descartados">
