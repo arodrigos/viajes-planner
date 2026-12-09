@@ -180,7 +180,8 @@ test("vacío: estado vacío con su siguiente paso (b2-ac5)", async ({ browser })
     await expect(alerta).toBeVisible();
     await expect(alerta).toHaveText(f.texto);
     expect(((await alerta.textContent()) ?? "").length).toBeLessThanOrEqual(140);
-    await expect(pagina.getByRole("alert")).toHaveCount(1);
+    // El anunciador de rutas de Next trae un alert vacío: solo cuentan los que tienen texto.
+    await expect(pagina.getByRole("alert").filter({ hasText: /\S/ })).toHaveCount(1);
     await capturar(pagina, "b2", `importar-${f.nombre.replace(".ics", "")}`);
   }
   expect(altas).toBe(0);
