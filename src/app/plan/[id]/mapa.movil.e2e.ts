@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { verMapa } from "@/test-utils/ver-mapa";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { leerCodigo } from "@/lib/auth/__tests__/mailpit";
 import { clienteDePrueba } from "@/lib/db/clienteDePrueba";
@@ -242,7 +243,7 @@ test("el mapa ocupa su hueco desde el primer pintado: la caja no cambia de alto 
     .insert({ usuario_id: usuario.user.id, tipo: "generacion", criterios: {}, estado: "completado", plan_id: planId });
   if (errorTrabajo) throw new Error(`No se pudo sembrar el trabajo de prueba: ${errorTrabajo.message}`);
 
-  const contexto = await browser.newContext({ viewport: { width: 360, height: 640 } });
+  const contexto = await browser.newContext({ viewport: { width: 360, height: 240 } });
   await iniciarSesion(contexto, correo);
   const pagina = await contexto.newPage();
   const peticionesMapa: string[] = [];
@@ -255,12 +256,15 @@ test("el mapa ocupa su hueco desde el primer pintado: la caja no cambia de alto 
   // El contenedor (hueco o mapa real) existe desde el primer pintado.
   const contenedor = pagina.locator(".contenedor-mapa-dia");
   await expect(contenedor).toHaveCount(1);
-  const antes = (await contenedor.boundingBox())!.height;
+  const caja = (await contenedor.boundingBox())!;
+  const antes = caja.height;
+  // Precondición: el hueco queda más allá del viewport y del margen de 300 px del observador.
+  expect(caja.y).toBeGreaterThan(240 + 300);
   // Sin desplazar, el mapa no se ha montado ni se ha pedido su código.
   await expect(pagina.locator("canvas.maplibregl-canvas")).toHaveCount(0);
   expect(peticionesMapa).toEqual([]);
 
-  await contenedor.scrollIntoViewIfNeeded();
+  await verMapa(pagina);
   await expect(pagina.locator("canvas.maplibregl-canvas")).toBeVisible();
   const despues = (await contenedor.boundingBox())!.height;
   expect(despues).toBe(antes);

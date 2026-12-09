@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { verMapa } from "@/test-utils/ver-mapa";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { leerCodigo } from "@/lib/auth/__tests__/mailpit";
 import { clienteDePrueba } from "@/lib/db/clienteDePrueba";
@@ -131,9 +132,9 @@ test("marcar/desmarcar visitada, mapa centrado en la siguiente y «Cómo llegar�
 
   // dest-ac2: el marcador de la parada A queda visitada, y el mapa se
   // centra en la siguiente sin visitar (B).
-  await pagina.locator(".contenedor-mapa-dia").scrollIntoViewIfNeeded();
+  await verMapa(pagina);
   await expect(pagina.locator('.marcador-parada[data-parada-id="p-destino-a"]')).toHaveAttribute("data-estado", "visitada");
-  await pagina.locator(".contenedor-mapa-dia").scrollIntoViewIfNeeded();
+  await verMapa(pagina);
   await expect(pagina.locator(".contenedor-mapa-dia")).toHaveAttribute("data-centro-parada", "p-destino-b");
 
   // dest-ac2: «Cómo llegar» de A (última visitada) a B (siguiente).

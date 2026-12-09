@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { verMapa } from "@/test-utils/ver-mapa";
 import { comprobarAccesibilidad } from "@/app/axe-e2e";
 
 // dia-ac1..ac6 sobre un plan simulado por red: el reloj se fija con page.clock
@@ -42,7 +43,7 @@ test("durante el viaje abre el día de hoy y la recarga lo conserva (dia-ac1, di
   await expect(chipDia2).toContainText("Hoy");
   await expect(chipDia2).toHaveAttribute("aria-current", "page");
   await expect(page.locator("nav[aria-label='Días del viaje'] [aria-current]")).toHaveCount(1);
-  await page.locator(".contenedor-mapa-dia").scrollIntoViewIfNeeded();
+  await verMapa(page);
   await expect(page.locator(".maplibregl-canvas")).toHaveCount(1);
   await chips.nth(3).click();
   await expect(page.getByRole("heading", { level: 2, name: /^Día 3 · / })).toBeVisible();
@@ -52,7 +53,7 @@ test("durante el viaje abre el día de hoy y la recarga lo conserva (dia-ac1, di
   await expect(chipDia3).toHaveAttribute("aria-current", "page");
   await expect(chipDia2).toContainText("Hoy");
   await expect(chipDia2).not.toHaveAttribute("aria-current", /.*/);
-  await page.locator(".contenedor-mapa-dia").scrollIntoViewIfNeeded();
+  await verMapa(page);
   await expect(page.locator(".maplibregl-canvas")).toHaveCount(1);
 });
 

@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { verMapa } from "@/test-utils/ver-mapa";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { comprobarAccesibilidad } from "@/app/axe-e2e";
 import { clienteDePrueba } from "@/lib/db/clienteDePrueba";
@@ -155,7 +156,7 @@ test("un sitio resuelto enseña su marcador numerado y ya no dice «Buscando…�
   await expect(fassi).not.toContainText("Buscando…");
   // Sin foto sembrada, el hueco de fotos-sin-datos.
   await expect(fassi.getByText("Sin foto")).toBeVisible();
-  await pagina.locator(".contenedor-mapa-dia").scrollIntoViewIfNeeded();
+  await verMapa(pagina);
   const marcador = pagina.locator('.marcador-parada[data-orden="4"]');
   await expect(marcador).toHaveCount(1);
   await capturarTres(pagina, "resuelto");
