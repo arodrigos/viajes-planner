@@ -151,7 +151,7 @@ test("mis-viajes: sin viajes explica qué hacer y enlaza a crear uno (txt-ac1-a,
   await page.route("**/api/viajes", (route) => route.fulfill({ json: { correo: "ejemplo@example.com", viajes: [] } }));
   await page.goto("/viajes");
   await expect(page.getByText("Aún no tienes viajes")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Cuéntanos tu viaje" })).toHaveAttribute("href", "/criterios");
+  await expect(page.getByRole("link", { name: "Planificar un viaje" })).toHaveAttribute("href", "/criterios");
   await comprobarAccesibilidad(page);
 });
 
@@ -166,7 +166,7 @@ test("mis-viajes: un error de la API ofrece reintentar y se recupera (txt-ac4)",
   await page.goto("/viajes");
 
   const aviso = page.getByRole("alert").filter({ hasText: /no hemos podido cargar/i });
-  await expect(aviso).toContainText("Vuelve a intentarlo");
+  await expect(aviso).toContainText("toca Reintentar");
   await comprobarAccesibilidad(page);
   await page.screenshot({ path: "artefactos/capturas/mis-viajes-error.png", fullPage: true });
 

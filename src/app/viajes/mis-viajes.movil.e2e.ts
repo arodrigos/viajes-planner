@@ -94,7 +94,7 @@ test("mis-viajes: el listado muestra exactamente los viajes propios, enlaza al p
   await expect(pagina).toHaveURL("/viajes");
 
   await expect(pagina.getByText(planFixture.destino)).toBeVisible();
-  await expect(pagina.getByText("Oporto")).toBeVisible();
+  await expect(pagina.getByText("Oporto", { exact: true })).toBeVisible();
   await expect(pagina.getByText("Plan listo")).toBeVisible();
   await expect(pagina.getByText(/Preparando tu viaje a .* · paso \d de 4/)).toBeVisible();
 

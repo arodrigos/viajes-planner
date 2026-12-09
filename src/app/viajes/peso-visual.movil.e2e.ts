@@ -89,7 +89,7 @@ test("peso-visual: la acción principal pesa más que «Eliminar», y en el diá
 
   await pagina.goto("/viajes");
   await expect(pagina.getByText(DESTINO_COMPLETADO)).toBeVisible();
-  await expect(pagina.getByText(DESTINO_ENCOLADO)).toBeVisible();
+  await expect(pagina.getByText(DESTINO_ENCOLADO, { exact: true })).toBeVisible();
 
   // Literales reales de globals.css, nunca copiados a mano (mismo método
   // que contraste-peligro.test.ts, vía src/lib/css/leerTokenCss.ts).
