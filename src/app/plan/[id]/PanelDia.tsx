@@ -2,7 +2,6 @@
 
 import { EstadoVacio } from "@/app/EstadoVacio";
 import { IconoMapPinOff } from "@/lib/iconos/lucide";
-import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { aplicarOrden, ordenDeParadas, puedeMoverParada, type EntradaOrden } from "@/lib/plan/reordenar";
 import { MAX_UBICADAS_OPTIMIZAR, MEJORA_MINIMA_KM, MIN_UBICADAS_OPTIMIZAR, optimizarOrdenDia, ubicadasDelDia } from "@/lib/plan/optimizarOrden";
@@ -28,14 +27,11 @@ import { useSitiosPropios } from "./useSitiosPropios";
 import { IconoFranja } from "./iconosFranja";
 import { calcularComoLlegar, progresoDelDia, puntosDelDia, siguienteSinVisitar, tramoHastaSiguiente } from "./ahora";
 import { claveNavegador } from "@/lib/google/claveNavegador";
+import { MapaDiferido } from "./MapaDiferido";
 import { TarjetaAhora } from "./TarjetaAhora";
 import { TarjetaParada } from "./TarjetaParada";
 import { ProveedorArrastre, reducirMovimiento } from "./arrastre";
 import type { DiaPublico } from "./tiposVista";
-
-// map-ac1: carga dinámica sin SSR -maplibre-gl exige `window` y no se
-// puede renderizar en el servidor (guía SSR de @vis.gl/react-maplibre).
-const MapaDia = dynamic(() => import("./MapaDia").then((m) => m.MapaDia), { ssr: false });
 
 const SIN_FORZADOS: Readonly<Record<string, HorarioForzado>> = {};
 
@@ -74,6 +70,8 @@ export function PanelDia({ dia: diaDelServidor, indice, etapa, destino, eventos,
   const [anuncioOrden, setAnuncioOrden] = useState("");
   const conArrastre = conControles && onReordenar !== undefined;
   const tieneAlgunaParada = paradasVista.length > 0;
+  // b9-ac3: la primera foto en pantalla es la candidata a LCP.
+  const idFotoPrioritaria = dia.franjas.map((f) => paradasVista.find((p) => p.franja_id === f.id && p.foto)).find(Boolean)?.id;
   const ubicadas = ubicadasDelDia(dia.paradas);
   const ayudaOptimizar =
     ubicadas < MIN_UBICADAS_OPTIMIZAR
@@ -300,6 +298,7 @@ export function PanelDia({ dia: diaDelServidor, indice, etapa, destino, eventos,
                     <TarjetaParada
                       key={parada.id}
                       planId={planId}
+                      fotoPrioritaria={parada.id === idFotoPrioritaria}
                       parada={nombresProvisionales?.[parada.id] ? { ...parada, nombre: nombresProvisionales[parada.id] } : parada}
                       franjaId={franja.id}
                       ciudad={etapa?.ciudad ?? destino}
@@ -361,7 +360,7 @@ export function PanelDia({ dia: diaDelServidor, indice, etapa, destino, eventos,
         />
       ) : (
         <div className="seccion-mapa-dia">
-          <MapaDia
+          <MapaDiferido
             alto={mapaAmpliado ? 420 : 200}
             puntos={puntos}
             paradaActivaId={paradaActivaId}

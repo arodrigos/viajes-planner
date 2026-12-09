@@ -20,4 +20,20 @@ describe("FotoPlan (fsd-ac1, fsd-ac3)", () => {
     expect(container.querySelector("img")?.getAttribute("alt")).toBe("Museo");
     expect(container.querySelector("[data-foto-estado]")).toBeNull();
   });
+
+  // b9-ac3: la foto candidata a LCP no puede ir en diferido ni con prioridad baja.
+  it("la foto prioritaria va en carga inmediata y con fetchpriority alta; el resto, en diferido", () => {
+    const { container } = render(
+      <>
+        <FotoPlan src="https://upload.wikimedia.org/a.jpg" alt="A" className="foto-parada" width={88} height={88} prioritaria />
+        <FotoPlan src="https://upload.wikimedia.org/b.jpg" alt="B" className="foto-parada" width={88} height={88} />
+      </>,
+    );
+    const [a, b] = Array.from(container.querySelectorAll("img"));
+    expect(a.getAttribute("loading")).toBe("eager");
+    expect(a.getAttribute("fetchpriority")).toBe("high");
+    expect(b.getAttribute("loading")).toBe("lazy");
+    expect(b.hasAttribute("fetchpriority")).toBe(false);
+    expect(b.getAttribute("width")).toBe("88");
+  });
 });

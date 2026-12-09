@@ -9,6 +9,8 @@ interface Props {
   className: string;
   width?: number;
   height?: number;
+  // La foto candidata a LCP: sin diferir y con prioridad alta (b9-ac3).
+  prioritaria?: boolean;
   // La atribución vive fuera de este componente: sin foto no hay nada que atribuir.
   alFallar?: () => void;
 }
@@ -18,7 +20,7 @@ interface Props {
 // se vio: el marcador de siempre, no un icono roto. No se mira navigator.onLine
 // porque con cobertura pero sin datos vale true y la foto falla igualmente
 // (#272, #274, #277).
-export function FotoPlan({ src, alt, className, width, height, alFallar }: Props) {
+export function FotoPlan({ src, alt, className, width, height, prioritaria = false, alFallar }: Props) {
   const [ausente, setAusente] = useState(false);
   if (ausente) {
     return (
@@ -32,7 +34,8 @@ export function FotoPlan({ src, alt, className, width, height, alFallar }: Props
     <img
       src={src}
       alt={alt}
-      loading="lazy"
+      loading={prioritaria ? "eager" : "lazy"}
+      fetchPriority={prioritaria ? "high" : undefined}
       crossOrigin="anonymous"
       className={className}
       width={width}

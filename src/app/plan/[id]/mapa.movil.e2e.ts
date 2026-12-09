@@ -225,3 +225,35 @@ test("si OpenFreeMap no responde, el hueco del mapa lo dice y la lista de parada
 
   await contexto.close();
 });
+
+test("el mapa ocupa su hueco desde el primer pintado: la caja no cambia de alto al cargar el mapa (b9-ac2)", async ({ browser }) => {
+  const correo = "ci-test-b9-mapa@example.com";
+  const supabase = clienteDePrueba("servicio");
+  const { data: usuario, error } = await supabase.auth.admin.createUser({ email: correo, email_confirm: true });
+  if (error || !usuario.user) throw new Error(`No se pudo crear el usuario de prueba: ${error?.message}`);
+
+  const planId = `plan-mapa-hueco-${Date.now()}`;
+  await sembrarPlan(supabase, planId, [{ fecha: "2026-11-07", paradas: PARADAS }]);
+  const { error: errorTrabajo } = await supabase
+    .from("trabajos")
+    .insert({ usuario_id: usuario.user.id, tipo: "generacion", criterios: {}, estado: "completado", plan_id: planId });
+  if (errorTrabajo) throw new Error(`No se pudo sembrar el trabajo de prueba: ${errorTrabajo.message}`);
+
+  const contexto = await browser.newContext({ viewport: { width: 360, height: 640 } });
+  await iniciarSesion(contexto, correo);
+  const pagina = await contexto.newPage();
+  await pagina.goto(`/plan/${planId}?dia=1`);
+  await expect(pagina.getByRole("heading", { name: DESTINO, exact: true })).toBeVisible();
+
+  // El contenedor (hueco o mapa real) existe desde el primer pintado.
+  const contenedor = pagina.locator(".contenedor-mapa-dia");
+  await expect(contenedor).toHaveCount(1);
+  const antes = (await contenedor.boundingBox())!.height;
+
+  await contenedor.scrollIntoViewIfNeeded();
+  await expect(pagina.locator("canvas.maplibregl-canvas")).toBeVisible();
+  const despues = (await contenedor.boundingBox())!.height;
+  expect(despues).toBe(antes);
+
+  await contexto.close();
+});
