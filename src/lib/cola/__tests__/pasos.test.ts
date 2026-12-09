@@ -29,6 +29,14 @@ describe("pasosDelTrabajo", () => {
     expect(pasosDelTrabajo("  Completado ").every((p) => p.estado === "hecho")).toBe(true);
   });
 
+  it("una etapa con nombre de propiedad del prototipo (valueOf, constructor) no rompe los pasos", () => {
+    for (const etapa of ["valueOf", "constructor", "__proto__", "toString"]) {
+      expect(pasosDelTrabajo("caducado", etapa).map((p) => p.estado)).toEqual(["fallido", "pendiente", "pendiente", "pendiente"]);
+      expect(pasosDelTrabajo("fallido", etapa).map((p) => p.estado)).toEqual(["hecho", "fallido", "pendiente", "pendiente"]);
+      expect(pasosDelTrabajo("en-curso", etapa).map((p) => p.estado)).toEqual(["hecho", "en-curso", "pendiente", "pendiente"]);
+    }
+  });
+
   it("pasoActual devuelve el número del paso en curso (1 a 4) y el total", () => {
     expect(pasoActual("en-curso", "calculando desplazamientos")).toEqual({ n: 4, de: 4 });
   });

@@ -24,7 +24,8 @@ const PASO_DE_ETAPA: Record<string, number> = {
 // Índice (0 a 3) del paso al que corresponde el estado y la etapa.
 function indice(estado: string, etapa: string | null | undefined): number {
   if (estado === "encolado") return 0;
-  return etapa && etapa in PASO_DE_ETAPA ? PASO_DE_ETAPA[etapa] : estado === "en-curso" || estado === "fallido" ? 1 : 0;
+  // hasOwn: «in» aceptaría claves del prototipo («valueOf») que llegan de un texto libre.
+  return etapa && Object.hasOwn(PASO_DE_ETAPA, etapa) ? PASO_DE_ETAPA[etapa] : estado === "en-curso" || estado === "fallido" ? 1 : 0;
 }
 
 export function pasosDelTrabajo(estado: string | null | undefined, etapa?: string | null): Paso[] {
