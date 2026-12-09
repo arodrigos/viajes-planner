@@ -16,6 +16,7 @@ test("el paso del código no atribuye el correo a este producto y cita el asunto
 
   const pasoCodigo = page.getByRole("form", { name: "Introducir código" });
   await expect(pasoCodigo).toBeVisible();
+  await page.getByText("¿No te llega el código?").click();
   const texto = await pasoCodigo.innerText();
 
   expect(texto).not.toMatch(/desde Viajes/i);

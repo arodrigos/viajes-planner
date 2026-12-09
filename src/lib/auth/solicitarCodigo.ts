@@ -70,3 +70,13 @@ export async function procesarSolicitudCodigo(
   }
   return { estado: "enviado" };
 }
+
+// #387: sin esto, un correo autorizado tarda lo que tarda Supabase en
+// enviar y uno no autorizado vuelve al instante, y el tiempo delata la lista
+// blanca. La espera también se aplica al rechazo para no abrir otra rendija.
+export async function conEsperaMinima<T>(promesa: Promise<T>, ms: number): Promise<T> {
+  const espera = new Promise<void>((resolver) => setTimeout(resolver, ms));
+  const [resultado] = await Promise.allSettled([promesa, espera]);
+  if (resultado.status === "rejected") throw resultado.reason;
+  return resultado.value;
+}

@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { guardarBorrador, leerBorrador } from "@/lib/criterios/borrador";
 import { validarCriterios } from "@/lib/criterios/validar";
-import { PanelAcceso } from "./PanelAcceso";
+import { accesoPendienteCaducado, borrarAccesoPendiente, leerAccesoPendiente } from "@/lib/auth/accesoPendiente";
+import { TEXTOS_ACCESO } from "@/lib/textos/acceso";
+import { PanelAcceso, type CodigoPedido } from "./PanelAcceso";
 import { ETIQUETA_INTERES, INTERESES, MAX_INTERESES, RITMOS, type Interes, type Ritmo } from "@/lib/criterios/intereses";
 import { MODOS_TRANSPORTE, type CriteriosViaje, type Modo, type Perfil } from "@/lib/criterios/tipos";
 
@@ -48,6 +50,7 @@ export function FormularioCriterios() {
   const [mensajeEnvio, setMensajeEnvio] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [avisoIntereses, setAvisoIntereses] = useState(false);
+  const [codigoRecuperado, setCodigoRecuperado] = useState<CodigoPedido | null>(null);
 
   useEffect(() => {
     // localStorage no existe en el servidor: hidratar el borrador tiene que
@@ -61,6 +64,19 @@ export function FormularioCriterios() {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- hidratación desde localStorage, no sincronización derivada de props/estado
       setCriterios(borrador);
       setConAlojamiento(Boolean(borrador.alojamiento));
+    }
+    // b3-ac7: si el móvil descartó la pestaña al ir al correo, se vuelve al
+    // paso del código sin pedir otro (gastaría el cupo de correos de Auth).
+    const ahora = Date.now();
+    const pendiente = leerAccesoPendiente(ahora);
+    if (pendiente) {
+      setCriterios(pendiente.criterios);
+      setConAlojamiento(Boolean(pendiente.criterios.alojamiento));
+      setCodigoRecuperado({ correo: pendiente.correo, pedidoEn: pendiente.pedidoEn });
+      setVista("pidiendo-acceso");
+    } else if (accesoPendienteCaducado(ahora)) {
+      borrarAccesoPendiente();
+      setMensajeEnvio(TEXTOS_ACCESO.codigoCaducado.texto);
     }
     setCargado(true);
   }, []);
@@ -180,7 +196,7 @@ export function FormularioCriterios() {
   }
 
   if (vista === "pidiendo-acceso") {
-    return <PanelAcceso onVerificado={() => void enviarPlan(criterios)} />;
+    return <PanelAcceso criterios={criterios} recuperado={codigoRecuperado} onVerificado={() => void enviarPlan(criterios)} />;
   }
 
   return (

@@ -3,6 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PanelAcceso } from "@/app/criterios/PanelAcceso";
+import { CRITERIOS_PRUEBA } from "./criteriosPrueba";
 
 afterEach(() => {
   cleanup();
@@ -17,7 +18,7 @@ afterEach(() => {
 // pasa entero.
 async function irAlPasoDelCodigo(usuario: ReturnType<typeof userEvent.setup>) {
   vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 200 })));
-  render(<PanelAcceso onVerificado={() => {}} />);
+  render(<PanelAcceso criterios={CRITERIOS_PRUEBA} onVerificado={() => {}} />);
   await usuario.type(screen.getByLabelText("Tu correo"), "familia@example.com");
   await usuario.click(screen.getByRole("button", { name: "Pedir código de acceso" }));
   return screen.getByLabelText("Código de acceso");
@@ -33,14 +34,15 @@ describe("PanelAcceso -- longitud del código de acceso", () => {
     expect(campo).toHaveValue("12345678");
   });
 
-  it("habilita 'Confirmar código' con 8 dígitos, no solo con 6", async () => {
+  it("envía los 8 dígitos al canjear, no solo 6", async () => {
     const usuario = userEvent.setup();
     const campo = await irAlPasoDelCodigo(usuario);
-    const boton = screen.getByRole("button", { name: "Confirmar código" });
-
     await usuario.type(campo, "12345678");
+    await usuario.click(screen.getByRole("button", { name: "Entrar y pedir el plan" }));
 
-    expect(boton).toBeEnabled();
+    const llamada = vi.mocked(fetch).mock.calls.at(-1)!;
+    expect(llamada[0]).toBe("/api/acceso/verificar-codigo");
+    expect(JSON.parse(String(llamada[1]?.body))).toMatchObject({ codigo: "12345678" });
   });
 
   it("el texto de ayuda ya no promete un número de dígitos fijo", async () => {

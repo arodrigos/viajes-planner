@@ -5,6 +5,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PanelAcceso } from "@/app/criterios/PanelAcceso";
+import { CRITERIOS_PRUEBA } from "./criteriosPrueba";
 
 const RAIZ = path.resolve(import.meta.dirname, "../../../..");
 const PLANTILLAS = ["supabase/templates/magic_link.html", "supabase/templates/confirmation.html"];
@@ -22,7 +23,7 @@ describe("PanelAcceso (aud-ac5)", () => {
   it("el título entre comillas que cita la pantalla aparece tal cual en las dos plantillas de correo", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 200 })));
     const usuario = userEvent.setup();
-    render(<PanelAcceso onVerificado={() => {}} />);
+    render(<PanelAcceso criterios={CRITERIOS_PRUEBA} onVerificado={() => {}} />);
 
     await usuario.type(screen.getByLabelText("Tu correo"), "familia@example.com");
     await usuario.click(screen.getByRole("button", { name: "Pedir código de acceso" }));

@@ -35,7 +35,7 @@ test("una respuesta 200 con el aviso lo muestra, conserva el correo y deja volve
   const formulario = page.getByRole("form", { name: "Introducir código" });
   await expect(formulario).toBeVisible();
   await expect(formulario.getByText(/Si tu correo está autorizado/)).toHaveText(/espera un minuto/);
-  await expect(formulario.getByText(EMAIL)).toBeVisible();
+  await expect(formulario.getByText(EMAIL.replace(/^(.).*@/, "$1•••••@"))).toBeVisible();
   await expect(page.getByText("No se ha podido enviar el código")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Pedir otro código/ })).toBeVisible();
   await capturar(page, "mensajes-error-codigo-1-aviso");
@@ -92,7 +92,7 @@ test("un reenvío en 500 avisa debajo del botón, conserva lo escrito y deja el 
   const cajaAlerta = await alerta.boundingBox();
   expect(cajaAlerta!.y).toBeGreaterThanOrEqual(cajaBoton!.y + cajaBoton!.height - 1);
   await expect(page.getByLabel("Código de acceso")).toHaveValue("123");
-  await expect(page.getByText(`Te hemos enviado un código a ${EMAIL}`)).toBeVisible();
+  await expect(page.getByText(`Te hemos enviado un código a ${EMAIL.replace(/^(.).*@/, "$1•••••@")}`)).toBeVisible();
   await expect(boton).toBeEnabled();
   // reenvio-ac6: el aviso se anuncia sin robar el foco.
   expect(await page.evaluate(() => document.activeElement?.textContent)).toBe("Pedir otro código");
