@@ -48,7 +48,7 @@ describe("auditarCss", () => {
     expect(f(".atribucion-guia", "claro")?.cumple).toBe(true);
     expect(f(".marcador-parada", "oscuro")?.cumple).toBe(false);
     expect(f("foreground/background", "claro")?.umbral).toBe(4.5);
-    expect(f("borde/background", "claro")?.umbral).toBe(3);
-    expect(f("borde/background", "claro")?.cumple).toBe(false);
+    expect(f("foco/background", "claro")?.umbral).toBe(3);
+    expect(f("borde/background", "claro")).toBeUndefined();
   });
 });
