@@ -23,6 +23,7 @@
   --texto-h1: 1.5rem;
   --texto-h2: 1.25rem;
   --texto-h3: 1.1rem;
+  --texto-grande: 1.25rem;
 
   /* WCAG 2.1 2.5.5 (Target Size, Enhanced) y la guía de interfaz humana de
      Apple: 44px es el objetivo táctil mínimo cómodo, no un valor a ojo. */
@@ -1394,4 +1395,50 @@ footer a,
   display: flex;
   align-items: center;
   gap: var(--espacio-2);
+}
+
+/* b2: lista de reservas. Hora principal grande, icono por tipo, encabezado por día. */
+.resumen-reservas {
+  margin: 0;
+  font-weight: 700;
+}
+.dia-reservas {
+  margin: var(--espacio-2) 0 0;
+  font-size: var(--texto-base);
+}
+.fila-reserva {
+  align-items: flex-start;
+  gap: var(--espacio-2);
+}
+.fila-reserva > svg {
+  flex: none;
+  margin-top: var(--espacio-1);
+}
+.cuerpo-reserva {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.hora-reserva-lista {
+  font-size: var(--texto-grande);
+}
+.aviso-tope {
+  margin: 0;
+  padding: var(--espacio-3);
+  border-left: 4px solid var(--aviso-borde);
+  background: var(--aviso-fondo);
+  color: var(--aviso-texto);
+}
+.estado-vacio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espacio-2);
+  text-align: center;
+}
+.estado-vacio-titulo {
+  margin: 0;
+  font-weight: 700;
 }
