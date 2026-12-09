@@ -62,12 +62,12 @@ test("vacío, error por campo, alta y recarga de reservas (res-ac1, res-ac2)", a
 
   // uat-07
   await pagina.getByText("Reservas", { exact: true }).click();
-  await expect(pagina.getByTestId("reservas-vacio")).toContainText("Apunta tus vuelos, trenes, hotel y entradas con hora: saldrán fijos en su día y en el calendario");
-  await pagina.getByRole("button", { name: "Apuntar reserva" }).scrollIntoViewIfNeeded();
+  await expect(pagina.getByTestId("reservas-vacio")).toContainText("Vuelos, trenes, hotel y entradas con hora; salen fijas en su día");
+  await pagina.getByRole("button", { name: "Añadir reserva" }).scrollIntoViewIfNeeded();
   await enTodosLosTamanos(pagina, "vacio");
 
   // uat-08
-  await pagina.getByRole("button", { name: "Apuntar reserva" }).click();
+  await pagina.getByRole("button", { name: "Añadir reserva" }).click();
   await pagina.getByLabel("Origen").fill("MAD");
   await pagina.getByLabel("Destino").fill("FCO");
   await pagina.getByLabel("Día de salida").fill("2027-06-08");
@@ -94,7 +94,7 @@ test("vacío, error por campo, alta y recarga de reservas (res-ac1, res-ac2)", a
   await enTodosLosTamanos(pagina, "vuelo-guardado");
 
   // uat-10
-  await pagina.getByRole("button", { name: "Apuntar reserva" }).click();
+  await pagina.getByRole("button", { name: "Añadir reserva" }).click();
   await pagina.getByLabel("Tipo de reserva").selectOption("hotel");
   await pagina.getByLabel("Nombre del hotel").fill("Hotel Sole");
   await pagina.getByLabel("Día de entrada").fill("2027-06-08");
@@ -102,7 +102,7 @@ test("vacío, error por campo, alta y recarga de reservas (res-ac1, res-ac2)", a
   await pagina.getByLabel("…o pega un enlace de mapa o unas coordenadas").fill("41.9028, 12.4964");
   await expect(pagina.getByText("Ubicación guardada")).toBeVisible();
   await pagina.getByRole("button", { name: "Guardar" }).click();
-  await pagina.getByRole("button", { name: "Apuntar reserva" }).click();
+  await pagina.getByRole("button", { name: "Añadir reserva" }).click();
   await pagina.getByLabel("Tipo de reserva").selectOption("entrada");
   await pagina.getByLabel("Nombre de la entrada o visita").fill("Galería Borghese");
   await pagina.getByLabel("Día", { exact: true }).fill("2027-06-09");

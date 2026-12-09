@@ -149,14 +149,14 @@ describe("importar una reserva desde .ics (imp-ac1..ac5, ac10)", () => {
     expect(screen.getByTestId("importar-archivo").getAttribute("accept")).toBe(".ics,text/calendar");
   });
 
-  it("imp-ac10: con 30 reservas el botón queda deshabilitado con el aviso del tope", async () => {
+  it("imp-ac10 / b2-ac3: con 30 reservas no hay botón de importar y sale el aviso ámbar del tope", async () => {
     const treinta = Array.from({ length: 30 }, (_, i) => ({ id: `e${i}`, tipo: "entrada", nombre: `E${i}`, fecha_inicio: "2027-07-04", hora_inicio: "10:00" }) as Reserva);
     api(treinta);
     render(<SeccionReservas planId="plan-1" fechas={FECHAS} />);
     await userEvent.setup().click(screen.getByText("Reservas"));
-    const boton = await screen.findByRole("button", { name: "Importar desde archivo" });
-    expect(boton).toHaveProperty("disabled", true);
-    expect(screen.getByText(/máximo de 30 reservas en este viaje: borra alguna/)).toBeTruthy();
+    expect(await screen.findByText(/Has llegado a 30 reservas. Es el máximo por viaje/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Importar desde archivo" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Añadir reserva" })).toBeNull();
   });
 
   it("imp-ac10: si se llega al tope a mitad de archivo, la siguiente se sustituye por el aviso", async () => {

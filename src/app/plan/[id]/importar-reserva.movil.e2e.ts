@@ -80,7 +80,7 @@ test("hotel de punta a punta: marcas, zonas y nada se guarda hasta Guardar (imp-
   await enTodosLosTamanos(pagina, "boton");
 
   // teclado: Tab llega al botón y Enter abre el selector de archivos
-  await pagina.getByRole("button", { name: "Apuntar reserva" }).focus();
+  await pagina.getByRole("button", { name: "Añadir reserva" }).focus();
   await pagina.keyboard.press("Tab");
   await expect(boton).toBeFocused();
   const [selector] = await Promise.all([pagina.waitForEvent("filechooser"), pagina.keyboard.press("Enter")]);

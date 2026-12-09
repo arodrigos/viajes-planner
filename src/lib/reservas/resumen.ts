@@ -14,12 +14,13 @@ export function piezasReserva(r: Reserva): string[] {
     case "vuelo":
     case "tren": {
       const titulo = r.tipo === "vuelo" ? (ida ? T.vueloIda : T.vueloVuelta) : ida ? T.trenIda : T.trenVuelta;
-      const tiempo = ida ? (r.hora_fin ? T.llega(r.hora_fin) : "") : r.hora_inicio ? T.sale(r.hora_inicio) : "";
+      // La salida es la hora principal (horaPrincipalReserva); aquí solo la llegada.
+      const tiempo = r.hora_fin ? T.llega(r.hora_fin) : "";
       return [titulo, `${r.origen ?? ""} → ${r.destino ?? ""}`, tiempo, r.localizador ?? ""].filter(Boolean);
     }
     case "hotel":
       return [`${T.hotel} ${r.nombre ?? ""}`.trim(), r.fecha_fin ? T.hasta(diaCorto(r.fecha_fin)) : "", r.ubicacion ? T.ubicacionOk : "", r.localizador ?? ""].filter(Boolean);
     case "entrada":
-      return [`${T.entrada} ${r.nombre ?? ""}`.trim(), r.hora_inicio ? T.a(r.hora_inicio) : "", r.localizador ?? ""].filter(Boolean);
+      return [`${T.entrada} ${r.nombre ?? ""}`.trim(), r.localizador ?? ""].filter(Boolean);
   }
 }

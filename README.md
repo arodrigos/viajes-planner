@@ -291,6 +291,14 @@ Solo cambia la etiqueta en el navegador; sin `?pruebas=1` el gancho no existe.
   solo admiten al dueño (un invitado o un ajeno recibe 404, sin sesión 401).
   Las reglas viven en `src/lib/reservas/validar.ts` y el `CHECK` de la tabla
   las repite; hora local de pared, sin conversión de zona.
+- **Lista de reservas** (`SeccionReservas.tsx`): contador «n de 30 · te quedan m»
+  arriba, «Añadir reserva» e «Importar desde archivo» encima de la lista, y
+  reservas agrupadas por día con su hora principal (`src/lib/reservas/presentar.ts`:
+  «Sale», «Entrada» o «A las»). Con 30 reservas sale un aviso ámbar y los
+  botones desaparecen. Borrar no pide confirmación: la reserva se oculta y un
+  aviso con «Deshacer» (sin temporizador) la recupera; el `DELETE` solo se envía
+  al cerrar el aviso, con la siguiente acción o al salir de la página
+  (`borradoDiferido.ts`, `fetch` con `keepalive`).
 - Lector de `.ics` en el navegador (`src/lib/reservas/importar/`): `leerIcs` carga
   `ical.js` (2.2.1 exacto) con `import()` dinámico, admite hasta 256 KB y 20
   eventos, ignora las repeticiones y devuelve fecha, hora y zona de cada
