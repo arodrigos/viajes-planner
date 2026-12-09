@@ -16,7 +16,9 @@ export default defineConfig({
   testDir: "./src",
   testMatch: /.*\.e2e\.ts/,
   fullyParallel: true,
-  reporter: "list",
+  // En el CI, además de la lista, anotaciones de GitHub por test fallido: el
+  // runner del pipeline lee los check-runs y sin ellas no sabe qué test cayó.
+  reporter: process.env.GITHUB_ACTIONS ? [["github"], ["list"]] : "list",
   // El plan de prueba es uno y los casos lo modifican: un solo proceso.
   workers: URL_OBJETIVO ? 1 : undefined,
   globalSetup: URL_OBJETIVO ? "./src/verificacion/plan-prueba.ts" : undefined,
