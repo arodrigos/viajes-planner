@@ -7,7 +7,7 @@ import { expect, test } from "@playwright/test";
 // consultar.integration.test.ts; aquí se aísla la capa de presentación con
 // una respuesta de red interceptada, que es lo único que un test de
 // navegador puede aportar por encima de eso.
-test("muestra el nombre de la etapa en curso, no una barra genérica", async ({ page }) => {
+test("muestra el paso en curso entre los cuatro pasos, no una barra genérica", async ({ page }) => {
   await page.route("**/api/trabajos/*", (route) =>
     route.fulfill({
       json: {
@@ -22,7 +22,11 @@ test("muestra el nombre de la etapa en curso, no una barra genérica", async ({ 
   );
 
   await page.goto("/trabajos/abc");
-  await expect(page.getByText("verificando sitios")).toBeVisible();
+  // «verificando sitios» cae en el tercer paso: dos hechos, uno en curso.
+  const pasos = page.getByTestId("pasos-trabajo").locator("li");
+  await expect(pasos).toHaveCount(4);
+  await expect(pasos.nth(2)).toHaveAttribute("data-estado", "en-curso");
+  await expect(pasos.nth(1)).toHaveAttribute("data-estado", "hecho");
 });
 
 test("un trabajo caducado explica el motivo en vez de seguir esperando", async ({ page }) => {
@@ -78,8 +82,9 @@ test("un trabajo fallido explica el motivo", async ({ page }) => {
   );
 
   await page.goto("/trabajos/abc");
-  await expect(page.getByText("No se ha podido generar el viaje.")).toBeVisible();
-  await expect(page.getByText("la respuesta del modelo no es JSON válido")).toBeVisible();
+  await expect(page.getByText(/No hemos podido preparar el plan/)).toBeVisible();
+  // Nunca se enseña el motivo crudo del servidor (CWE-209).
+  await expect(page.getByText("la respuesta del modelo no es JSON válido")).toHaveCount(0);
 });
 
 // txt-ac2: mientras el trabajo espera, la pantalla explica por qué no
@@ -144,7 +149,7 @@ test("un trabajo completado deja de girar y enlaza al plan, no a la barra de pro
   // "generando" y esta aserción falla.
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tu viaje está listo");
 
-  const enlace = page.getByRole("link", { name: "Ver el itinerario" });
+  const enlace = page.getByRole("link", { name: "Ver el plan" });
   await expect(enlace).toBeVisible();
   await expect(enlace).toHaveAttribute("href", "/plan/plan-progreso-e2e");
   // final-ac3(c): el enlace es la ACCIÓN PRINCIPAL, con el mismo estilo de
@@ -193,4 +198,42 @@ test("un trabajo completado sin plan_id no produce un enlace roto, y explica qu�
   expect((await mensaje.innerText()).length).toBeGreaterThanOrEqual(60);
   const textoCompleto = (await page.locator("main, body").first().innerText()).trim();
   expect(textoCompleto).not.toMatch(/\b[45]\d\d\b|undefined|null|\[object|Error:/);
+});
+
+// b6-ac2-c1: en curso y a la tercera consulta hecho; la región viva anuncia que el plan está listo.
+test("b6-ac2-c1: la espera se completa y anuncia «Tu plan está listo» con «Ver el plan»", async ({ page }) => {
+  let consultas = 0;
+  await page.route("**/api/trabajos/*", (route) => {
+    consultas += 1;
+    const hecho = consultas >= 3;
+    return route.fulfill({
+      json: {
+        id: "roma",
+        estado: hecho ? "completado" : "en-curso",
+        etapa: hecho ? "guardando" : "generando el plan",
+        porcentaje: hecho ? 100 : 20,
+        motivo: null,
+        reintento_no_antes_de: null,
+        plan_id: hecho ? "plan-roma" : null,
+        destino: "Roma",
+      },
+    });
+  });
+  await page.goto("/trabajos/roma");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Estamos preparando tu viaje a Roma");
+  await expect(page.getByText("Suele tardar entre 2 y 6 minutos")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Ir a Mis viajes" })).toHaveAttribute("href", "/viajes");
+  await expect(page.getByTestId("anuncio-listo")).toHaveText("Tu plan está listo", { timeout: 15000 });
+  const ver = page.getByRole("link", { name: "Ver el plan" });
+  await expect(ver).toHaveAttribute("href", "/plan/plan-roma");
+});
+
+test("b6-ac2-c1 límite: un trabajo fallido muestra el mensaje y su botón, sin barra de progreso", async ({ page }) => {
+  await page.route("**/api/trabajos/*", (route) =>
+    route.fulfill({ json: { id: "x", estado: "fallido", etapa: "guardando", porcentaje: 100, motivo: "boom", reintento_no_antes_de: null, plan_id: null, destino: "Roma" } }),
+  );
+  await page.goto("/trabajos/x");
+  await expect(page.getByText(/No hemos podido preparar el plan/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Cambiar el viaje" })).toBeVisible();
+  await expect(page.locator("progress")).toHaveCount(0);
 });

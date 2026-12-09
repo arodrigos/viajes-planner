@@ -25,6 +25,6 @@ test("captura del final del recorrido: trabajo completado con enlace al plan", a
   );
 
   await page.goto("/trabajos/trabajo-final-ac3-movil");
-  await page.getByRole("link", { name: "Ver el itinerario" }).waitFor();
+  await page.getByRole("link", { name: "Ver el plan" }).waitFor();
   await page.screenshot({ path: "artefactos/capturas/final-recorrido-completado.png", fullPage: true });
 });

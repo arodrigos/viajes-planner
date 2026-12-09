@@ -138,10 +138,16 @@ for (const esquema of ["light", "dark"] as const) {
     // El fondo del control es un blanco translúcido: se compone sobre la tesela clara (#f2efe9).
     const bgControl = componer(fondo, [242, 239, 233]);
     expect(ratio(hexDe(componer(texto, bgControl)), hexDe(bgControl))).toBeGreaterThanOrEqual(4.5);
-    const cajaAtrib = (await atrib.boundingBox())!;
-    const cajaMapa = (await page.locator(".contenedor-mapa-dia").boundingBox())!;
-    expect(cajaAtrib.x + cajaAtrib.width).toBeGreaterThan(cajaMapa.x + cajaMapa.width - 8);
-    expect(cajaAtrib.y + cajaAtrib.height).toBeGreaterThan(cajaMapa.y + cajaMapa.height - 8);
+    // Las dos cajas se miden juntas y se reintentan: MapLibre reajusta el contenedor al cargar y una
+    // medida a mitad de ese reajuste compara coordenadas de dos layouts distintos.
+    await page.locator(".contenedor-mapa-dia").scrollIntoViewIfNeeded();
+    await expect
+      .poll(async () => {
+        const a = (await atrib.boundingBox())!;
+        const m = (await page.locator(".contenedor-mapa-dia").boundingBox())!;
+        return a.x + a.width > m.x + m.width - 8 && a.y + a.height > m.y + m.height - 8;
+      })
+      .toBe(true);
 
     // Marcador frente a la tesela: el borde o el relleno llega a 3:1 (WCAG 1.4.11).
     await page.locator(".contenedor-mapa-dia").scrollIntoViewIfNeeded();

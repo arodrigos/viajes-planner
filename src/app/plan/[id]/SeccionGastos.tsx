@@ -1,5 +1,8 @@
 "use client";
 
+import { EstadoVacio } from "@/app/EstadoVacio";
+import { IconoWallet } from "@/lib/iconos/lucide";
+import { TEXTOS_ESPERA as TE } from "@/lib/textos/espera";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { compararGasto } from "@/lib/gastos/comparar";
@@ -241,7 +244,15 @@ export function SeccionGastos({ planId, fechas, hoy, presupuesto }: Props) {
               </li>
             ))}
           </ul>
-          {lista.length === 0 && <p className="ayuda" data-testid="gastos-vacio">{T.vacio}</p>}
+          {lista.length === 0 && (
+            <EstadoVacio
+              testId="gastos-vacio"
+              icono={IconoWallet}
+              titulo={TE.gastosVacioTitulo.texto}
+              texto={T.vacio}
+              accion={{ texto: TE.anadirGasto.texto, alPulsar: () => document.querySelector<HTMLInputElement>('input[inputmode="decimal"]')?.focus() }}
+            />
+          )}
         </>
       )}
       {cargado && !lleno && editando === null && <FormularioGasto fechas={fechas} diaInicial={diaInicial} onGuardar={guardar} />}

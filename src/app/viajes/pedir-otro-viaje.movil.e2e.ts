@@ -166,7 +166,7 @@ test("pedir-otro-viaje: «Mis viajes» con viajes lleva a pedir uno nuevo, y pul
 
   // Y al volver a «Mis viajes», el destino nuevo ya está en la lista.
   await pagina.goto("/viajes");
-  await expect(pagina.getByText(DESTINO_NUEVO)).toBeVisible();
+  await expect(pagina.getByText(DESTINO_NUEVO, { exact: true })).toBeVisible();
   await expect(pagina.getByText(DESTINO_SEMBRADO)).toBeVisible();
 
   await contexto.close();

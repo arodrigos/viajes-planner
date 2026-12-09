@@ -1,5 +1,6 @@
 "use client";
 
+import { TEXTOS_ESPERA as TE } from "@/lib/textos/espera";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { diaPorDefecto, hoyEnZona, leerDiaDeUrl, valorParaUrl, type DiaElegido } from "@/lib/plan/dias";
@@ -64,7 +65,7 @@ export function VistaPlan({ id }: { id: string }) {
           return;
         }
         if (!respuesta.ok) {
-          if (!cancelado) setError("No se ha podido cargar el plan. Vuelve a intentarlo en un momento.");
+          if (!cancelado) setError(TE.errorCargaPlan.texto);
           return;
         }
         const datos: PlanPublico = await respuesta.json();
@@ -75,7 +76,7 @@ export function VistaPlan({ id }: { id: string }) {
           setLectura({ leidoEn: respuesta.headers?.get("x-plan-leido-en") ?? null, esCopia: respuesta.headers?.get("x-copia-guardada") === "1" });
         }
       } catch {
-        if (!cancelado) setError("No se ha podido cargar el plan: revisa tu conexión y vuelve a intentarlo.");
+        if (!cancelado) setError(TE.errorCargaPlan.texto);
       }
     }
 
@@ -213,7 +214,23 @@ export function VistaPlan({ id }: { id: string }) {
 
   return (
     <div className="pila">
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <>
+          <p role="alert">{error}</p>
+          <p>
+            <button
+              type="button"
+              className="boton"
+              onClick={() => {
+                setError(null);
+                setRecargarContador((n) => n + 1);
+              }}
+            >
+              {TE.reintentar.texto}
+            </button>
+          </p>
+        </>
+      )}
       {sinAcceso && (
         <>
           <h1>Tu plan de viaje</h1>
@@ -230,7 +247,13 @@ export function VistaPlan({ id }: { id: string }) {
       {!error && !plan && !sinAcceso && (
         <>
           <h1>Tu plan de viaje</h1>
-          <p>Cargando el plan…</p>
+          {/* Esqueleto con la forma real (carril de días y tarjetas de parada): reserva el alto y evita saltos al cargar. */}
+          <div className="esqueleto" role="status" aria-busy="true" data-testid="esqueleto-plan">
+            <span className="solo-lectores">{TE.cargandoPlan.texto}</span>
+            <div className="esqueleto-bloque esqueleto-bloque-corto" />
+            <div className="esqueleto-bloque" />
+            <div className="esqueleto-bloque" />
+          </div>
         </>
       )}
 
