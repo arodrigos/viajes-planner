@@ -6,6 +6,9 @@ const TAMANOS = [
   { w: 360, h: 640 },
   { w: 820, h: 1180 },
   { w: 1180, h: 820 },
+  // Mismo encuadre que los PNG de los mockups (viajes-vacio, trabajo-progreso).
+  { w: 390, h: 844 },
+  { w: 1280, h: 800 },
 ] as const;
 
 async function capturar(page: Page, id: string) {
