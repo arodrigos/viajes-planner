@@ -59,7 +59,7 @@ export async function subirTodo(): Promise<void> {
 const DIA = new Intl.DateTimeFormat("es-ES", { weekday: "long", day: "numeric", month: "long" });
 const HORA = new Intl.DateTimeFormat("es-ES", { hour: "2-digit", minute: "2-digit", hour12: false });
 
-// «hoy a las 09:41» si la copia es de hoy; si no, con su día.
+// «hoy a las HH:MM» si la copia es de hoy; si no, con su día.
 export function cuandoCopia(copia: Date, ahora: Date = new Date()): string {
   const mismoDia = copia.toDateString() === ahora.toDateString();
   return `${mismoDia ? "hoy" : `el ${DIA.format(copia)}`} a las ${HORA.format(copia)}`;
