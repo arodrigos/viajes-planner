@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { EstadoVacio } from "@/app/EstadoVacio";
 import { IconoUsers } from "@/lib/iconos/lucide";
 import { TEXTOS_COMPARTIR as T } from "@/lib/textos/compartir";
@@ -24,6 +24,22 @@ export function Compartir({ planId }: { planId: string }) {
   const [confirmando, setConfirmando] = useState<string | null>(null);
   const [quitando, setQuitando] = useState<string | null>(null);
   const [errorQuitar, setErrorQuitar] = useState<string | null>(null);
+  // Al cancelar, el foco vuelve al botón que abrió la confirmación; al quitar
+  // de verdad, la fila desaparece y no hay a dónde volver.
+  const volverA = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (confirmando === null && volverA.current) {
+      document.getElementById(volverA.current)?.focus();
+      volverA.current = null;
+    }
+  }, [confirmando]);
+
+  function cancelarQuitar(id: string) {
+    if (quitando === id) return;
+    volverA.current = `quitar-acceso-${id}`;
+    setConfirmando(null);
+  }
 
   useEffect(() => {
     if (!abierta || miembros !== null) return;
@@ -133,9 +149,16 @@ export function Compartir({ planId }: { planId: string }) {
             <li key={miembro.id} className="fila" data-testid="miembro">
               <span data-sensible>{miembro.correo}</span>
               {confirmando === miembro.id ? (
-                <span className="fila" role="group" aria-label={`${T.quitar}: confirmar`}>
-                  <span>{T.confirmarQuitar}</span>
-                  <button type="button" autoFocus onClick={() => setConfirmando(null)} disabled={quitando === miembro.id}>
+                <span
+                  className="fila"
+                  role="group"
+                  aria-label={`${T.quitar}: confirmar`}
+                  onKeyDown={(evento) => {
+                    if (evento.key === "Escape") cancelarQuitar(miembro.id);
+                  }}
+                >
+                  <span data-sensible>{T.confirmarQuitar(miembro.correo)}</span>
+                  <button type="button" autoFocus onClick={() => cancelarQuitar(miembro.id)} disabled={quitando === miembro.id}>
                     {T.cancelar}
                   </button>
                   <button type="button" className="boton-peligro" onClick={() => void quitar(miembro.id)} disabled={quitando === miembro.id}>
@@ -143,7 +166,7 @@ export function Compartir({ planId }: { planId: string }) {
                   </button>
                 </span>
               ) : (
-                <button type="button" className="accion-peligro" onClick={() => setConfirmando(miembro.id)}>
+                <button type="button" id={`quitar-acceso-${miembro.id}`} className="accion-peligro" onClick={() => setConfirmando(miembro.id)}>
                   {T.quitar}
                 </button>
               )}

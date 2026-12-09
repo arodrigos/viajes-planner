@@ -137,11 +137,11 @@ test("con la sesión caducada el gasto no se pierde y un rechazo se queda en roj
   await expect(pagina.getByTestId("gasto-pendiente")).toHaveCount(0);
 
   // off-ac4: un rechazo (400) no desaparece solo y deja Editar y Descartar.
-  await contexto.route("**/api/plan/*/gastos/*", (ruta) => (ruta.request().method() === "PUT" ? ruta.fulfill({ status: 400, json: { error: "Ese gasto no se puede guardar" } }) : ruta.continue()));
+  await contexto.route("**/api/plan/*/gastos/*", (ruta) => (ruta.request().method() === "PUT" ? ruta.fulfill({ status: 400, json: { error: "Elige un día válido del viaje" } }) : ruta.continue()));
   await pagina.getByLabel("Importe (€)").fill("5");
   await pagina.getByRole("button", { name: "Apuntar" }).click();
   const rechazado = pagina.getByTestId("gasto-rechazado");
-  await expect(rechazado).toHaveText("No se ha podido subir: Ese gasto no se puede guardar");
+  await expect(rechazado).toHaveText("No se ha podido subir: Elige un día válido del viaje");
   const fila = pagina.locator("li[data-estado=rechazado]");
   await expect(fila.getByRole("button", { name: "Editar" })).toBeVisible();
   await rechazado.scrollIntoViewIfNeeded();

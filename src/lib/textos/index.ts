@@ -1,6 +1,7 @@
 import { TEXTOS_ACCESO } from "./acceso";
 import { TEXTOS_AHORA } from "./ahora";
 import { TEXTOS_CONFLICTOS } from "./conflictos";
+import { TEXTOS_CRITERIOS } from "./criterios";
 import { TEXTOS_ESPERA } from "./espera";
 import { TEXTOS_FICHA } from "./ficha";
 import { TEXTOS_HORARIO } from "./horario";
@@ -10,4 +11,4 @@ import { TEXTOS_VIAJES } from "./viajes";
 
 // Todo catálogo nuevo se añade aquí: el test recorre este objeto, así que un
 // texto fuera de él escapa a las reglas de docs/guia-de-estilo.md.
-export const CATALOGO = { acceso: TEXTOS_ACCESO, ahora: TEXTOS_AHORA, conflictos: TEXTOS_CONFLICTOS, espera: TEXTOS_ESPERA, ficha: TEXTOS_FICHA, horario: TEXTOS_HORARIO, portada: TEXTOS_PORTADA, sinConexion: TEXTOS_SIN_CONEXION, viajes: TEXTOS_VIAJES } as const;
+export const CATALOGO = { acceso: TEXTOS_ACCESO, ahora: TEXTOS_AHORA, conflictos: TEXTOS_CONFLICTOS, criterios: TEXTOS_CRITERIOS, espera: TEXTOS_ESPERA, ficha: TEXTOS_FICHA, horario: TEXTOS_HORARIO, portada: TEXTOS_PORTADA, sinConexion: TEXTOS_SIN_CONEXION, viajes: TEXTOS_VIAJES } as const;
