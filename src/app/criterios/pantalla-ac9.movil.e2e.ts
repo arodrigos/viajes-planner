@@ -16,11 +16,10 @@ test("el campo del código declara inputmode, autocomplete y maxlength, con etiq
   const campo = page.getByLabel("Código de acceso");
   await expect(campo).toHaveAttribute("inputmode", "numeric");
   await expect(campo).toHaveAttribute("autocomplete", "one-time-code");
-  // Declara un límite (no deja el campo sin tope), pero no un valor fijo de
-  // "6" -- caso real de una incidencia anterior: quién decide cuántos dígitos trae
-  // el código es Supabase Auth, no este campo.
-  const maxlength = Number(await campo.getAttribute("maxlength"));
-  expect(maxlength).toBeGreaterThanOrEqual(6);
+  // b3: sin maxlength a propósito, para poder pegar «48 21 39» con espacios; si
+  // algún día se declara, nunca por debajo de 6 (cuántos dígitos trae el código lo decide Supabase Auth).
+  const maxlength = await campo.getAttribute("maxlength");
+  if (maxlength !== null) expect(Number(maxlength)).toBeGreaterThanOrEqual(6);
 
   const idAyuda = await campo.getAttribute("aria-describedby");
   expect(idAyuda, "el campo del código no tiene aria-describedby").toBeTruthy();

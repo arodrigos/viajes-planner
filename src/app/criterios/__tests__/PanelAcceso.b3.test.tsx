@@ -140,6 +140,6 @@ describe("PanelAcceso (b3)", () => {
     expect(form.textContent).not.toMatch(/dueño/i);
     const detalles = within(form).getByText("¿No te llega el código?").closest("details")!;
     expect(detalles.textContent).toMatch(/Tu código de acceso/);
-    expect(screen.getByText("Puedes pegarlo o dejar que el móvil lo rellene. Caduca en una hora.")).toBeTruthy();
+    expect(screen.getByText("Puedes pegarlo o dejar que el móvil lo rellene. Caduca en una hora y es de un solo uso.")).toBeTruthy();
   });
 });

@@ -14,7 +14,7 @@ export const TEXTOS_ACCESO = {
   enviadoA: t("estado", "Te hemos enviado un código a"),
   inicioSesion: t("ayuda", "Este código es un inicio de sesión: crea tu cuenta la primera vez y la reconoce las siguientes."),
   etiquetaCodigo: t("titulo", "Código de acceso"),
-  ayudaCodigo: t("ayuda", "Puedes pegarlo o dejar que el móvil lo rellene. Caduca en una hora."),
+  ayudaCodigo: t("ayuda", "Puedes pegarlo o dejar que el móvil lo rellene. Caduca en una hora y es de un solo uso."),
   resumenAyuda: t("titulo", "¿No te llega el código?"),
   ayudaCorreoLlega: t("ayuda", "El código llega en un correo que empieza por «Tu código de acceso», sin ningún enlace que abrir."),
   ayudaEnlace: t("ayuda", "Si te llega un enlace en vez de un código, pide otro código y vuelve a intentarlo."),
