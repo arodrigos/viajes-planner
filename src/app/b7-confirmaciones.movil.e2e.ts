@@ -57,6 +57,9 @@ test("cancelar o Esc en «Eliminar» y «Quitar acceso» no envía nada y devuel
     dias: [{ fecha: "2027-06-09", franjas: FRANJAS, paradas: [parada("b7a", "Alhambra", "manana", 0), propia] }],
   };
   await sembrarPlanDeUsuario(supabase, DUENYO, plan);
+  // Mis viajes titula cada tarjeta con el destino de los criterios, no con el del plan.
+  const { error: errorCriterios } = await supabase.from("trabajos").update({ criterios: { destino_o_tipo: DESTINO_LARGO } }).eq("plan_id", planId);
+  if (errorCriterios) throw new Error(`No se pudo poner el destino al trabajo: ${errorCriterios.message}`);
   const contexto = await browser.newContext({ viewport: { width: 360, height: 640 } });
   const contextoInvitado = await browser.newContext({ viewport: { width: 360, height: 640 } });
   try {
