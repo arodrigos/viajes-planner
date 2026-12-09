@@ -3,9 +3,8 @@
 //  1. la firma de ical.js está en algún chunk de cliente (si no, el import
 //     dinámico se ha perdido y la importación no funcionaría);
 //  2. ningún chunk inicial de /plan/[id] la lleva;
-//  3. en el servidor solo existe su chunk propio (Turbopack emite una copia SSR
-//     de todo import() de un componente cliente, que nunca se ejecuta): no puede
-//     estar mezclada en una ruta de API ni en otro módulo.
+//  3. en el servidor no existe ninguna copia: ImportarReservas se carga con
+//     next/dynamic y ssr:false, así que ni el chunk propio de ical.js se emite.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -40,9 +39,7 @@ export function comprobarChunkIcal(next) {
     for (const f of deLaPagina) if (existsSync(path.join(next, f)) && lleva(path.join(next, f))) fallos.push(`ical.js va en un chunk inicial de /plan/[id]: ${f}`);
   }
 
-  for (const f of js(path.join(next, "server")).filter(lleva)) {
-    if (!/node_modules_ical_js_dist_ical/.test(path.basename(f))) fallos.push(`ical.js mezclado en un módulo de servidor: ${path.relative(next, f)}`);
-  }
+  for (const f of js(path.join(next, "server")).filter(lleva)) fallos.push(`ical.js en el servidor: ${path.relative(next, f)}`);
   return fallos;
 }
 

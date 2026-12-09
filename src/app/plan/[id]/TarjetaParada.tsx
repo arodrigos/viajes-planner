@@ -32,6 +32,8 @@ export type PanelParada = "motivo" | "guia" | "alternativas" | "google";
 
 interface Props {
   planId: string;
+  // La primera foto del día: candidata a LCP (b9-ac3).
+  fotoPrioritaria?: boolean;
   parada: ParadaPublica;
   franjaId: string;
   ciudad: string;
@@ -111,7 +113,7 @@ function TarjetaOrdenable(props: Props) {
   return <CuerpoTarjeta {...props} tarjetaRef={unir} asa={asa} arrastrando={isDragging} />;
 }
 
-function CuerpoTarjeta({ planId, parada, franjaId, ciudad, tramo, tarjetaRef, activa, solicitudAlternativas, solicitudGoogle, hoy, esHoy, conflicto, onArreglar, sinConfirmar = false, esSiguiente, hrefComoLlegar, visitaEnCurso, cambiando, error, onUsarAlternativa, onAlternarVisita, orden, sitio, soloLectura = false, asa, arrastrando }: PropsCuerpo) {
+function CuerpoTarjeta({ planId, fotoPrioritaria, parada, franjaId, ciudad, tramo, tarjetaRef, activa, solicitudAlternativas, solicitudGoogle, hoy, esHoy, conflicto, onArreglar, sinConfirmar = false, esSiguiente, hrefComoLlegar, visitaEnCurso, cambiando, error, onUsarAlternativa, onAlternarVisita, orden, sitio, soloLectura = false, asa, arrastrando }: PropsCuerpo) {
   const [abierto, setAbierto] = useState<PanelParada | null>(null);
   const [fotoFallida, setFotoFallida] = useState(false);
   const alternativas = parada.alternativas ?? [];
@@ -181,7 +183,7 @@ function CuerpoTarjeta({ planId, parada, franjaId, ciudad, tramo, tarjetaRef, ac
             {/* fot-ac2/fot-ac3: la foto procede de resolverFotos.ts (server-only); sin
                 ella, el marcador de posición es digno, nunca un hueco roto. */}
             {parada.foto ? (
-              <FotoPlan src={parada.foto.url} alt={parada.nombre} className="foto-parada" width={88} height={88} alFallar={() => setFotoFallida(true)} />
+              <FotoPlan src={parada.foto.url} alt={parada.nombre} className="foto-parada" width={88} height={88} prioritaria={fotoPrioritaria} alFallar={() => setFotoFallida(true)} />
             ) : (
               <div className="foto-ausente">
                 <IconoSinFoto />
@@ -328,7 +330,7 @@ function CuerpoTarjeta({ planId, parada, franjaId, ciudad, tramo, tarjetaRef, ac
                     {alternativas.map((alternativa, indice) => (
                       <li key={alternativa.id ?? `${parada.id}-${indice}`} className="tarjeta-alternativa">
                         {alternativa.foto ? (
-                          <FotoPlan src={alternativa.foto.url} alt={alternativa.nombre} className="foto-alternativa" />
+                          <FotoPlan src={alternativa.foto.url} alt={alternativa.nombre} className="foto-alternativa" width={72} height={72} />
                         ) : (
                           <div className="foto-ausente">
                             <IconoSinFoto />

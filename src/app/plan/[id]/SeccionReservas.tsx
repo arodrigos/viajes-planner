@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { EstadoVacio } from "@/app/EstadoVacio";
 import { IconoBedDouble, IconoPlane, IconoTicket, IconoTrainFront } from "@/lib/iconos/lucide";
@@ -13,7 +14,11 @@ import { TEXTOS_IMPORTAR as TI, TEXTOS_RESERVAS as T } from "@/lib/textos/reserv
 import { AvisoDeshacer } from "./AvisoDeshacer";
 import { useAvisoUnico } from "./avisoUnico";
 import { FormularioReserva } from "./FormularioReserva";
-import { BotonImportar, ListaEventos } from "./ImportarReservas";
+
+// ssr:false: la importación de .ics solo existe en el navegador (#456); así no
+// se emite una copia del parser en el servidor ni va en el JS inicial del plan.
+const BotonImportar = dynamic(() => import("./ImportarReservas").then((m) => m.BotonImportar), { ssr: false });
+const ListaEventos = dynamic(() => import("./ImportarReservas").then((m) => m.ListaEventos), { ssr: false });
 
 // Sección del dueño para apuntar a mano sus reservas. Guardar una reserva no
 // toca el plan: esta sección solo habla con /api/plan/[id]/reservas. La lista

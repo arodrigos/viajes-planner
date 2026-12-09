@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { verMapa } from "@/test-utils/ver-mapa";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { leerCodigo } from "@/lib/auth/__tests__/mailpit";
 import { clienteDePrueba } from "@/lib/db/clienteDePrueba";
@@ -114,11 +115,14 @@ test("el mapa del día numera los marcadores en orden de franja, resalta la tarj
 
   // map-ac1: canvas presente, 3 marcadores numerados 1,2,3 en orden de
   // franja (mañana, comida, tarde), recorrido con 3 puntos.
+  await pagina.locator(".contenedor-mapa-dia").scrollIntoViewIfNeeded();
   await expect(pagina.locator("canvas.maplibregl-canvas")).toBeVisible();
   const marcadores = pagina.locator(".marcador-parada");
   await expect(marcadores).toHaveCount(3);
+  await pagina.locator(".contenedor-mapa-dia").scrollIntoViewIfNeeded();
   await expect(pagina.locator(".contenedor-mapa-dia")).toHaveAttribute("data-recorrido-puntos", "3");
   for (const [indice, idEsperado] of ["p-manana", "p-comida", "p-tarde"].entries()) {
+    await pagina.locator(".contenedor-mapa-dia").scrollIntoViewIfNeeded();
     const marcador = pagina.locator(`.marcador-parada[data-orden="${indice + 1}"]`);
     await expect(marcador).toHaveAttribute("data-parada-id", idEsperado);
   }
@@ -222,6 +226,40 @@ test("si OpenFreeMap no responde, el hueco del mapa lo dice y la lista de parada
 
   await expect(pagina.getByText("El mapa no está disponible ahora.")).toBeVisible();
   await expect(pagina.locator(".tarjeta-parada")).toHaveCount(PARADAS.length);
+
+  await contexto.close();
+});
+
+test("el mapa ocupa su hueco desde el primer pintado: la caja no cambia de alto al cargar el mapa (b9-ac2)", async ({ browser }) => {
+  const correo = "ci-test-b9-mapa@example.com";
+  const supabase = clienteDePrueba("servicio");
+  const { data: usuario, error } = await supabase.auth.admin.createUser({ email: correo, email_confirm: true });
+  if (error || !usuario.user) throw new Error(`No se pudo crear el usuario de prueba: ${error?.message}`);
+
+  const planId = `plan-mapa-hueco-${Date.now()}`;
+  await sembrarPlan(supabase, planId, [{ fecha: "2026-11-07", paradas: PARADAS }]);
+  const { error: errorTrabajo } = await supabase
+    .from("trabajos")
+    .insert({ usuario_id: usuario.user.id, tipo: "generacion", criterios: {}, estado: "completado", plan_id: planId });
+  if (errorTrabajo) throw new Error(`No se pudo sembrar el trabajo de prueba: ${errorTrabajo.message}`);
+
+  const contexto = await browser.newContext({ viewport: { width: 360, height: 640 } });
+  await iniciarSesion(contexto, correo);
+  const pagina = await contexto.newPage();
+  await pagina.goto(`/plan/${planId}?dia=1`);
+  await expect(pagina.getByRole("heading", { name: DESTINO, exact: true })).toBeVisible();
+
+  // El contenedor (hueco o mapa real) existe desde el primer pintado.
+  const contenedor = pagina.locator(".contenedor-mapa-dia");
+  await expect(contenedor).toHaveCount(1);
+  const caja = (await contenedor.boundingBox())!;
+  const antes = caja.height;
+  // atajo: con este plan de dos paradas el hueco queda dentro del margen del observador y el mapa se monta al abrir; «sin desplazar no se pide» lo cubre MapaDiferido.test.tsx y se mide en el perfil largo con medir:vitals.
+
+  await verMapa(pagina);
+  await expect(pagina.locator("canvas.maplibregl-canvas")).toBeVisible();
+  const despues = (await contenedor.boundingBox())!.height;
+  expect(despues).toBe(antes);
 
   await contexto.close();
 });

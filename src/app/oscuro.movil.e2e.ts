@@ -1,4 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { verMapa } from "@/test-utils/ver-mapa";
 import { comprobarAccesibilidad } from "@/app/axe-e2e";
 import { leerCodigo } from "@/lib/auth/__tests__/mailpit";
 import { clienteDePrueba } from "@/lib/db/clienteDePrueba";
@@ -98,7 +99,9 @@ async function sembrarPlan(email: string) {
 async function abrirPlan(contexto: BrowserContext, planId: string): Promise<Page> {
   const page = await contexto.newPage();
   await page.goto(`/plan/${planId}?dia=1`);
+  await verMapa(page);
   await expect(page.locator(".marcador-parada")).toHaveCount(2, { timeout: 20_000 });
+  await verMapa(page);
   await expect(page.locator("canvas.maplibregl-canvas")).toBeVisible();
   return page;
 }
@@ -114,6 +117,7 @@ for (const esquema of ["light", "dark"] as const) {
     await page.mouse.move(-1, -1);
 
     // b4-ac5: relleno --foco, número --texto-sobre-foco y borde de 2 px --background.
+    await verMapa(page);
     const marcador = page.locator('.marcador-parada[data-orden="1"]');
     const estilo = await marcador.evaluate((e) => {
       const s = getComputedStyle(e);
@@ -140,7 +144,7 @@ for (const esquema of ["light", "dark"] as const) {
     expect(ratio(hexDe(componer(texto, bgControl)), hexDe(bgControl))).toBeGreaterThanOrEqual(4.5);
     // Las dos cajas se miden juntas y se reintentan: MapLibre reajusta el contenedor al cargar y una
     // medida a mitad de ese reajuste compara coordenadas de dos layouts distintos.
-    await page.locator(".contenedor-mapa-dia").scrollIntoViewIfNeeded();
+    await verMapa(page);
     await expect
       .poll(async () => {
         const a = (await atrib.boundingBox())!;
@@ -150,7 +154,7 @@ for (const esquema of ["light", "dark"] as const) {
       .toBe(true);
 
     // Marcador frente a la tesela: el borde o el relleno llega a 3:1 (WCAG 1.4.11).
-    await page.locator(".contenedor-mapa-dia").scrollIntoViewIfNeeded();
+    await verMapa(page);
     const caja = (await marcador.boundingBox())!;
     const { PNG } = await import("pngjs");
     const muestra = async () => {

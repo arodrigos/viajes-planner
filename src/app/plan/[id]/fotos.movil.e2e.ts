@@ -122,7 +122,12 @@ test("una tarjeta con foto muestra la imagen y su atribución; sin foto, un marc
   const img = tarjetaConFoto.locator("img");
   await expect(img).toHaveAttribute("src", FOTO_SEMBRADA.url);
   await expect(img).toHaveAttribute("alt", "Museo del Prado");
-  await expect(img).toHaveAttribute("loading", "lazy");
+  // b9-ac3: es la primera foto del día (candidata a LCP): sin diferir, con
+  // prioridad alta y con su tamaño declarado para no mover la lista al llegar.
+  await expect(img).toHaveAttribute("loading", "eager");
+  await expect(img).toHaveAttribute("fetchpriority", "high");
+  await expect(img).toHaveAttribute("width", "88");
+  await expect(img).toHaveAttribute("height", "88");
 
   const atribucion = tarjetaConFoto.locator(".atribucion-foto");
   await expect(atribucion).toBeVisible();

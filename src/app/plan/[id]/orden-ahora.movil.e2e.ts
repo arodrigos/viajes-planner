@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { verMapa } from "@/test-utils/ver-mapa";
 import { capturar } from "@/test-utils/capturas";
 import { clienteDePrueba } from "@/lib/db/clienteDePrueba";
 import { NOMBRES, abrirPlan, ordenPintado, parada, sembrarDia } from "./orden-e2e";
@@ -21,6 +22,7 @@ test("Ahora, Sal a las y el mapa siguen el orden nuevo (reo-ac5)", async ({ brow
 
   const ahora = pagina.getByRole("region", { name: "Ahora" });
   await expect(ahora).toContainText("Alfa");
+  await verMapa(pagina);
   await expect(pagina.locator('.marcador-parada[data-orden="1"]')).toHaveAttribute("data-parada-id", "a");
 
   await pagina.getByRole("button", { name: "Bajar Alfa" }).click();
@@ -29,7 +31,9 @@ test("Ahora, Sal a las y el mapa siguen el orden nuevo (reo-ac5)", async ({ brow
 
   await expect(ahora).toContainText("Beta");
   await expect(ahora).not.toContainText("Alfa");
+  await verMapa(pagina);
   await expect(pagina.locator('.marcador-parada[data-orden="1"]')).toHaveAttribute("data-parada-id", "b");
+  await verMapa(pagina);
   await expect(pagina.locator('.marcador-parada[data-orden="2"]')).toHaveAttribute("data-parada-id", "a");
 
   await capturar(pagina, "reordenar-dia", "ahora-tras-ordenar");
