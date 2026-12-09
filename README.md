@@ -392,12 +392,21 @@ el correo).
 | Error de Auth no clasificado o Supabase caído | El aviso fijo | `tipo: fallo-envio`, `502` | Revisar el estado de Supabase Auth |
 | Lista blanca vacía | Texto genérico de fallo | `500` real | Arreglar `CORREOS_PERMITIDOS` |
 
-El tiempo de respuesta puede diferir entre un correo autorizado y uno que no
-(el segundo no llama a Supabase): fuga residual de temporización conocida y no
-tratada.
+Desde b3 la respuesta de `POST /api/acceso/solicitar-codigo` tarda como mínimo
+1.200 ms en las dos ramas (`conEsperaMinima`, `ESPERA_MINIMA_MS`), así que el
+tiempo ya no distingue un correo autorizado de uno que no (#387).
 
 La clasificación vive en `clasificarErrorAuth` (`src/lib/auth/solicitarCodigo.ts`)
 y mira solo `code` y `status`, nunca el texto del mensaje.
+
+El paso del código es un `<form>` con un solo botón primario («Entrar y pedir
+el plan», siempre activo): con un código incompleto no se envía nada y se avisa
+junto al campo. Al pegar se quitan espacios y guiones (`normalizarCodigo`).
+«Usar otro correo» vuelve al paso del correo con los criterios intactos. Lo
+pendiente (criterios, correo y que el código ya se pidió) vive solo en
+`sessionStorage`, clave `viajes:acceso-pendiente` (`src/lib/auth/accesoPendiente.ts`),
+caduca a la hora y se borra al entrar: recargar no pide otro código. Los textos
+están en `src/lib/textos/acceso.ts`.
 
 En el paso del código, «Pedir otro código» (disponible 60 s después del envío
 anterior) muestra «Enviando otro código…» mientras espera. Si la petición

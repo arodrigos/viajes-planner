@@ -93,7 +93,7 @@ test.describe("copia y sesión", () => {
     await pagina.getByRole("form", { name: "Pedir acceso" }).getByRole("button").click();
     const codigo = await leerCodigo(CORREO);
     await pagina.getByLabel("Código de acceso").fill(codigo);
-    await pagina.getByRole("form", { name: "Introducir código" }).getByRole("button", { name: "Confirmar código" }).click();
+    await pagina.getByRole("form", { name: "Introducir código" }).getByRole("button", { name: "Entrar y pedir el plan" }).click();
     await expect(pagina.getByRole("button", { name: "Cerrar sesión" })).toBeVisible();
     await expect.poll(() => pagina.evaluate(async () => [await caches.has("viajes-datos"), await caches.has("viajes-fotos")])).toEqual([false, false]);
     // Las pruebas siguientes reutilizan esta sesión: pedir otro código al mismo correo falla en CI.

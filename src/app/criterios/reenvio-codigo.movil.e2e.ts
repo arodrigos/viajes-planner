@@ -42,7 +42,7 @@ test("tras un reenvío fallido, el reintento envía el código y se canjea con l
   const codigo = await leerCodigo(EMAIL);
   await page.getByLabel("Código de acceso").fill(codigo);
   sesionIniciada = true;
-  await page.getByRole("button", { name: "Confirmar código" }).click();
+  await page.getByRole("button", { name: "Entrar y pedir el plan" }).click();
   await page.waitForURL(/\/trabajos\/[^/]+$/);
 
   const supabase = clienteDePrueba("servicio");

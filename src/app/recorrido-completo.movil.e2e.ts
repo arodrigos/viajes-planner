@@ -169,7 +169,7 @@ test("el recorrido completo funciona de punta a punta, y un segundo usuario no v
   // (b) código real leído de Mailpit, tecleado sin salir de la pantalla.
   const codigo = await leerCodigo(EMAIL_A);
   await pagina.getByLabel("Código de acceso").fill(codigo);
-  await pagina.getByRole("button", { name: "Confirmar código" }).click();
+  await pagina.getByRole("button", { name: "Entrar y pedir el plan" }).click();
 
   await pagina.waitForURL(/\/trabajos\/[^/]+$/);
   const trabajoId = new URL(pagina.url()).pathname.split("/").pop()!;

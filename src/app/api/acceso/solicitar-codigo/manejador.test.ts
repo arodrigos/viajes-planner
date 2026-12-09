@@ -5,7 +5,7 @@ import fc from "fast-check";
 const signInWithOtp = vi.fn();
 vi.mock("@/lib/db/cliente", () => ({ clienteAnonimo: () => ({ auth: { signInWithOtp } }) }));
 
-import { MENSAJE_CODIGO_SOLICITADO, POST } from "./manejador";
+import { ESPERA_MINIMA_MS, MENSAJE_CODIGO_SOLICITADO, POST } from "./manejador";
 
 const CORREO = "familia@example.com";
 
@@ -17,18 +17,27 @@ function peticion(cuerpo: Record<string, unknown>) {
   });
 }
 
+// La espera mínima (#387) corre con el reloj falso: cada llamada lo avanza lo justo.
+async function post(cuerpo: Record<string, unknown>) {
+  const pendiente = POST(peticion(cuerpo));
+  await vi.advanceTimersByTimeAsync(ESPERA_MINIMA_MS);
+  return pendiente;
+}
+
 async function respuesta(email: string) {
-  const r = await POST(peticion({ email }));
+  const r = await post({ email });
   return { status: r.status, cuerpo: await r.json() };
 }
 
 let aviso: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
+  vi.useFakeTimers();
   vi.stubEnv("CORREOS_PERMITIDOS", CORREO);
   signInWithOtp.mockReset();
   aviso = vi.spyOn(console, "warn").mockImplementation(() => {});
 });
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllEnvs();
   aviso.mockRestore();
 });
@@ -71,14 +80,14 @@ describe("POST /api/acceso/solicitar-codigo (es-2, es-5)", () => {
   });
 
   it("sin email sigue dando 400", async () => {
-    const r = await POST(peticion({}));
+    const r = await post({});
     expect(r.status).toBe(400);
     expect(await r.json()).toEqual({ error: "falta email" });
   });
 
   it("lista blanca vacía sigue en 500", async () => {
     vi.stubEnv("CORREOS_PERMITIDOS", "");
-    expect((await POST(peticion({ email: CORREO }))).status).toBe(500);
+    expect((await post({ email: CORREO })).status).toBe(500);
   });
 
   it("invariante: para cualquier error de Auth, respuesta igual a la del envío y sin message ni correo en cuerpo o log", async () => {
@@ -101,5 +110,28 @@ describe("POST /api/acceso/solicitar-codigo (es-2, es-5)", () => {
         },
       ),
     );
+  });
+
+  // b3-ac4 (#387): ninguna rama baja de 1.200 ms y las medianas no se distinguen,
+  // aunque Auth responda en 50 ms y el correo no autorizado ni lo llame.
+  it("tarda al menos 1.200 ms en las dos ramas, con medianas a menos de 50 ms", async () => {
+    signInWithOtp.mockImplementation(() => new Promise((r) => setTimeout(() => r({ error: null }), 50)));
+    async function tiempo(email: string) {
+      const inicio = Date.now();
+      let fin = 0;
+      const p = POST(peticion({ email })).then((r) => ((fin = Date.now()), r));
+      await vi.advanceTimersByTimeAsync(5000);
+      await p;
+      return fin - inicio;
+    }
+    const mediana = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
+    const autorizado: number[] = [];
+    const ajeno: number[] = [];
+    for (let i = 0; i < 20; i++) {
+      autorizado.push(await tiempo(CORREO));
+      ajeno.push(await tiempo("intruso@fuera.com"));
+    }
+    expect(Math.min(...autorizado, ...ajeno)).toBeGreaterThanOrEqual(1200);
+    expect(Math.abs(mediana(autorizado) - mediana(ajeno))).toBeLessThan(50);
   });
 });

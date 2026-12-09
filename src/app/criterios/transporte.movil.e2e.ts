@@ -35,7 +35,7 @@ test("marcar Tren y Autobús encola un trabajo con esos medios y el resumen los 
   await page.getByRole("button", { name: "Pedir código de acceso" }).click();
   await page.getByRole("form", { name: "Introducir código" }).waitFor();
   await page.getByLabel("Código de acceso").fill(await leerCodigo(EMAIL));
-  await page.getByRole("button", { name: "Confirmar código" }).click();
+  await page.getByRole("button", { name: "Entrar y pedir el plan" }).click();
 
   await page.waitForURL(/\/trabajos\/[^/]+$/);
   const id = new URL(page.url()).pathname.split("/").pop()!;

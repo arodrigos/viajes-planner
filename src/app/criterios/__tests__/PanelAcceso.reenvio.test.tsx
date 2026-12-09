@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import fc from "fast-check";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PanelAcceso } from "@/app/criterios/PanelAcceso";
+import { CRITERIOS_PRUEBA } from "./criteriosPrueba";
 import { AVISO_REENVIO_RED, AVISO_REENVIO_SERVIDOR } from "@/app/criterios/avisoReenvio";
 
 type Resultado = "ok" | "500" | "red";
@@ -30,7 +31,7 @@ async function hastaPasoCodigo(resultados: Resultado[]) {
   const fetchFalso = vi.fn(() => respuestaDe(resultados.shift() ?? "ok"));
   vi.stubGlobal("fetch", fetchFalso);
   const usuario = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-  render(<PanelAcceso onVerificado={() => {}} />);
+  render(<PanelAcceso criterios={CRITERIOS_PRUEBA} onVerificado={() => {}} />);
   await usuario.type(screen.getByLabelText("Tu correo"), "familia@example.com");
   await usuario.click(screen.getByRole("button", { name: "Pedir código de acceso" }));
   await screen.findByRole("form", { name: "Introducir código" });
@@ -56,7 +57,7 @@ describe("PanelAcceso: reenvío del código", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(texto);
     expect(screen.getAllByRole("alert")).toHaveLength(1);
     expect(screen.getByLabelText("Código de acceso")).toHaveValue("123");
-    expect(screen.getByText(/Te hemos enviado un código a familia@example.com/)).toBeTruthy();
+    expect(screen.getByText(/Te hemos enviado un código a f•••••@example.com/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Pedir otro código" })).toBeEnabled();
   });
 
@@ -92,7 +93,7 @@ describe("PanelAcceso: reenvío del código", () => {
     const { usuario, fetchFalso } = await hastaPasoCodigo(["ok"]);
     fetchFalso.mockImplementationOnce(() => Promise.resolve(new Response(null, { status: 401 })));
     await usuario.type(screen.getByLabelText("Código de acceso"), "456");
-    await usuario.click(screen.getByRole("button", { name: "Confirmar código" }));
+    await usuario.click(screen.getByRole("button", { name: "Entrar y pedir el plan" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/Ese código no es correcto/);
 
     await pasarMinuto();

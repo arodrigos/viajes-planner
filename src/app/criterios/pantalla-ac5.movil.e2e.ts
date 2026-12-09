@@ -57,7 +57,7 @@ test("sin sesión previa, pedir y teclear el código en la misma pestaña encola
 
   // (f) teclearlo en el campo de la MISMA página y enviar.
   await page.getByLabel("Código de acceso").fill(codigo);
-  await page.getByRole("button", { name: "Confirmar código" }).click();
+  await page.getByRole("button", { name: "Entrar y pedir el plan" }).click();
 
   // (g) el navegador acaba en /trabajos/<id>.
   await page.waitForURL(/\/trabajos\/[^/]+$/);
