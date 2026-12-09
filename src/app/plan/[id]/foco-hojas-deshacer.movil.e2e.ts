@@ -104,8 +104,12 @@ test.describe("foco, hojas y deshacer persistente (b5)", () => {
       const contexto = await browser.newContext({ viewport: { width: tamano.width, height: tamano.height } });
       const pagina = await contexto.newPage();
       await entrar(pagina, planId, 1);
-      await forzar(pagina, "p-foco-1", CIERRA_EL_LUNES);
+      // Se entra al plan desde /viajes para que un solo Atrás tenga adónde volver.
       const urlPlan = pagina.url();
+      await pagina.goto("/viajes");
+      await pagina.goto(urlPlan);
+      await expect(tarjeta(pagina, "Museo del lunes")).toBeVisible();
+      await forzar(pagina, "p-foco-1", CIERRA_EL_LUNES);
       const abrir = tarjeta(pagina, "Museo del lunes").getByTestId("arreglar-parada");
 
       // Esc cierra la hoja, el foco vuelve a «Arreglar» y no se sale del plan.
@@ -141,7 +145,7 @@ test.describe("foco, hojas y deshacer persistente (b5)", () => {
       await hoja.getByTestId("arreglo-dejarla").click();
       await expect(hoja).toHaveCount(0);
       await pagina.goBack();
-      await expect(pagina).not.toHaveURL(urlPlan);
+      await expect(pagina).toHaveURL(/\/viajes$/);
       await contexto.close();
     });
   }
