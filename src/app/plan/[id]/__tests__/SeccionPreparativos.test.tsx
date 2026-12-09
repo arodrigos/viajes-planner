@@ -109,8 +109,11 @@ describe("SeccionPreparativos", () => {
     expect(screen.getByTestId("preparativos-progreso")).toHaveTextContent(`de ${total0 - 1} listos`);
     await userEvent.click(within(screen.getByTestId("preparativos-deshacer")).getByRole("button", { name: "Deshacer" }));
     expect(fila()).toBeDefined();
+    // Se espera a que la subida del deshacer termine: si llega después del segundo «No me hace falta», lo pisa.
+    await waitFor(() => expect(s.puts.at(-1)?.cuerpo.estado).toBe("pendiente"));
     await userEvent.click(within(fila()).getByRole("button", { name: "No me hace falta" }));
-    await userEvent.click(screen.getByText("No me hacen falta (1)"));
+    await waitFor(() => expect(s.puts.at(-1)?.cuerpo.estado).toBe("no_hace_falta"));
+    await userEvent.click(await screen.findByText("No me hacen falta (1)"));
     await userEvent.click(within(screen.getByTestId("preparativo-descartado")).getByRole("button", { name: "Recuperar" }));
     expect(fila()).toBeDefined();
     await waitFor(() => expect(s.puts.at(-1)?.cuerpo.estado).toBe("pendiente"));

@@ -51,7 +51,9 @@ test("el paso del código dice que caduca, que es de un solo uso y cada cuánto 
   const texto = await ayuda.innerText();
   expect(texto).toMatch(/caduca/i);
   expect(texto).toMatch(/un solo uso/i);
-  expect(texto).toMatch(/cada 60 segundos/i);
+  // La frase del reenvío vive ahora en el <details> de «¿No te llega el código?» (b3), plegado por defecto.
+  const reenvio = await page.getByText(/cada 60 segundos/i).textContent();
+  expect(reenvio).toMatch(/cada 60 segundos/i);
 });
 
 // guia-ac12(c,d): ninguna pantalla del producto sigue prometiendo un

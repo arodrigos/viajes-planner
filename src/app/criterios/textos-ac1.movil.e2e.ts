@@ -43,7 +43,7 @@ test("antes y después de pedir el código explica que es un inicio de sesión, 
   // a Supabase- y comprobar que el trabajo se encola de verdad.
   const codigo = await leerCodigo(EMAIL);
   await page.getByLabel("Código de acceso").fill(codigo);
-  await page.getByRole("button", { name: "Confirmar código" }).click();
+  await page.getByRole("button", { name: "Entrar y pedir el plan" }).click();
   await page.waitForURL(/\/trabajos\/[^/]+$/);
   const idPrimerTrabajo = new URL(page.url()).pathname.split("/").pop()!;
 

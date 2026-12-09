@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { clienteAnonimo } from "@/lib/db/cliente";
-import { procesarSolicitudCodigo, type TipoRechazoAuth } from "@/lib/auth/solicitarCodigo";
+import { conEsperaMinima, procesarSolicitudCodigo, type TipoRechazoAuth } from "@/lib/auth/solicitarCodigo";
+
+// #387: igual en las dos ramas (autorizado o no) y por encima de lo que tarda Supabase en enviar.
+export const ESPERA_MINIMA_MS = 1200;
 
 export const MENSAJE_CODIGO_SOLICITADO =
   "Si tu correo está autorizado, te llegará un código en un minuto. Si no te llega, espera un minuto y vuelve a pedirlo.";
@@ -26,7 +29,7 @@ export async function POST(request: Request) {
   const { email } = (await request.json()) as { email?: string };
   if (!email) return NextResponse.json({ error: "falta email" }, { status: 400 });
 
-  const resultado = await procesarSolicitudCodigo(clienteAnonimo(), email);
+  const resultado = await conEsperaMinima(procesarSolicitudCodigo(clienteAnonimo(), email), ESPERA_MINIMA_MS);
 
   switch (resultado.estado) {
     case "rechazado-por-auth":

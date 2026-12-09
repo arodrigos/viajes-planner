@@ -42,7 +42,7 @@ test("alguien que sigue la guía al pie de la letra, sin escribir ninguna direcc
 
   const codigo = await leerCodigo(EMAIL);
   await page.getByLabel("Código de acceso").fill(codigo);
-  await page.getByRole("button", { name: "Confirmar código" }).click();
+  await page.getByRole("button", { name: "Entrar y pedir el plan" }).click();
 
   // (d) el recorrido termina en /trabajos/<id> con una fila real encolada.
   await page.waitForURL(/\/trabajos\/[^/]+$/);

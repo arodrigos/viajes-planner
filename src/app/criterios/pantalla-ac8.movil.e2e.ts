@@ -31,7 +31,7 @@ test("un código incorrecto se explica junto al campo y no pierde ni el correo n
 
   const campoCodigo = page.getByLabel("Código de acceso");
   await campoCodigo.fill("000000");
-  await page.getByRole("button", { name: "Confirmar código" }).click();
+  await page.getByRole("button", { name: "Entrar y pedir el plan" }).click();
 
   // filtrado por texto: descarta el otro role="alert" que Next.js inyecta
   // siempre (el route announcer), que si no haría fallar en modo estricto.
@@ -48,13 +48,13 @@ test("un código incorrecto se explica junto al campo y no pierde ni el correo n
 
   // el correo introducido no se pierde: se sigue en el paso del código,
   // sin haber vuelto al paso del correo.
-  await expect(page.getByText(email)).toBeVisible();
+  await expect(page.getByText(email.replace(/^(.).*@/, "$1•••••@"))).toBeVisible();
 
   // los criterios escritos ANTES del error siguen intactos: se completa el
   // acceso con el código real y se comprueba el trabajo encolado.
   const codigo = await leerCodigo(email);
   await campoCodigo.fill(codigo);
-  await page.getByRole("button", { name: "Confirmar código" }).click();
+  await page.getByRole("button", { name: "Entrar y pedir el plan" }).click();
   await page.waitForURL(/\/trabajos\/[^/]+$/);
   const id = new URL(page.url()).pathname.split("/").pop()!;
   const { data: trabajo, error } = await supabase.from("trabajos").select("criterios").eq("id", id).single();
@@ -79,7 +79,7 @@ test("un código ya consumido en otro contexto se explica y ofrece pedir uno nue
 
   const campoCodigo = page.getByLabel("Código de acceso");
   await campoCodigo.fill(codigo);
-  await page.getByRole("button", { name: "Confirmar código" }).click();
+  await page.getByRole("button", { name: "Entrar y pedir el plan" }).click();
 
   const mensaje = page.getByRole("alert").filter({ hasText: /código/ });
   await expect(mensaje).toBeVisible();

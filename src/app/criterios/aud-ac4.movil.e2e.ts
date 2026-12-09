@@ -18,7 +18,9 @@ async function llegarAlAvisoDelCodigo(page: Page, email: string): Promise<string
   const campo = page.getByLabel("Código de acceso");
   const idAyuda = await campo.getAttribute("aria-describedby");
   expect(idAyuda, "el campo del código no tiene aria-describedby").toBeTruthy();
-  const ayuda = page.locator(`#${idAyuda}`);
+  // b3-ac3: la ayuda larga vive en «¿No te llega el código?»; la línea visible la describe el campo.
+  await page.getByText("¿No te llega el código?").click();
+  const ayuda = page.locator("details p");
   await expect(ayuda).toBeVisible();
   return (await ayuda.innerText()).trim();
 }
@@ -30,7 +32,8 @@ async function llegarAlAvisoDelCodigo(page: Page, email: string): Promise<string
 test("la ayuda del código dice qué hacer si lo que llega es un enlace, sin jerga técnica", async ({ page }) => {
   const texto = await llegarAlAvisoDelCodigo(page, `ci-test-aud-ac4-jerga-${Date.now()}@example.com`);
   expect(texto).toMatch(/enlace/i);
-  expect(texto).toMatch(/avisa al dueño del producto/);
+  expect(texto).toMatch(/pide otro código/);
+  expect(texto).not.toMatch(/dueño/);
   expect(texto).not.toMatch(REGEX_JERGA);
 });
 
@@ -57,7 +60,7 @@ test("leer el aviso no pierde el correo introducido ni deja el campo del código
   const email = `ci-test-aud-ac4-intacto-${Date.now()}@example.com`;
   await llegarAlAvisoDelCodigo(page, email);
 
-  await expect(page.getByText(email)).toBeVisible();
+  await expect(page.getByText(email.replace(/^(.).*@/, "$1•••••@"))).toBeVisible();
   const campoCodigo = page.getByLabel("Código de acceso");
   await expect(campoCodigo).toBeEditable();
   await campoCodigo.fill("123456");
