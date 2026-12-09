@@ -242,11 +242,6 @@ export function FormularioCriterios() {
         <p>{T.avisoPrevio.texto}</p>
       </div>
       {enviando && <p role="status">{T.enviando.texto}</p>}
-      {mensajeEnvio && (
-        <p role="alert" className="pila">
-          {mensajeEnvio}
-        </p>
-      )}
       <div className="campo">
         <label htmlFor="destino_o_tipo">{T.etiquetaDestino.texto}</label>
         <input
@@ -486,6 +481,12 @@ export function FormularioCriterios() {
         <MensajeCampo id="error-alojamiento" texto={errores.alojamiento} />
       </fieldset>
 
+      {/* Junto al botón: es donde está el pulgar, y arriba del todo quedaría fuera de la pantalla. */}
+      {mensajeEnvio && (
+        <p role="alert" className="mensaje-error">
+          {mensajeEnvio}
+        </p>
+      )}
       <button type="submit" disabled={enviando}>
         {T.continuar.texto}
       </button>
