@@ -67,7 +67,7 @@ test("sin atributos title y con toda ayuda aria-describedby visible, en las cuat
 // cualquier interacción, no solo cuando el envío falla con 401.
 test("el formulario de criterios avisa de la confirmación de correo antes de interactuar", async ({ page }) => {
   await page.goto("/criterios");
-  await expect(page.getByText(/confirmes tu correo/)).toBeVisible();
+  await expect(page.getByText(/confirmarás tu correo/)).toBeVisible();
 });
 
 for (const [nombre, fixture] of [
