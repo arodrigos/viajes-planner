@@ -13,6 +13,8 @@
   --texto-suave: #525252;
 
   --espacio-1: 0.25rem;
+  --reserva-foco-arriba: 4.5rem;
+  --reserva-foco-abajo: 6rem;
   --espacio-2: 0.5rem;
   --espacio-3: 0.75rem;
   --espacio-4: 1rem;
@@ -169,6 +171,8 @@ h3 {
   max-width: var(--ancho-contenido);
   margin: 0 auto;
   padding: var(--espacio-4);
+  padding-left: calc(var(--espacio-4) + env(safe-area-inset-left, 0px));
+  padding-right: calc(var(--espacio-4) + env(safe-area-inset-right, 0px));
   display: flex;
   flex-direction: column;
   gap: var(--espacio-4);
@@ -693,6 +697,8 @@ footer a,
 @media (min-width: 640px) {
   .contenedor {
     padding: var(--espacio-6) var(--espacio-8);
+    padding-left: calc(var(--espacio-8) + env(safe-area-inset-left, 0px));
+    padding-right: calc(var(--espacio-8) + env(safe-area-inset-right, 0px));
   }
 }
 
@@ -910,7 +916,7 @@ footer a,
    página nunca desborde a 390 px; cada chip cumple el objetivo táctil de 44 px. */
 .selector-dias {
   position: sticky;
-  top: 0;
+  top: env(safe-area-inset-top, 0px);
   z-index: 5;
   background: var(--background);
   border-bottom: 1px solid var(--borde);
@@ -1238,6 +1244,29 @@ footer a,
   background: var(--superficie);
   color: var(--foreground);
   border-radius: var(--radio-hoja) var(--radio-hoja) 0 0;
+}
+
+.hoja-cerrar {
+  align-self: flex-end;
+  min-height: var(--objetivo-tactil);
+  min-width: var(--objetivo-tactil);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-1);
+}
+
+.enlace-volver {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-1);
+  min-height: var(--objetivo-tactil);
+  align-self: flex-start;
+}
+
+/* WCAG 2.4.11: el foco por teclado nunca queda bajo el carril de días ni bajo el aviso. */
+html {
+  scroll-padding-top: var(--reserva-foco-arriba);
+  scroll-padding-bottom: var(--reserva-foco-abajo);
 }
 
 .hoja-arreglos ul {

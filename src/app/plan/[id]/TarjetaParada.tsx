@@ -18,6 +18,7 @@ import type { ConflictoDia } from "@/lib/plan/conflictos";
 import { TEXTOS_ARREGLOS } from "@/lib/textos/arreglos";
 import { TEXTOS_CONFLICTOS } from "@/lib/textos/conflictos";
 import { TEXTOS_HORARIO } from "@/lib/textos/horario";
+import { IconoFlechaAbajo, IconoFlechaArriba } from "@/lib/iconos/lucide";
 import { IconoFranja } from "./iconosFranja";
 import { IconoSinFoto } from "./iconoSinFoto";
 import { ConsejosYCuriosidades, contarConsejosYCuriosidades } from "./SeccionesGuia";
@@ -382,11 +383,11 @@ function CuerpoTarjeta({ planId, parada, franjaId, ciudad, tramo, tarjetaRef, ac
           {orden && (
             <div className="controles-orden">
               {asa}
-              <button type="button" className="boton boton-orden" aria-label={`Subir «${parada.nombre}»`} disabled={orden.esPrimera} onClick={() => orden.onMover("arriba")}>
-                <span aria-hidden="true">↑</span> Subir
+              <button type="button" className="boton boton-orden" aria-label={`Subir ${parada.nombre}`} disabled={orden.esPrimera} onClick={() => orden.onMover("arriba")}>
+                <IconoFlechaArriba /> Subir
               </button>
-              <button type="button" className="boton boton-orden" aria-label={`Bajar «${parada.nombre}»`} disabled={orden.esUltima} onClick={() => orden.onMover("abajo")}>
-                <span aria-hidden="true">↓</span> Bajar
+              <button type="button" className="boton boton-orden" aria-label={`Bajar ${parada.nombre}`} disabled={orden.esUltima} onClick={() => orden.onMover("abajo")}>
+                <IconoFlechaAbajo /> Bajar
               </button>
             </div>
           )}
