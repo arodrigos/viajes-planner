@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { comprobarAuditoria } from "../comprobar-auditoria.mjs";
+import { comprobarAuditoria, comprobarFinal } from "../comprobar-auditoria.mjs";
 
 const CAB = "| id | pantalla | severidad | criterio | evidencia | bloque |\n|---|---|---|---|---|---|";
 const fila = (n: number, bloque = "b4") => `| UX-${String(n).padStart(2, "0")} | /viajes | molestia | WCAG 1.4.3 | medida | ${bloque} |`;
@@ -28,5 +28,23 @@ describe("comprobarAuditoria (b1-ac6)", () => {
   it("falta una sección o la mediana de LCP, CLS e INP", () => {
     expect(comprobarAuditoria(doc(veinte).replace("## Propuestas no construidas", "## Otra")).errores.join()).toContain("Propuestas no construidas");
     expect(comprobarAuditoria(doc(veinte, "sin medir")).errores.join()).toContain("Línea base");
+  });
+});
+
+// b10-ac6: modo --final
+describe("comprobarFinal (b10-ac6)", () => {
+  const propuesta = (n: number) => `- **Propuesta ${n}**: valor: alto; esfuerzo: medio; riesgo: bajo.`;
+  const final = (estados: string[], vitals = "| ruta | métrica | antes | después |\n|---|---|---|---|\n| /plan | LCP | 3000 | 2000 |", props = 8) =>
+    `# A\n## Hallazgos\n| UX-01 | a | molestia | c | e | b2 |\n| UX-02 | a | molestia | c | e | propuesta |\n## Estado de los hallazgos\n| id | estado |\n|---|---|\n${estados.join("\n")}\n## Vitals y axe, antes y después\n${vitals}\n## Propuestas no construidas\n${Array.from({ length: props }, (_, i) => propuesta(i)).join("\n")}\n`;
+  const buenos = ["| UX-01 | corregido en el PR #465 |", "| UX-02 | propuesta |"];
+
+  it("acepta un informe completo", () => expect(comprobarFinal(final(buenos)).errores).toEqual([]));
+  it("«corregido» sin número de PR falla y nombra el hallazgo", () => {
+    expect(comprobarFinal(final(["| UX-01 | corregido |", buenos[1]])).errores.join()).toContain("UX-01");
+  });
+  it("un hallazgo sin estado falla", () => expect(comprobarFinal(final([buenos[0]])).errores.join()).toContain("UX-02"));
+  it("sin columnas antes/después o con menos de 8 propuestas falla", () => {
+    expect(comprobarFinal(final(buenos, "| ruta | LCP |\n|---|---|")).errores.join()).toContain("antes");
+    expect(comprobarFinal(final(buenos, undefined, 7)).errores.join()).toContain("8");
   });
 });

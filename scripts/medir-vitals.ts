@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { chromium, type BrowserContext, type Page } from "@playwright/test";
+import { asegurarSinFugas } from "../src/verificacion/fugas";
 import { construirInforme, type Corrida, type Medida, type Viewport } from "./lib/informe-vitals";
 
 // Mide LCP, CLS e INP en la preview con emulación móvil (CPU 4x, 4G lenta) y
@@ -105,7 +106,10 @@ async function main(): Promise<void> {
   const informe = construirInforme({ urlBase: url!, commit: process.env.COMMIT_OBJETIVO ?? "desconocido", medidas });
   const salida = process.env.MEDIDAS_SALIDA ?? join(DIR, "vitals.json");
   mkdirSync(dirname(salida), { recursive: true });
-  writeFileSync(salida, `${JSON.stringify(informe, null, 2)}\n`);
+  const texto = `${JSON.stringify(informe, null, 2)}\n`;
+  // Segunda red tras limpiar(): si algo se cuela, no se escribe el fichero (#241).
+  asegurarSinFugas(texto, "las medidas de vitals");
+  writeFileSync(salida, texto);
   console.log(`Medidas escritas en ${salida}`);
 }
 

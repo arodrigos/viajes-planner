@@ -26,7 +26,7 @@ async function claveDeLugar(supabase: SupabaseClient, planId: string, paradaId: 
   return { existe: true, clave: typeof id === "string" && id.length > 0 ? id : null };
 }
 
-export type BusquedaFicha = { tipo: "no-encontrada" } | { tipo: "sin-ficha" } | { tipo: "casado"; clave: string; placeId: string };
+export type BusquedaFicha = { tipo: "no-encontrada" } | { tipo: "sin-ficha" } | { tipo: "obsoleto" } | { tipo: "casado"; clave: string; placeId: string };
 
 export async function buscarFicha(supabase: SupabaseClient, planId: string, paradaId: string): Promise<BusquedaFicha> {
   const { existe, clave } = await claveDeLugar(supabase, planId, paradaId);
@@ -34,6 +34,7 @@ export async function buscarFicha(supabase: SupabaseClient, planId: string, para
   if (!clave) return { tipo: "sin-ficha" };
   const { data, error } = await supabase.from("lugares_google").select("place_id, estado").eq("clave", clave).maybeSingle();
   if (error) throw new Error(`No se pudo leer lugares_google: ${error.message}`);
+  if (data?.estado === "obsoleto") return { tipo: "obsoleto" };
   if (!data || data.estado !== "casado" || typeof data.place_id !== "string") return { tipo: "sin-ficha" };
   return { tipo: "casado", clave, placeId: data.place_id };
 }

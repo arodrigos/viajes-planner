@@ -158,4 +158,13 @@ describe.skipIf(!SUPABASE_URL || !ANON_KEY)("POST /api/google/ficha (fic-ac1, fi
     expect(data).toEqual({ estado: "obsoleto", place_id: null });
     expect(await consumoUiKit()).toBe(antes);
   });
+
+  // b10-ac1: repetir la marca sobre un lugar ya obsoleto no escribe ni gasta cupo.
+  it("obsoleto sobre un lugar ya obsoleto responde 200 y lo deja como estaba (b10-ac1)", async () => {
+    await POST(peticion({ planId, paradaId: "p-casada", obsoleto: true }, cookie));
+    const respuesta = await POST(peticion({ planId, paradaId: "p-casada", obsoleto: true }, cookie));
+    expect(respuesta.status).toBe(200);
+    const { data } = await servicio.from("lugares_google").select("estado, place_id").eq("clave", CLAVE_CASADA).single();
+    expect(data).toEqual({ estado: "obsoleto", place_id: null });
+  });
 });

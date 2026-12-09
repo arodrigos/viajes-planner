@@ -42,11 +42,17 @@ export async function POST(request: NextRequest) {
 
   const supabase = clienteServicio();
   const guarda = await exigirDuenyo(supabase, cuerpo.planId, sesion);
-  if (guarda instanceof Response) return guarda;
+  if (guarda instanceof Response) {
+    // Marcar obsoleto es solo del dueño y no se confirma a un invitado que la
+    // parada existe: mismo 404 que a un ajeno (#240).
+    return cuerpo.obsoleto && guarda.status === 403 ? noEncontrado() : guarda;
+  }
 
   const ficha = await buscarFicha(supabase, cuerpo.planId, cuerpo.paradaId);
   if (ficha.tipo === "no-encontrada") return noEncontrado();
-  if (ficha.tipo === "sin-ficha") return NextResponse.json({ motivo: "sin-ficha" }, { status: 404, headers: SIN_CACHE });
+  // Ya obsoleto: la marca es idempotente, sin escribir ni gastar el límite del usuario.
+  if (ficha.tipo === "obsoleto" && cuerpo.obsoleto) return NextResponse.json({ ok: true }, { headers: SIN_CACHE });
+  if (ficha.tipo === "sin-ficha" || ficha.tipo === "obsoleto") return NextResponse.json({ motivo: "sin-ficha" }, { status: 404, headers: SIN_CACHE });
 
   // NOT_FOUND de Google: no cuesta cupo de UI Kit, pero cada marca obliga al
   // trabajador a repetir un Text Search, así que está limitada por usuario (#240).

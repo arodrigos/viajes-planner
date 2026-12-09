@@ -71,3 +71,14 @@ test("spu-ac6: /privacidad explica las notas de los sitios propios", async ({ pa
     expect(texto).toContain(parte);
   }
 });
+
+// b10-ac7: lo que se trata y los menores, sin invitar a darlos de alta.
+test("b10-ac7: /privacidad lista los datos que se tratan y dice que los menores no tienen cuenta", async ({ page }) => {
+  await page.goto("/privacidad");
+  await expect(page.getByRole("heading", { level: 2, name: "Datos que se tratan" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Menores" })).toBeVisible();
+  const texto = await page.locator("main").innerText();
+  for (const parte of ["tu correo", "el destino y las fechas", "las reservas y los gastos", "las edades", "Los menores no tienen cuenta", "las introduce una persona adulta"]) {
+    expect(texto).toContain(parte);
+  }
+});

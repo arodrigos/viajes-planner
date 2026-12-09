@@ -445,7 +445,12 @@ existente.
 
 ### Salud del despliegue
 
-`GET /api/salud` responde 200 si todo está en orden y 503 si no. Informa de:
+`GET /api/salud` responde 200 si todo está en orden y 503 si no. Sin
+credencial (anónimo) hace una sola consulta ligera a la base y devuelve el
+estado básico: commit, Supabase, esquema, secretos que faltan y el último
+resultado del trabajador. Los bloques `relleno` y `google` y la pasada de
+alternativas solo salen con `Authorization: Bearer $CRON_SECRET`, que es lo
+que manda el toque diario. Con el secreto informa además de:
 
 - la conexión con Supabase y el esquema;
 - cuándo se vio por última vez al trabajador, su commit y su último
@@ -470,8 +475,10 @@ existente.
 - la pasada de alternativas del trabajador.
 
 Si falla la lectura de `relleno` o de `google`, ese bloque se omite y el
-resto de la respuesta sigue. Nunca devuelve texto crudo de errores. El cron diario de Vercel la llama a
-las 07:00 UTC (`vercel.json`).
+resto de la respuesta sigue. Nunca devuelve texto crudo de errores. El toque diario que evita que Supabase
+pause el proyecto lo hace una tarea programada externa contra la URL de dev, con el
+secreto: no hay cron de Vercel que corra, porque Vercel solo los ejecuta
+sobre producción y aquí solo se despliega `dev`.
 
 ```
 src/app/            páginas (criterios, plan, guía, mis viajes, sin conexión, términos, privacidad), service worker (sw.ts) y API (acceso, auth, plan, trabajos, viajes, google, salud)
@@ -486,7 +493,7 @@ src/lib/google/     cupo de Google, estados por parada, ficha y resumen para /ap
 src/lib/cola/, src/lib/trabajador/  cola de trabajos y su procesado (incluido el casado con Google)
 src/verificacion/   suite preview de Playwright contra un despliegue publicado
 src/lib/db/         cliente de Supabase atado al esquema del producto
-supabase/migrations/  migraciones versionadas y solo aditivas (hoy hasta la 037)
+supabase/migrations/  migraciones versionadas y solo aditivas (hoy hasta la 039)
 docs/               fuentes de datos, guía de estilo, relleno de planes, verificación con sesión y viajes por país
 .github/workflows/  CI, reintento del CI y «Pruebas a demanda»
 ```
@@ -533,7 +540,7 @@ repo.
 | `SUPABASE_ANON_KEY` | Clave anónima: solo para el acceso con código por correo (`.auth.*`); no lee ni escribe datos |
 | `SUPABASE_SERVICE_ROLE_KEY` | Clave de servicio, solo en servidor |
 | `SUPABASE_SCHEMA` | `viajes_planner`. Sin ella, el cliente falla en vez de caer a `public`, que es de otro producto |
-| `CRON_SECRET` | Autoriza el cron diario de Vercel sobre `/api/salud` |
+| `CRON_SECRET` | Autoriza el toque diario externo sobre `/api/salud` y desbloquea sus bloques `relleno` y `google` |
 | `CORREOS_PERMITIDOS` | Lista blanca de correos que pueden pedir acceso. El build falla si está vacía |
 | `NEXT_PUBLIC_GOOGLE_MAPS_CLAVE_NAVEGADOR` | Clave de navegador de Google (Maps JavaScript API y Places UI Kit) para la ficha. Se fija antes del build. Opcional: sin ella el panel avisa y enlaza a Google Maps |
 | `SALUD_ORIGEN_TRABAJADOR` | Origen con el que el **trabajador** apunta sus filas de salud y que `/api/salud` busca: si se fija, con el mismo valor en los dos entornos. Opcional: por defecto `trabajador` |
@@ -629,7 +636,7 @@ hace el CI. Las comprobaciones SQL de `scripts/verificar-bd-prueba.sh`
 ### Auditoría de UI y UX
 
 `docs/auditoria-ux.md` guarda la línea base y los hallazgos; se valida con
-`node scripts/comprobar-auditoria.mjs docs/auditoria-ux.md`. Herramientas:
+`node scripts/comprobar-auditoria.mjs --final docs/auditoria-ux.md`. Herramientas:
 
 ```bash
 npm run auditar:contraste   # ratios WCAG de los tokens de globals.css (JSON; sale con 1 si un par no llega; lo vigila src/app/__tests__/contraste-tokens.test.ts)

@@ -3,14 +3,21 @@ import { expect, test, type APIRequestContext } from "@playwright/test";
 import { ANCHO_MOVIL, abrirDia, leerPlan, type ParadaApi } from "./ayudas";
 import { DIRECTORIO } from "./entorno";
 
+// Desde #201 el bloque `google` de /api/salud solo sale con el secreto del
+// cron. Sin él en el entorno de la prueba no hay medida: -1 / «no configurada».
+function saludConSecreto(peticiones: APIRequestContext) {
+  const secreto = process.env.CRON_SECRET;
+  return peticiones.get("/api/salud", secreto ? { headers: { authorization: `Bearer ${secreto}` } } : undefined);
+}
+
 async function cargasHoy(peticiones: APIRequestContext): Promise<number> {
-  const r = await peticiones.get("/api/salud");
+  const r = await saludConSecreto(peticiones);
   const cuerpo = (await r.json()) as { google?: { ui_kit_hoy?: number; clave_navegador?: number } };
   return cuerpo.google?.ui_kit_hoy ?? -1;
 }
 
 async function claveConfigurada(peticiones: APIRequestContext): Promise<boolean> {
-  const cuerpo = (await (await peticiones.get("/api/salud")).json()) as { google?: { clave_navegador?: number } };
+  const cuerpo = (await (await saludConSecreto(peticiones)).json()) as { google?: { clave_navegador?: number } };
   return cuerpo.google?.clave_navegador === 1;
 }
 
