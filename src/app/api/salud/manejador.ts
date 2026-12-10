@@ -39,7 +39,7 @@ interface EstadoSupabase {
   pasadaAlternativas: PasadaAlternativas | null;
 }
 
-async function comprobarSupabase(): Promise<EstadoSupabase> {
+async function comprobarSupabase(completo: boolean): Promise<EstadoSupabase> {
   try {
     const supabase = clienteServicio();
     const { data, error } = await supabase
@@ -50,13 +50,17 @@ async function comprobarSupabase(): Promise<EstadoSupabase> {
       .limit(1)
       .maybeSingle();
     if (error) throw error;
-    const { data: pasada } = await supabase
-      .from("salud")
-      .select("registrado_en, commit_sha, resultado")
-      .eq("origen", ORIGEN_PASADA_ALTERNATIVAS)
-      .order("registrado_en", { ascending: false })
-      .limit(1)
-      .maybeSingle();
+    // La pasada de alternativas es detalle interno: solo se consulta con el
+    // secreto, para que la lectura anónima sea una única consulta ligera (#201).
+    const { data: pasada } = completo
+      ? await supabase
+          .from("salud")
+          .select("registrado_en, commit_sha, resultado")
+          .eq("origen", ORIGEN_PASADA_ALTERNATIVAS)
+          .order("registrado_en", { ascending: false })
+          .limit(1)
+          .maybeSingle()
+      : { data: null };
     const pasadaAlternativas = pasada
       ? resumirPasadaAlternativas(
           pasada.resultado,
@@ -81,16 +85,19 @@ async function comprobarSupabase(): Promise<EstadoSupabase> {
   }
 }
 
-// esqueleto-ac1: además de identificar el commit desplegado, este es el
-// "touch" que evita que Supabase pause el proyecto por inactividad — el
-// cron diario de Vercel manda Authorization: Bearer $CRON_SECRET solo (Vercel
-// docs, "Securing cron jobs"), así una invocación externa sin el secreto no
-// deja huella en `salud`, aunque la lectura de GET siga siendo pública (así
-// es como el propio smoke test del manifiesto la invoca, sin cabecera).
-async function tocarSiEsElCron(request: NextRequest, supabaseActiva: boolean): Promise<void> {
+// Con el secreto (el toque diario de VPS1 lo manda) se devuelve el estado
+// completo; sin él, solo el estado básico (#201): `relleno` y `google` cuestan
+// rpc y cualquiera podía dispararlas con un GET.
+function llevaElSecreto(request: NextRequest): boolean {
   const secreto = process.env.CRON_SECRET;
-  if (!secreto || !supabaseActiva) return;
-  if (request.headers.get("authorization") !== `Bearer ${secreto}`) return;
+  return Boolean(secreto) && request.headers.get("authorization") === `Bearer ${secreto}`;
+}
+
+// esqueleto-ac1: además de identificar el commit desplegado, este es el
+// "touch" que evita que Supabase pause el proyecto por inactividad. Una
+// invocación sin el secreto no deja huella en `salud`.
+async function tocarSiEsElCron(autorizado: boolean, supabaseActiva: boolean): Promise<void> {
+  if (!autorizado || !supabaseActiva) return;
   await clienteServicio().from("salud").insert({ origen: "cron-salud" });
 }
 
@@ -121,10 +128,11 @@ async function leerGoogleSinTumbarSalud(claveTrabajador: boolean): Promise<Estad
 }
 
 export async function GET(request: NextRequest) {
-  const { estado, vistoHaceSeg, commitSha, ultimoResultado, pasadaAlternativas } = await comprobarSupabase();
-  await tocarSiEsElCron(request, estado === "activa");
-  const relleno = await leerRellenoSinTumbarSalud();
-  const google = await leerGoogleSinTumbarSalud(ultimoResultado?.google_clave === 1);
+  const autorizado = llevaElSecreto(request);
+  const { estado, vistoHaceSeg, commitSha, ultimoResultado, pasadaAlternativas } = await comprobarSupabase(autorizado);
+  await tocarSiEsElCron(autorizado, estado === "activa");
+  const relleno = autorizado ? await leerRellenoSinTumbarSalud() : undefined;
+  const google = autorizado ? await leerGoogleSinTumbarSalud(ultimoResultado?.google_clave === 1) : undefined;
 
   const salud = construirSalud({
     cronsRegistrados: vercelConfig.crons.length,

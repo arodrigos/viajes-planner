@@ -1,6 +1,6 @@
 # Auditoría de UI y UX
 
-Informe vivo del refinamiento de errores y mejoras de interfaz. Lo abre el bloque b1 (línea base e inventario) y lo cierra b10 (qué corrigió cada PR). Se comprueba con `node scripts/comprobar-auditoria.mjs docs/auditoria-ux.md`.
+Informe vivo del refinamiento de errores y mejoras de interfaz. Lo abrió el bloque b1 (línea base e inventario) y lo cerró b10 (qué corrigió cada PR). Se comprueba con `node scripts/comprobar-auditoria.mjs --final docs/auditoria-ux.md`.
 
 ## Línea base
 
@@ -55,18 +55,74 @@ Severidad: `no_logra_objetivo`, `con_esfuerzo` o `molestia`. La evidencia es «m
 | UX-37 | Cabeceras de seguridad | con_esfuerzo | ASVS 3.4.3 | código: no hay CSP propia; con nonce obliga a render dinámico y empeora el LCP | propuesta |
 | UX-38 | Plan en escritorio | molestia | Material 3: anchos grandes | código: a 1024 px el plan es una columna; lista y mapa lado a lado cambia la maqueta | propuesta |
 
+## Estado de los hallazgos
+
+| id | estado |
+|---|---|
+| UX-01 | corregido en el PR #465 |
+| UX-02 | corregido en el PR #465 |
+| UX-03 | corregido en el PR #465 |
+| UX-04 | corregido en el PR #465 |
+| UX-05 | corregido en el PR #465 |
+| UX-06 | corregido en el PR #466 |
+| UX-07 | corregido en el PR #466 |
+| UX-08 | corregido en el PR #466 |
+| UX-09 | corregido en el PR #466 |
+| UX-10 | corregido en el PR #467 |
+| UX-11 | corregido en el PR #467 |
+| UX-12 | corregido en el PR #467 |
+| UX-13 | corregido en el PR #467 |
+| UX-14 | corregido en el PR #467 |
+| UX-15 | corregido en el PR #469 |
+| UX-16 | corregido en el PR #469 |
+| UX-17 | corregido en el PR #469 |
+| UX-18 | corregido en el PR #469 |
+| UX-19 | corregido en el PR #469 |
+| UX-20 | corregido en el PR #469 |
+| UX-21 | corregido en el PR #468 |
+| UX-22 | corregido en el PR #468 |
+| UX-23 | corregido en el PR #468 |
+| UX-24 | corregido en el PR #470 |
+| UX-25 | corregido en el PR #471 |
+| UX-26 | corregido en el PR #471 |
+| UX-27 | corregido en el PR #472 |
+| UX-28 | corregido en el PR #472 |
+| UX-29 | corregido en el PR #466 |
+| UX-30 | corregido en el PR #475 |
+| UX-31 | corregido en el PR #475 |
+| UX-32 | corregido en el PR #475 |
+| UX-33 | corregido en el PR #475 |
+| UX-34 | propuesta |
+| UX-35 | propuesta |
+| UX-36 | propuesta |
+| UX-37 | propuesta |
+| UX-38 | propuesta |
+
+## Vitals y axe, antes y después
+
+La línea base (b1) no pudo medir vitals en la preview y la medición final tampoco entra en este PR: las corre la verificación sobre la preview con `npm run medir:vitals` tras `npm run sembrar:perfiles`, y su JSON se pega aquí. Sin medida no se escribe ninguna cifra. Lo único medido en local es el contraste de tokens.
+
+| ruta | métrica | antes (b1) | después (b9) |
+|---|---|---|---|
+| /plan/<largo> móvil | LCP | sin medir | sin medir |
+| /plan/<largo> móvil | CLS | sin medir | sin medir |
+| /plan/<largo> móvil | INP | sin medir | sin medir |
+| tokens de `globals.css` | pares de contraste bajo el umbral (`npm run auditar:contraste`) | 4 de 34 | 0 de 36 |
+
+axe en claro y oscuro sobre las cuatro pantallas con los perfiles sembrados: sin medir por la misma razón.
+
 ## Propuestas no construidas
 
-Se dejan fuera porque el brief prohíbe tocar la navegación principal, la identidad visual o la base de datos, o porque son funcionalidad nueva:
+Se dejan fuera porque el brief prohíbe tocar la navegación principal, la identidad visual o la base de datos, o porque son funcionalidad nueva. Cada una, con su valor, esfuerzo y riesgo:
 
-- **Barra de navegación inferior en móvil y rail en escritorio** (UX-34): Material 3. Toca la navegación.
-- **Inter en lugar de Arial, color por sección en Reservas, Gastos, Compartir y Guía, imágenes de cabecera** (UX-35): cambian la identidad.
-- **Mapa y ficha de Google en tema oscuro** (UX-36): piden otro estilo de OpenFreeMap y configurar el UI Kit, sin verificar.
-- **Lista y mapa lado a lado a 1024 px** (UX-38): cambia la maqueta del plan y sus goldens.
-- **Cabeceras CSP, HSTS y Referrer-Policy** (UX-37): la CSP con nonce obliga a renderizar en dinámico y choca con el objetivo de LCP.
-- **#338, revocar USAGE del esquema a anon y authenticated**: necesita una migración con REVOKE, que no es aditiva.
-- **Deshacer quitar un acceso o eliminar el viaje entero**: exigiría guardar el estado borrado en la base. Conservan su confirmación con el nombre del elemento.
-- **Medición de campo (RUM) guardada**: exige una tabla nueva o un servicio de terceros.
+- **Barra de navegación inferior en móvil y rail en escritorio** (UX-34): valor: alto, es el patrón de Material 3 y acerca las secciones al pulgar; esfuerzo: alto, rehace la navegación y sus e2e; riesgo: medio, cambia cómo se mueve todo el producto.
+- **Inter en lugar de Arial, color por sección y imágenes de cabecera** (UX-35): valor: medio, da identidad; esfuerzo: medio, tokens y capturas; riesgo: bajo, pero cambia la identidad y los goldens.
+- **Mapa y ficha de Google en tema oscuro** (UX-36): valor: medio, cierra el modo oscuro; esfuerzo: medio, otro estilo de OpenFreeMap y configurar el UI Kit; riesgo: medio, sin verificar con la ficha real.
+- **Lista y mapa lado a lado a 1024 px** (UX-38): valor: medio en escritorio; esfuerzo: alto, cambia la maqueta del plan y sus goldens; riesgo: medio, regresiones de layout.
+- **Cabeceras CSP, HSTS y Referrer-Policy** (UX-37): valor: medio, defensa en profundidad; esfuerzo: medio; riesgo: alto, la CSP con nonce obliga a renderizar en dinámico y empeora el LCP.
+- **#338, revocar USAGE del esquema a anon y authenticated**: valor: medio, quita superficie de la Data API; esfuerzo: bajo en SQL; riesgo: alto, necesita una migración con REVOKE que no es aditiva y el CI no aplica sola.
+- **Deshacer quitar el acceso a un invitado o eliminar el viaje entero**: valor: medio, evita pérdidas por un toque; esfuerzo: alto, hay que guardar el estado borrado en la base; riesgo: medio, datos de otras personas. Conservan su confirmación con el nombre del elemento.
+- **Medición de campo (RUM) guardada**: valor: medio, mide lo que viven las personas y no solo el laboratorio; esfuerzo: alto, una tabla nueva o un servicio de terceros; riesgo: medio, privacidad.
 
 ## Corregido en b4 (modo oscuro y contraste)
 

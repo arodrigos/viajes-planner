@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium, request, type APIRequestContext, type BrowserContext } from "@playwright/test";
 import { contenidoPerfil, PERFILES, PREFIJO_PERFIL, type IdPerfil } from "../src/test-utils/__fixtures__/perfiles-contenido";
+import { asegurarSinFugas } from "../src/verificacion/fugas";
 import { iniciarSesion } from "../src/verificacion/login";
 import { RUTA_SESION } from "../src/verificacion/entorno";
 
@@ -101,7 +102,9 @@ async function main(): Promise<void> {
     await contexto.close();
     await navegador.close();
   }
-  writeFileSync(join(DIR, "perfiles.json"), `${JSON.stringify({ vacio: salida.vacio, "a-medias": salida["a-medias"], largo: salida.largo }, null, 2)}\n`);
+  const texto = `${JSON.stringify({ vacio: salida.vacio, "a-medias": salida["a-medias"], largo: salida.largo }, null, 2)}\n`;
+  asegurarSinFugas(texto, "perfiles.json (#241)");
+  writeFileSync(join(DIR, "perfiles.json"), texto);
   console.log(`Perfiles listos: ${Object.keys(salida).join(", ")}`);
 }
 

@@ -31,7 +31,7 @@ facturada por token.
   Vercel no debe importar ni leer ninguna variable de entorno de modelo.
 - El campo `commit` de `/api/salud` sale de `VERCEL_GIT_COMMIT_SHA` (o
   `COMMIT_SHA` como equivalente fuera de Vercel), nunca de invocar `git` en
-  tiempo de ejecución: en producción no hay `.git` disponible.
+  tiempo de ejecución: en el despliegue no hay `.git` disponible.
 - Mapa, resolución de lugares y fotos usan los servicios abiertos sin cuenta
   aprobados como decisión de producto (OpenFreeMap, Nominatim,
   Wikipedia/Wikimedia Commons, Overpass API). Google Maps Platform entra solo

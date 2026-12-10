@@ -10,6 +10,7 @@ let filaSalud: unknown = null;
 function consultaVacia() {
   const consulta: Record<string, unknown> = {};
   for (const metodo of ["select", "eq", "order", "limit"]) consulta[metodo] = () => consulta;
+  consulta.insert = () => Promise.resolve({ error: null });
   consulta.maybeSingle = () => Promise.resolve({ data: filaSalud, error: null });
   return consulta;
 }
@@ -19,6 +20,11 @@ vi.mock("@/lib/db/cliente", () => ({
 }));
 
 import { GET } from "@/app/api/salud/manejador";
+
+// Desde #201 `relleno` y `google` solo salen con el secreto del cron.
+const SECRETO_PRUEBA = "secreto-de-prueba";
+process.env.CRON_SECRET = SECRETO_PRUEBA;
+const conSecreto = () => new NextRequest("http://localhost/api/salud", { headers: { authorization: `Bearer ${SECRETO_PRUEBA}` } });
 
 beforeEach(() => {
   _reiniciarCacheRellenoParaTests();
@@ -31,7 +37,7 @@ beforeEach(() => {
 describe("GET /api/salud con la rpc de relleno caída (sal-ac3)", () => {
   it("responde sin relleno y con el resto de los campos", async () => {
     rpc.mockResolvedValue({ data: null, error: { message: "función no disponible" } });
-    const respuesta = await GET(new NextRequest("http://localhost/api/salud"));
+    const respuesta = await GET(conSecreto());
     expect([200, 503]).toContain(respuesta.status);
     const cuerpo = await respuesta.json();
     expect(cuerpo).not.toHaveProperty("relleno");
@@ -41,7 +47,7 @@ describe("GET /api/salud con la rpc de relleno caída (sal-ac3)", () => {
 
   it("si la rpc devuelve algo que no es la lista cerrada, tampoco publica relleno", async () => {
     rpc.mockResolvedValue({ data: { destino: "Lisboa" }, error: null });
-    const cuerpo = await (await GET(new NextRequest("http://localhost/api/salud"))).json();
+    const cuerpo = await (await GET(conSecreto())).json();
     expect(cuerpo).not.toHaveProperty("relleno");
     expect(JSON.stringify(cuerpo)).not.toContain("Lisboa");
   });
@@ -76,25 +82,25 @@ describe("GET /api/salud: motivo de las paradas no resueltas", () => {
 
   it("publica las claves de estado_relleno_motivos junto a las de siempre", async () => {
     responder(anteriores, { data: nuevas, error: null });
-    const cuerpo = await (await GET(new NextRequest("http://localhost/api/salud"))).json();
+    const cuerpo = await (await GET(conSecreto())).json();
     expect(cuerpo.relleno).toEqual({ ...anteriores, ...nuevas });
   });
 
   it("sin la función nueva (antes de la migración) publica las de siempre, sin las nuevas", async () => {
     responder(anteriores, { data: null, error: { message: "Could not find the function viajes_planner.estado_relleno_motivos" } });
-    const cuerpo = await (await GET(new NextRequest("http://localhost/api/salud"))).json();
+    const cuerpo = await (await GET(conSecreto())).json();
     expect(cuerpo.relleno).toEqual(anteriores);
   });
 
   it("una clave que no está en la lista cerrada de la función de siempre omite relleno", async () => {
     responder({ ...anteriores, paradas_no_resueltas_otro: 1 }, { data: nuevas, error: null });
-    const cuerpo = await (await GET(new NextRequest("http://localhost/api/salud"))).json();
+    const cuerpo = await (await GET(conSecreto())).json();
     expect(cuerpo).not.toHaveProperty("relleno");
   });
 
   it("una clave ajena en el desglose solo descarta el desglose", async () => {
     responder(anteriores, { data: { ...nuevas, destino: 1 }, error: null });
-    const cuerpo = await (await GET(new NextRequest("http://localhost/api/salud"))).json();
+    const cuerpo = await (await GET(conSecreto())).json();
     expect(cuerpo.relleno).toEqual(anteriores);
   });
 });
@@ -120,7 +126,7 @@ describe("GET /api/salud: bloque google (ctl-ac4)", () => {
         ? { data: { text_search_hoy: 3, text_search_mes: 10, ui_kit_hoy: 0, ui_kit_mes: 7 }, error: null }
         : { data: null, error: { message: "sin relleno" } },
     );
-    const cuerpo = await (await GET(new NextRequest("http://localhost/api/salud"))).json();
+    const cuerpo = await (await GET(conSecreto())).json();
     expect(Object.keys(cuerpo.google).sort()).toEqual(CLAVES_GOOGLE);
     for (const valor of Object.values(cuerpo.google)) {
       expect(Number.isInteger(valor) && (valor as number) >= 0).toBe(true);
@@ -132,7 +138,7 @@ describe("GET /api/salud: bloque google (ctl-ac4)", () => {
 
   it("si la rpc del controlador falla, omite google y conserva el resto", async () => {
     rpc.mockResolvedValue({ data: null, error: { message: "función no disponible" } });
-    const cuerpo = await (await GET(new NextRequest("http://localhost/api/salud"))).json();
+    const cuerpo = await (await GET(conSecreto())).json();
     expect(cuerpo).not.toHaveProperty("google");
     expect(cuerpo).toHaveProperty("supabase", "activa");
   });
@@ -143,7 +149,7 @@ describe("GET /api/salud: bloque google (ctl-ac4)", () => {
         ? { data: { text_search_hoy: 1, text_search_mes: 1, ui_kit_hoy: 1, ui_kit_mes: "Lisboa" }, error: null }
         : { data: null, error: { message: "x" } },
     );
-    const cuerpo = await (await GET(new NextRequest("http://localhost/api/salud"))).json();
+    const cuerpo = await (await GET(conSecreto())).json();
     expect(cuerpo).not.toHaveProperty("google");
     expect(JSON.stringify(cuerpo)).not.toContain("Lisboa");
   });
@@ -165,7 +171,7 @@ describe("GET /api/salud: clave_navegador (fic-ac7)", () => {
   ])("con la variable %j, clave_navegador vale %i y el valor no se publica", async (valor, esperado) => {
     vi.stubEnv("NEXT_PUBLIC_GOOGLE_MAPS_CLAVE_NAVEGADOR", valor as string);
     rpc.mockImplementation(rpcConConsumo);
-    const cuerpo = await (await GET(new NextRequest("http://localhost/api/salud"))).json();
+    const cuerpo = await (await GET(conSecreto())).json();
     expect(cuerpo.google.clave_navegador).toBe(esperado);
     expect(JSON.stringify(cuerpo)).not.toContain("AIza");
   });
@@ -185,13 +191,43 @@ describe("GET /api/salud: clave_trabajador (cas-ac2)", () => {
   ])("google_clave %i en la fila del trabajador sale como clave_trabajador %i", async (escrito, esperado) => {
     rpc.mockImplementation(rpcConConsumo);
     filaSalud = { registrado_en: new Date().toISOString(), commit_sha: "abc", resultado: { ok: true, trabajos_procesados: 0, planes_mirados: 0, paradas_intentadas: 0, google_clave: escrito } };
-    const cuerpo = await (await GET(new NextRequest("http://localhost/api/salud"))).json();
+    const cuerpo = await (await GET(conSecreto())).json();
     expect(cuerpo.google.clave_trabajador).toBe(esperado);
   });
 
   it("sin fila del trabajador, clave_trabajador es 0", async () => {
     rpc.mockImplementation(rpcConConsumo);
-    const cuerpo = await (await GET(new NextRequest("http://localhost/api/salud"))).json();
+    const cuerpo = await (await GET(conSecreto())).json();
     expect(cuerpo.google.clave_trabajador).toBe(0);
+  });
+});
+
+// b10-ac3 (#201): sin credencial, ni rpc ni los bloques relleno y google.
+describe("GET /api/salud anónimo (b10-ac3)", () => {
+  const anonima = () => new NextRequest("http://localhost/api/salud");
+
+  it("no llama a ninguna rpc y no publica relleno ni google", async () => {
+    rpc.mockResolvedValue({ data: {}, error: null });
+    const respuesta = await GET(anonima());
+    expect([200, 503]).toContain(respuesta.status);
+    const cuerpo = await respuesta.json();
+    expect(rpc).not.toHaveBeenCalled();
+    expect(cuerpo).not.toHaveProperty("relleno");
+    expect(cuerpo).not.toHaveProperty("google");
+    expect(cuerpo).toHaveProperty("supabase", "activa");
+  });
+
+  it("con un Bearer equivocado sigue siendo anónimo", async () => {
+    const mala = new NextRequest("http://localhost/api/salud", { headers: { authorization: "Bearer otro" } });
+    await GET(mala);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("con el secreto sí consulta las rpc de relleno y de google", async () => {
+    rpc.mockResolvedValue({ data: null, error: { message: "x" } });
+    await GET(conSecreto());
+    const nombres = rpc.mock.calls.map((c) => c[0]);
+    expect(nombres).toContain("estado_relleno");
+    expect(nombres).toContain("consumo_google_resumen");
   });
 });

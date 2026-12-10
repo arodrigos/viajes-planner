@@ -40,9 +40,40 @@ export function comprobarAuditoria(texto) {
   return { errores, hallazgos };
 }
 
+// --final (b10): cada hallazgo con su estado, la tabla de vitals con «antes» y
+// «después» y al menos 8 propuestas con valor, esfuerzo y riesgo.
+const MINIMO_PROPUESTAS = 8;
+
+export function comprobarFinal(texto) {
+  const errores = [];
+  const estados = new Map();
+  for (const linea of (seccion(texto, "Estado de los hallazgos") ?? "").split("\n")) {
+    if (!/^\|\s*UX-\d+/.test(linea)) continue;
+    const celdas = linea.split("|").slice(1, -1).map((c) => c.trim());
+    estados.set(celdas[0], celdas[1] ?? "");
+  }
+  for (const linea of (seccion(texto, "Hallazgos") ?? "").split("\n")) {
+    const id = /^\|\s*(UX-\d+)/.exec(linea)?.[1];
+    if (!id) continue;
+    const estado = estados.get(id);
+    if (!estado) errores.push(`${id}: sin estado en «Estado de los hallazgos»`);
+    else if (!/^(corregido en el PR #\d+|propuesta)\b/.test(estado)) errores.push(`${id}: el estado «${estado}» no es «corregido en el PR #n» ni «propuesta»`);
+  }
+  const vitals = seccion(texto, "Vitals y axe, antes y después") ?? "";
+  if (!/\|[^\n]*antes[^\n]*\|[^\n]*después/i.test(vitals)) errores.push("Falta la tabla de vitals con las columnas «antes» y «después»");
+  const propuestas = (seccion(texto, "Propuestas no construidas") ?? "").split("\n").filter((l) => /^- /.test(l));
+  const completas = propuestas.filter((l) => /valor:/i.test(l) && /esfuerzo:/i.test(l) && /riesgo:/i.test(l));
+  if (completas.length < MINIMO_PROPUESTAS) errores.push(`Hay ${completas.length} propuestas con valor, esfuerzo y riesgo y hacen falta ${MINIMO_PROPUESTAS}`);
+  return { errores };
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   try {
-    const { errores, hallazgos } = comprobarAuditoria(readFileSync(process.argv[2] ?? "docs/auditoria-ux.md", "utf8"));
+    const args = process.argv.slice(2);
+    const final = args.includes("--final");
+    const texto = readFileSync(args.find((a) => a !== "--final") ?? "docs/auditoria-ux.md", "utf8");
+    const { errores, hallazgos } = comprobarAuditoria(texto);
+    if (final) errores.push(...comprobarFinal(texto).errores);
     if (errores.length) {
       console.error(errores.join("\n"));
       process.exit(1);

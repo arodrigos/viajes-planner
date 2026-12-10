@@ -25,6 +25,19 @@ export default function PrivacidadPage() {
         Esto es lo que sale a cada uno.
       </p>
 
+      <h2>Datos que se tratan</h2>
+      <p>
+        Se guardan tu correo (para el acceso con código), el destino y las fechas de cada viaje, las reservas y los
+        gastos que apuntas, y las edades de quienes viajan. Los usas tú para preparar el viaje; las funciones
+        pequeñas de la aplicación no guardan datos nuevos.
+      </p>
+
+      <h2>Menores</h2>
+      <p>
+        Los menores no tienen cuenta. Sus edades las introduce una persona adulta al crear el viaje, y solo sirven
+        para ajustar el plan y la lista de preparativos.
+      </p>
+
       <h2>Servicios abiertos</h2>
       <ul>
         {SERVICIOS.map((s) => (

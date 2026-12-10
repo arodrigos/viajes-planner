@@ -7,6 +7,11 @@ import { _reiniciarCacheRellenoParaTests } from "@/lib/relleno";
 import { FORMATO_CURIOSIDADES } from "@/lib/guia/curiosidadesPlan";
 import type { Dia, Plan } from "@/lib/plan/tipos";
 
+// Desde #201 `relleno` y `google` solo salen con el secreto del cron.
+const SECRETO_PRUEBA = "secreto-de-prueba";
+process.env.CRON_SECRET = SECRETO_PRUEBA;
+const conSecreto = () => new NextRequest("http://localhost/api/salud", { headers: { authorization: `Bearer ${SECRETO_PRUEBA}` } });
+
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
@@ -148,7 +153,7 @@ describe.skipIf(!SUPABASE_URL || !SERVICE_KEY)("GET /api/salud -- relleno (sal-a
     const { error: errorPlan4 } = await supabase.from("planes").insert({ id: `${PREFIJO}oporto`, destino: "Oporto" });
     if (errorPlan4) throw new Error(`No se pudo sembrar el plan sin versión: ${errorPlan4.message}`);
 
-    const respuesta = await GET(new NextRequest("http://localhost/api/salud"));
+    const respuesta = await GET(conSecreto());
     const cuerpo = await respuesta.json();
     const relleno = cuerpo.relleno;
 
@@ -233,7 +238,7 @@ describe.skipIf(!SUPABASE_URL || !SERVICE_KEY)("GET /api/salud -- relleno (sal-a
 
   // cp-sco-01: los tres contadores nuevos cuentan exactamente lo que dicen.
   it("cuenta versiones multiciudad, trabajos inviables y paradas con motivo (cp-sco-01)", async () => {
-    const vacio = await (await GET(new NextRequest("http://localhost/api/salud"))).json();
+    const vacio = await (await GET(conSecreto())).json();
     expect(vacio.relleno.versiones_multiciudad).toBe(0);
     expect(vacio.relleno.trabajos_inviables).toBe(0);
     expect(vacio.relleno.paradas_con_motivo).toBe(0);
@@ -289,7 +294,7 @@ describe.skipIf(!SUPABASE_URL || !SERVICE_KEY)("GET /api/salud -- relleno (sal-a
     for (const [nombre, motivo] of motivos) await marcarParada(supabase, `${nombre}-id`, { motivo });
 
     _reiniciarCacheRellenoParaTests();
-    const cuerpo = await (await GET(new NextRequest("http://localhost/api/salud"))).json();
+    const cuerpo = await (await GET(conSecreto())).json();
     const relleno = cuerpo.relleno;
     expect(relleno.versiones_multiciudad).toBe(1);
     expect(relleno.trabajos_inviables).toBe(1);
@@ -329,7 +334,7 @@ describe.skipIf(!SUPABASE_URL || !SERVICE_KEY)("GET /api/salud -- relleno (sal-a
     if (error) throw new Error(`No se pudo sembrar la segunda versión: ${error.message}`);
 
     _reiniciarCacheRellenoParaTests();
-    const relleno = (await (await GET(new NextRequest("http://localhost/api/salud"))).json()).relleno;
+    const relleno = (await (await GET(conSecreto())).json()).relleno;
     expect(relleno.paradas_no_resueltas).toBe(5);
     expect(relleno.paradas_no_resueltas_sin_candidatos).toBe(1);
     expect(relleno.paradas_no_resueltas_nombre_distinto).toBe(1);
@@ -348,7 +353,7 @@ describe.skipIf(!SUPABASE_URL || !SERVICE_KEY)("GET /api/salud -- relleno (sal-a
   it("cuenta las curiosidades de formato antiguo de la última versión (rp-ac4)", async () => {
     const leerContador = async () => {
       _reiniciarCacheRellenoParaTests();
-      const cuerpo = await (await GET(new NextRequest("http://localhost/api/salud"))).json();
+      const cuerpo = await (await GET(conSecreto())).json();
       return cuerpo.relleno.curiosidades_formato_antiguo as number;
     };
     const plan: Plan = { id: `${PREFIJO}curiosidades`, version: 1, destino: "Curiosidades de ejemplo", personas: 2, dias: [diaConParadas(["Parada curiosa"])] };
@@ -377,7 +382,7 @@ describe.skipIf(!SUPABASE_URL || !SERVICE_KEY)("GET /api/salud -- relleno (sal-a
         return original(entrada, init);
       });
       _reiniciarCacheRellenoParaTests();
-      const cuerpo = await (await GET(new NextRequest("http://localhost/api/salud"))).json();
+      const cuerpo = await (await GET(conSecreto())).json();
       expect(cuerpo).toHaveProperty("relleno");
       const rutas = urls.map((u) => new URL(u).pathname);
       expect(rutas.filter((r) => r.endsWith("/rest/v1/rpc/estado_relleno"))).toHaveLength(1);
@@ -391,7 +396,7 @@ describe.skipIf(!SUPABASE_URL || !SERVICE_KEY)("GET /api/salud -- relleno (sal-a
     const original = process.env.SUPABASE_SCHEMA;
     process.env.SUPABASE_SCHEMA = "esquema_que_no_existe";
     try {
-      const respuesta = await GET(new NextRequest("http://localhost/api/salud"));
+      const respuesta = await GET(conSecreto());
       const cuerpo = await respuesta.json();
       expect(cuerpo).not.toHaveProperty("relleno");
       expect(cuerpo).toHaveProperty("commit");
