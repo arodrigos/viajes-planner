@@ -81,7 +81,7 @@ for (const t of TAMANOS) {
         await page.addInitScript(REGISTRO_CLS);
         await page.route("**/api/viajes", async (ruta) => {
           await new Promise((r) => setTimeout(r, 700));
-          await ruta.fulfill({ json: { correo: "ci-test-cls@example.com", viajes: viajes(n) } });
+          await ruta.fulfill({ json: { correo: "cls-simulado@example.com", viajes: viajes(n) } });
         });
         await page.goto("/viajes");
         await expect(page.getByTestId("esqueleto-viajes")).toBeVisible();
