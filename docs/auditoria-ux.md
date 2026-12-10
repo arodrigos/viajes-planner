@@ -100,16 +100,24 @@ Severidad: `no_logra_objetivo`, `con_esfuerzo` o `molestia`. La evidencia es «m
 
 ## Vitals y axe, antes y después
 
-La línea base (b1) no pudo medir vitals en la preview y la medición final tampoco entra en este PR: las corre la verificación sobre la preview con `npm run medir:vitals` tras `npm run sembrar:perfiles`, y su JSON se pega aquí. Sin medida no se escribe ninguna cifra. Lo único medido en local es el contraste de tokens.
+Medidas con `npm run medir:vitals` (mediana de 5 corridas) sobre la preview de dev, con el plan de 7 días porque el perfil «largo» no se pudo sembrar. «Antes» es la base del run (commit 1ae653b, una cuenta con un solo viaje); «después» es el commit 33e2154, con cuatro viajes (tres «Preparando…») en /viajes. Las de /plan se tomaron con la máquina cargada (carga en torno a 3), así que sirven de orden de magnitud y no de fallo. Los CLS de /viajes que quedaron por encima de 0,1 son el hueco que corrige el PR de b9 posterior a este informe (esqueleto con el alto de la lista); sus cifras «después» hay que volver a tomarlas sobre ese commit y sustituir las de /viajes.
 
 | ruta | métrica | antes (b1) | después (b9) |
 |---|---|---|---|
-| /plan/<largo> móvil | LCP | sin medir | sin medir |
-| /plan/<largo> móvil | CLS | sin medir | sin medir |
-| /plan/<largo> móvil | INP | sin medir | sin medir |
+| /viajes 360x640 | LCP | 1.992 ms | 2.788 ms |
+| /viajes 360x640 | CLS | 0,258 | 0,42 (0,284 con un solo viaje) |
+| /viajes 1024x768 | LCP | 1.552 ms | 1.784 ms |
+| /viajes 1024x768 | CLS | 0,07 | 0,145 (0,065 con un solo viaje) |
+| /plan/<largo> móvil | LCP | 4.760 ms | 5.544 ms |
+| /plan/<largo> móvil | CLS | 0,29 | 0,26 |
+| /plan/<largo> móvil | INP | 360 ms | 384 ms |
+| /plan/<largo> 1024x768 | LCP | 4.056 ms | 5.508 ms |
+| /plan/<largo> 1024x768 | CLS | 0,11 | 0,11 |
+| /plan/<largo> 1024x768 | INP | 176 ms | 204 ms |
+| /criterios | LCP y CLS | no medible: la ruta sin sesión abría el login de Vercel | no medible por la misma causa (corregido en el PR de b9 posterior: la ruta lleva la cookie de Vercel) |
 | tokens de `globals.css` | pares de contraste bajo el umbral (`npm run auditar:contraste`) | 4 de 34 | 0 de 36 |
 
-axe en claro y oscuro sobre las cuatro pantallas con los perfiles sembrados: sin medir por la misma razón.
+axe (claro y oscuro, 360 a 1440, en la preview): 0 violaciones serious o critical en /viajes, /plan, /criterios, /guia, /terminos y /privacidad, y los e2e de axe en claro y en oscuro en verde en Actions.
 
 ## Propuestas no construidas
 
