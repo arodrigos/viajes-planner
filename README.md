@@ -645,6 +645,11 @@ URL_OBJETIVO=... CORREO_ACCESO=... CODIGO_ACCESO=... npm run sembrar:perfiles
 npm run medir:vitals        # LCP, CLS e INP (mediana de 5 corridas) en vitals.json
 ```
 
+`medir:vitals` mide `/criterios` sin la sesión de la app pero con la cookie de
+la protección de Vercel (si no, mediría el login de Vercel). Mientras una
+pantalla muestra su esqueleto de carga el pie queda oculto (`globals.css`):
+llega después que el contenido y no debe empujarlo ni sumar CLS.
+
 Los perfiles `[prueba]` (vacío, a medias y largo) tienen datos inventados;
 `src/test-utils/perfiles-prueba.ts` los siembra en la base local y es
 idempotente.

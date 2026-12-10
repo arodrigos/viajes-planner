@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 import { chromium, type BrowserContext, type Page } from "@playwright/test";
 import { asegurarSinFugas } from "../src/verificacion/fugas";
 import { construirInforme, type Corrida, type Medida, type Viewport } from "./lib/informe-vitals";
+import { sinSesionDeApp } from "./lib/sesion-vitals";
 
 // Mide LCP, CLS e INP en la preview con emulación móvil (CPU 4x, 4G lenta) y
 // de escritorio. web-vitals se inyecta desde node_modules con addInitScript:
@@ -14,6 +15,7 @@ const DIR = process.env.VERIFICACION_DIR ?? "artefactos/verificacion";
 const url = process.env.URL_OBJETIVO;
 if (!url) throw new Error("Falta la variable de entorno URL_OBJETIVO");
 
+const SESION = join(DIR, "sesion.json");
 const perfiles = JSON.parse(readFileSync(join(DIR, "perfiles.json"), "utf8")) as Record<string, string>;
 const RUTAS: Array<{ ruta: string; perfil: string; interacciones: boolean }> = [
   { ruta: "/viajes", perfil: "largo", interacciones: false },
@@ -86,7 +88,7 @@ async function main(): Promise<void> {
           viewport: { width: vp.ancho, height: vp.alto },
           isMobile: vp.movil,
           hasTouch: vp.movil,
-          storageState: r.perfil === "sin-sesion" ? undefined : join(DIR, "sesion.json"),
+          storageState: r.perfil === "sin-sesion" ? sinSesionDeApp(JSON.parse(readFileSync(SESION, "utf8"))) : SESION,
         });
         const corridas: Corrida[] = [];
         try {
