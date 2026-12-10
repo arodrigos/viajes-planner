@@ -138,3 +138,7 @@ Se dejan fuera porque el brief prohíbe tocar la navegación principal, la ident
 - **UX-12**: `--borde` se declara decorativo (mismo criterio que `tokens.json`): los controles se distinguen por su texto y su relleno, y el par ya no se audita. Cambiar el color del borde de los campos queda como propuesta, porque altera la identidad visual.
 - `auditar:contraste` sale con 1 si un par no llega y `src/app/__tests__/contraste-tokens.test.ts` lo vigila en cada PR. Sin colores, radios ni tamaños de letra literales fuera de `:root` y sin `var()` con valor de reserva. Tokens añadidos: `--texto-suave`, `--radio-*`, y `--texto-minimo` y `--texto-medio` (0,75 y 1,125 rem, que existían sueltos).
 - `color-scheme: light dark`, dos `theme-color` con media y una regla global de `prefers-reduced-motion`.
+
+## Nota sobre el CI del cierre (b10)
+
+El CI del commit de merge de b10 salió rojo solo en `aplicar-migraciones`, en el paso de subir el artefacto `resultado-migraciones` (`ECONNRESET` contra GitHub). El resto de jobs (lint, esqueleto, e2e, persistencia) estaba en verde y la migración no cambia en este run, así que no hay código que corregir: este cambio de documentación solo da un commit de merge nuevo con su propio CI.
