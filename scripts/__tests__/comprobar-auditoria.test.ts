@@ -43,6 +43,12 @@ describe("comprobarFinal (b10-ac6)", () => {
     expect(comprobarFinal(final(["| UX-01 | corregido |", buenos[1]])).errores.join()).toContain("UX-01");
   });
   it("un hallazgo sin estado falla", () => expect(comprobarFinal(final([buenos[0]])).errores.join()).toContain("UX-02"));
+  it("«sin medir» en la tabla de vitals o en la línea de axe hace fallar --final (b10-ac6)", () => {
+    const sinMedir = "| ruta | métrica | antes | después |\n|---|---|---|---|\n| /plan | LCP | 3000 | sin medir |";
+    expect(comprobarFinal(final(buenos, sinMedir)).errores.join()).toContain("sin medir");
+    expect(comprobarFinal(final(buenos, `${sinMedir.replace("sin medir", "2000")}\n\naxe: Sin medir.`)).errores.join()).toContain("sin medir");
+    expect(comprobarFinal(final(buenos, "| ruta | métrica | antes | después |\n|---|---|---|---|\n| /plan | LCP | 3000 | 2000 |\n\naxe: 0 violaciones.")).errores).toEqual([]);
+  });
   it("sin columnas antes/después o con menos de 8 propuestas falla", () => {
     expect(comprobarFinal(final(buenos, "| ruta | LCP |\n|---|---|")).errores.join()).toContain("antes");
     expect(comprobarFinal(final(buenos, undefined, 7)).errores.join()).toContain("8");

@@ -61,6 +61,8 @@ export function comprobarFinal(texto) {
   }
   const vitals = seccion(texto, "Vitals y axe, antes y después") ?? "";
   if (!/\|[^\n]*antes[^\n]*\|[^\n]*después/i.test(vitals)) errores.push("Falta la tabla de vitals con las columnas «antes» y «después»");
+  // Una celda «sin medir» es un hueco, no una cifra: --final no cierra con ella (ni en la tabla ni en la línea de axe).
+  if (/sin medir/i.test(vitals)) errores.push("La sección «Vitals y axe, antes y después» todavía dice «sin medir»: hacen falta medidas reales");
   const propuestas = (seccion(texto, "Propuestas no construidas") ?? "").split("\n").filter((l) => /^- /.test(l));
   const completas = propuestas.filter((l) => /valor:/i.test(l) && /esfuerzo:/i.test(l) && /riesgo:/i.test(l));
   if (completas.length < MINIMO_PROPUESTAS) errores.push(`Hay ${completas.length} propuestas con valor, esfuerzo y riesgo y hacen falta ${MINIMO_PROPUESTAS}`);
