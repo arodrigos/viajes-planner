@@ -35,7 +35,8 @@ test("tras un reenvío fallido, el reintento envía el código y se canjea con l
 
   await page.clock.runFor(61_000);
   await page.getByRole("button", { name: "Pedir otro código", exact: true }).click();
-  await expect(page.getByRole("alert")).toHaveCount(1);
+  // Acotado al formulario: Next inyecta además un role="alert" propio (route announcer) que aparece según el momento.
+  await expect(page.getByRole("form", { name: "Introducir código" }).getByRole("alert")).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Pedir otro código", exact: true })).toBeEnabled();
 
   await page.getByRole("button", { name: "Pedir otro código", exact: true }).click();

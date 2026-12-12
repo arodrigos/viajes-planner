@@ -30,10 +30,21 @@ export function MapaDiferido(props: ComponentProps<typeof MapaDia>) {
     return () => observador.disconnect();
   }, [visible]);
 
-  if (visible) return <MapaDia {...props} />;
+  const alto = props.alto ?? 280;
+  // Marco de 1 px por lado: el hueco y el mapa miden alto + 2.
+  if (visible) {
+    // El chunk del mapa tarda en llegar al cambiar de día (MapaDia se
+    // desmonta y vuelve a pedirse): sin `loading` el hueco se encogía y el
+    // contenido de debajo saltaba. El contenedor conserva el alto mientras carga.
+    return (
+      <div data-testid="mapa-reserva" style={{ minHeight: `${alto + 2}px` }}>
+        <MapaDia {...props} />
+      </div>
+    );
+  }
   return (
     <div ref={hueco} className="contenedor-mapa-dia" data-testid="mapa-hueco" aria-hidden="true">
-      <div style={{ width: "100%", height: `${props.alto ?? 280}px` }} />
+      <div style={{ width: "100%", height: `${alto}px` }} />
     </div>
   );
 }

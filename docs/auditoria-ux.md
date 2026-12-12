@@ -100,21 +100,22 @@ Severidad: `no_logra_objetivo`, `con_esfuerzo` o `molestia`. La evidencia es «m
 
 ## Vitals y axe, antes y después
 
-Medidas con `npm run medir:vitals` (mediana de 5 corridas) sobre la preview de dev, con el plan de 7 días porque el perfil «largo» no se pudo sembrar. «Antes» es la base del run (commit 1ae653b, una cuenta con un solo viaje); «después» es el commit 33e2154, con cuatro viajes (tres «Preparando…») en /viajes. Las de /plan se tomaron con la máquina cargada (carga en torno a 3), así que sirven de orden de magnitud y no de fallo. Los CLS de /viajes que quedaron por encima de 0,1 son el hueco que corrige el PR de b9 posterior a este informe (esqueleto con el alto de la lista); sus cifras «después» hay que volver a tomarlas sobre ese commit y sustituir las de /viajes.
+Medidas con `npm run medir:vitals` (mediana de 5 corridas) sobre la preview de dev, con el plan de 7 días porque el perfil «largo» no se pudo sembrar. «Antes» es la base del run (commit 1ae653b, una cuenta con un solo viaje). «Después» son las medidas del gatekeeper sobre el commit 7f3c06d (con el arreglo del esqueleto de /viajes y el pie del layout), con cuatro viajes en /viajes; las de /plan se tomaron con la máquina cargada (carga de 4 a 6), así que son orden de magnitud. Tras ellas, un PR posterior reserva el alto del mapa del día mientras carga el chunk (causa del CLS de /plan al cambiar de día): las cifras de /plan marcadas con (*) son previas a ese arreglo y el gatekeeper las vuelve a tomar con `npm run medir:vitals` sobre el commit final.
 
-| ruta | métrica | antes (b1) | después (b9) |
+| ruta | métrica | antes (b1) | después (b9, 7f3c06d) |
 |---|---|---|---|
-| /viajes 360x640 | LCP | 1.992 ms | 2.788 ms |
-| /viajes 360x640 | CLS | 0,258 | 0,42 (0,284 con un solo viaje) |
-| /viajes 1024x768 | LCP | 1.552 ms | 1.784 ms |
-| /viajes 1024x768 | CLS | 0,07 | 0,145 (0,065 con un solo viaje) |
-| /plan/<largo> móvil | LCP | 4.760 ms | 5.544 ms |
-| /plan/<largo> móvil | CLS | 0,29 | 0,26 |
-| /plan/<largo> móvil | INP | 360 ms | 384 ms |
-| /plan/<largo> 1024x768 | LCP | 4.056 ms | 5.508 ms |
-| /plan/<largo> 1024x768 | CLS | 0,11 | 0,11 |
-| /plan/<largo> 1024x768 | INP | 176 ms | 204 ms |
-| /criterios | LCP y CLS | no medible: la ruta sin sesión abría el login de Vercel | no medible por la misma causa (corregido en el PR de b9 posterior: la ruta lleva la cookie de Vercel) |
+| /viajes 360x640 | LCP | 1.992 ms | 2.788-3.032 ms |
+| /viajes 360x640 | CLS | 0,258 | 0,017 |
+| /viajes 1024x768 | LCP | 1.552 ms | 1.844-2.028 ms |
+| /viajes 1024x768 | CLS | 0,07 | 0,004 |
+| /plan/<largo> móvil | LCP | 4.760 ms | 6.400-7.056 ms (*) |
+| /plan/<largo> móvil | CLS | 0,29 | 0,26-0,28 (*) |
+| /plan/<largo> móvil | INP | 360 ms | 552-664 ms (*) |
+| /plan/<largo> 1024x768 | LCP | 4.056 ms | 4.780-4.920 ms (*) |
+| /plan/<largo> 1024x768 | CLS | 0,11 | 0,046-0,057 (*) |
+| /plan/<largo> 1024x768 | INP | 176 ms | 224-408 ms (*) |
+| /criterios 360x640 | LCP y CLS | no medible: la ruta sin sesión abría el login de Vercel | 560-624 ms y 0 |
+| /criterios 1024x768 | LCP y CLS | no medible por la misma causa | 404-596 ms y 0 |
 | tokens de `globals.css` | pares de contraste bajo el umbral (`npm run auditar:contraste`) | 4 de 34 | 0 de 36 |
 
 axe (claro y oscuro, 360 a 1440, en la preview): 0 violaciones serious o critical en /viajes, /plan, /criterios, /guia, /terminos y /privacidad, y los e2e de axe en claro y en oscuro en verde en Actions.
