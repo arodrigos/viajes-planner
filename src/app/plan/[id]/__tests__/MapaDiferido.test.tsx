@@ -68,4 +68,10 @@ describe("MapaDiferido (b9-ac2)", () => {
       vi.useRealTimers();
     }
   });
+
+  it("ya visible, reserva el alto del mapa mientras el chunk carga (b9-ac4, cambio de día)", () => {
+    vi.stubGlobal("IntersectionObserver", undefined);
+    render(<MapaDiferido puntos={puntos as never} alto={420} onSeleccionarParada={() => {}} />);
+    expect(screen.getByTestId("mapa-reserva").style.minHeight).toBe("422px");
+  });
 });
