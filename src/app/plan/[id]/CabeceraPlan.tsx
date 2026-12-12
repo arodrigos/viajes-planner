@@ -9,13 +9,13 @@ import { AvisoCiudad } from "./AvisoCiudad";
 import { BotonInfografia } from "./BotonInfografia";
 import { ComoLeerPlan } from "./ComoLeerPlan";
 import { TEXTOS_COMPARTIR } from "@/lib/textos/compartir";
+import { AVISO_NAVEGACION } from "@/lib/textos/espera";
 import type { PlanPublico } from "./tiposVista";
 
 const TEXTO_CONFIRMACION_REGENERAR =
   "El plan actual se sustituirá por uno nuevo generado desde cero. Las paradas marcadas como visitadas se perderán. Tarda unos minutos y consume una generación de tu suscripción. ¿Seguir?";
 const AYUDA_REGENERAR = "Vuelve a generar el plan con las mejoras actuales (alternativas, lugares comprobados, fotos)";
 const ERROR_REGENERAR_GENERICO = "No se ha podido regenerar el viaje. Vuelve a intentarlo en un momento.";
-const AVISO_FIJO = "Esta herramienta no es una fuente de navegación ni de seguridad.";
 
 // «14 oct – 20 oct · 7 días · 3 ciudades · ≈ 1.240 € (2 personas)»
 export function lineaResumen(plan: PlanPublico): string {
@@ -120,7 +120,7 @@ export function CabeceraPlan({ plan, planId, onRegenerado, onCiudadGuardada, sol
         </p>
       )}
       <p role="note" className="ayuda">
-        {AVISO_FIJO}
+        {AVISO_NAVEGACION}
       </p>
 
       {/* Siempre montado y solo oculto: BotonInfografia pide su previsualización al montarse. */}

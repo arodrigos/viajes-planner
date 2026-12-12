@@ -35,3 +35,6 @@ export const TEXTOS_ESPERA = {
 export function conDestino(texto: string, destino: string | null | undefined): string {
   return texto.replace("{destino}", destino?.trim() || "tu destino");
 }
+
+// Aviso fijo de la cabecera del plan; también se pinta en el esqueleto para que el LCP no espere a la API.
+export const AVISO_NAVEGACION = "Esta herramienta no es una fuente de navegación ni de seguridad.";
