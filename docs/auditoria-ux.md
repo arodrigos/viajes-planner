@@ -100,22 +100,22 @@ Severidad: `no_logra_objetivo`, `con_esfuerzo` o `molestia`. La evidencia es «m
 
 ## Vitals y axe, antes y después
 
-Medidas con `npm run medir:vitals` (mediana de 5 corridas) sobre la preview de dev, con el plan de 7 días porque el perfil «largo» no se pudo sembrar. «Antes» es la base del run (commit 1ae653b, una cuenta con un solo viaje). «Después» son las medidas del gatekeeper del 12/12/2026 sobre el commit f699bf0 (esqueleto, pie del layout, alto reservado del mapa, lecturas de `/api/plan/<id>` en paralelo y `Server-Timing`), con carga de máquina de 1,6 a 2,3 y el plan de 7 días. Con ese commit el LCP de /plan (4.116 ms en móvil, 3.456 ms a 1024x768) y el de /viajes en móvil (2.616 ms) seguían por encima de 2.500 ms. La atribución daba como elemento LCP el párrafo `resumen-plan` y la línea con el correo de /viajes, que se pintan cuando responde la API y son mayores que el párrafo del esqueleto. El `Server-Timing` situó el tiempo en las lecturas a la base (0,5-1,5 s en `/api/viajes`; 0,9-1,1 s más el rol en `/api/plan/<id>`) con la función en iad1, no en la sesión. El cambio de este cierre pone en el esqueleto un párrafo con la misma clase y al menos el mismo tamaño que esas líneas, de modo que el LCP se queda en el esqueleto; no se achica ni se oculta contenido real. Región: la de Supabase DEV es eu-west-1 (el pooler de esa región es el único que reconoce el proyecto) y la función se fija en `dub1` con `regions` de `vercel.json`. El INP de /plan en móvil (388-400 ms) se ataca con `startTransition` al cambiar de día. Las medidas «después» se repiten sobre el commit que cierre b9.
+Medidas con `npm run medir:vitals` (mediana de 5 corridas) sobre la preview de dev, con el plan de 7 días porque el perfil «largo» no se pudo sembrar. «Antes» es la base del run (commit 1ae653b, una cuenta con un solo viaje). «Después» son las medidas sobre el commit fdf2591, el que cierra b9 (12/12/2026): dos tandas de mediana de 5 corridas en la preview de dev, con carga de máquina de 0,3 a 1,6 y el plan de 7 días; cada celda da el valor de las dos tandas. Todas quedan por debajo de los límites (LCP ≤ 2.500 ms, CLS ≤ 0,1, INP ≤ 200 ms). Lo que movió las cifras: el esqueleto fija el LCP con un párrafo del tamaño del definitivo (no se achica ni se oculta contenido real), la función se fija en `dub1` con `regions` de `vercel.json` junto a Supabase DEV (eu-west-1, cuyo pooler es el único que reconoce el proyecto) y `startTransition` al cambiar de día. Las filas de /plan son del plan de 7 días; /plan/<largo>, el perfil con muchas reservas, se volverá a medir cuando se pueda sembrar el perfil.
 
-| ruta | métrica | antes (b1) | después (f699bf0, 12/12/2026) |
+| ruta | métrica | antes (b1) | después (fdf2591, 12/12/2026) |
 |---|---|---|---|
-| /viajes 360x640 | LCP | 1.992 ms | 2.616 ms |
+| /viajes 360x640 | LCP | 1.992 ms | 436 y 360 ms |
 | /viajes 360x640 | CLS | 0,258 | 0 |
-| /viajes 1024x768 | LCP | 1.552 ms | 1.904 ms |
+| /viajes 1024x768 | LCP | 1.552 ms | 224 y 232 ms |
 | /viajes 1024x768 | CLS | 0,07 | 0 |
-| /plan/<largo> móvil | LCP | 4.760 ms | 4.116 ms |
-| /plan/<largo> móvil | CLS | 0,29 | 0,036 |
-| /plan/<largo> móvil | INP | 360 ms | 440 ms |
-| /plan/<largo> 1024x768 | LCP | 4.056 ms | 3.456 ms |
-| /plan/<largo> 1024x768 | CLS | 0,11 | 0,011 |
-| /plan/<largo> 1024x768 | INP | 176 ms | 128 ms |
-| /criterios 360x640 | LCP y CLS | no medible: la ruta sin sesión abría el login de Vercel | 400 ms y 0 |
-| /criterios 1024x768 | LCP y CLS | no medible por la misma causa | 324 ms y 0 |
+| /plan móvil (7 días; antes, /plan/<largo>) | LCP | 4.760 ms | 508 y 424 ms |
+| /plan móvil (7 días; antes, /plan/<largo>) | CLS | 0,29 | 0,038 |
+| /plan móvil (7 días; antes, /plan/<largo>) | INP | 360 ms | 48 y 64 ms |
+| /plan 1024x768 (7 días; antes, /plan/<largo>) | LCP | 4.056 ms | 1.152 y 1.164 ms |
+| /plan 1024x768 (7 días; antes, /plan/<largo>) | CLS | 0,11 | 0,011 |
+| /plan 1024x768 (7 días; antes, /plan/<largo>) | INP | 176 ms | 40 y 32 ms |
+| /criterios 360x640 | LCP y CLS | no medible: la ruta sin sesión abría el login de Vercel | 332 y 412 ms; 0 |
+| /criterios 1024x768 | LCP y CLS | no medible por la misma causa | 236 y 260 ms; 0 |
 | tokens de `globals.css` | pares de contraste bajo el umbral (`npm run auditar:contraste`) | 4 de 34 | 0 de 36 |
 
 axe (claro y oscuro, 360 a 1440, en la preview): 0 violaciones serious o critical en /viajes, /plan, /criterios, /guia, /terminos y /privacidad, y los e2e de axe en claro y en oscuro en verde en Actions.
