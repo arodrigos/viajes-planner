@@ -172,11 +172,15 @@ export function PanelViajes() {
 
   if (!viajes)
     return (
-      <div className="esqueleto" role="status" aria-busy="true" data-testid="esqueleto-viajes">
-        <span className="solo-lectores">{T.cargando.texto}</span>
-        <div className="esqueleto-bloque" />
-        <div className="esqueleto-bloque" />
-      </div>
+      <>
+        {/* Párrafo estático: es el elemento LCP y no espera a /api/viajes (el correo llega después). */}
+        <p className="ayuda">Estos son los viajes de tu cuenta.</p>
+        <div className="esqueleto" role="status" aria-busy="true" data-testid="esqueleto-viajes">
+          <span className="solo-lectores">{T.cargando.texto}</span>
+          <div className="esqueleto-bloque" />
+          <div className="esqueleto-bloque" />
+        </div>
+      </>
     );
 
   const hoy = hoyLocalISO(new Date());

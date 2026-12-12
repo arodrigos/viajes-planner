@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireSesion } from "@/lib/auth/sesion";
+import { cronometro } from "@/lib/api/serverTiming";
 import { clienteServicio } from "@/lib/db/cliente";
 import { aPlanPublico } from "@/lib/plan/publico";
 import { reservasOpcionales } from "@/lib/reservas/repositorio";
@@ -29,8 +30,10 @@ function respuestaFalloLectura(fallo: unknown, pasoPorDefecto: PasoLecturaPlan) 
 // /api/trabajos/[id]): no hay que confirmarle a nadie que un identificador
 // existe si no es suyo.
 export async function GET(request: NextRequest, ctx: RouteContext<"/api/plan/[id]">) {
+  const tiempos = cronometro();
   const sesion = await requireSesion(request);
   if (sesion instanceof Response) return sesion;
+  tiempos.marcar("sesion");
 
   const { id } = await ctx.params;
   const supabase = clienteServicio();
@@ -50,6 +53,7 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/api/plan/[id
   );
 
   const rol = await rolEnPlan(supabase, id, sesion);
+  tiempos.marcar("rol");
   if (!rol) return NextResponse.json({ error: "no encontrado" }, { status: 404 });
   const { trabajo } = rol;
 
@@ -57,11 +61,12 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/api/plan/[id
   // el mensaje de la causa (sin datos del plan) va al log de la función, que
   // es lo único que permite diagnosticarlo después.
   const lectura = await planPendiente;
+  tiempos.marcar("lectura");
   if (lectura.fallo !== null) return respuestaFalloLectura(lectura.fallo, "plan");
   const plan = lectura.valor;
   if (!plan) return NextResponse.json({ error: "no encontrado" }, { status: 404 });
 
-  const cabeceras = { "x-plan-leido-en": new Date().toISOString() };
+  const cabeceras = { "x-plan-leido-en": new Date().toISOString(), "server-timing": tiempos.cabecera() };
 
   // reg-ac4: mientras la regeneración está en vuelo, la versión anterior
   // sigue siendo la que ve el usuario -- este aviso es lo único que avisa
