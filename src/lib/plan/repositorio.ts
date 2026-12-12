@@ -382,14 +382,8 @@ export async function recuperarPlan(
   planId: string,
   version?: number,
 ): Promise<Plan | null> {
-  const { data: planRow, error: errorPlan } = await supabase
-    .from("planes")
-    .select("id, destino, ciudad")
-    .eq("id", planId)
-    .maybeSingle();
-  if (errorPlan) throw new ErrorLecturaPlan("plan", `No se pudo leer el plan: ${errorPlan.message}`);
-  if (!planRow) return null;
-
+  // Plan, versión y visitas dependen solo de planId: van en paralelo para no
+  // sumar tres viajes a la base en el primer byte de /api/plan (LCP de /plan).
   let consultaVersion = supabase
     .from("plan_versiones")
     .select("id, version, personas, dias, avisos, recomendaciones, etapas, traslados, eventos, eventos_intentados_en")
@@ -398,7 +392,19 @@ export async function recuperarPlan(
     version === undefined
       ? consultaVersion.order("version", { ascending: false }).limit(1)
       : consultaVersion.eq("version", version);
-  const { data: versionRows, error: errorVersion } = await consultaVersion;
+  // dest-ac4: a través de CUALQUIER versión de este plan, nunca solo de la
+  // que se está leyendo -- es lo que hace que la marca sobreviva a una
+  // sustitución (nueva versión, mismo id_externo).
+  const visitadosPendientes = idsExternosVisitados(supabase, planId).then(
+    (ids) => ({ ids, fallo: null as unknown }),
+    (fallo: unknown) => ({ ids: new Set<string>(), fallo }),
+  );
+  const [{ data: planRow, error: errorPlan }, { data: versionRows, error: errorVersion }] = await Promise.all([
+    supabase.from("planes").select("id, destino, ciudad").eq("id", planId).maybeSingle(),
+    consultaVersion,
+  ]);
+  if (errorPlan) throw new ErrorLecturaPlan("plan", `No se pudo leer el plan: ${errorPlan.message}`);
+  if (!planRow) return null;
   if (errorVersion) throw new ErrorLecturaPlan("version", `No se pudo leer la versión del plan: ${errorVersion.message}`);
   const versionRow = versionRows?.[0];
   if (!versionRow) return null;
@@ -423,12 +429,11 @@ export async function recuperarPlan(
       : { data: [] as never[], error: null };
   if (errorAlternativas) throw new ErrorLecturaPlan("alternativas", `No se pudieron leer las alternativas: ${errorAlternativas.message}`);
 
-  // dest-ac4: a través de CUALQUIER versión de este plan, nunca solo de la
-  // que se está leyendo -- es lo que hace que la marca sobreviva a una
-  // sustitución (nueva versión, mismo id_externo).
-  const idsVisitados = await idsExternosVisitados(supabase, planId).catch((fallo: unknown) => {
-    throw new ErrorLecturaPlan("visitas", fallo instanceof Error ? fallo.message : "error desconocido");
-  });
+  const visitados = await visitadosPendientes;
+  if (visitados.fallo !== null) {
+    throw new ErrorLecturaPlan("visitas", visitados.fallo instanceof Error ? visitados.fallo.message : "error desconocido");
+  }
+  const idsVisitados = visitados.ids;
 
   const alternativasPorParadaId = new Map<string, Alternativa[]>();
   for (const fila of alternativaRows ?? []) {

@@ -35,6 +35,20 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/api/plan/[id
   const { id } = await ctx.params;
   const supabase = clienteServicio();
 
+  // El primer byte es lo que fija el LCP de /plan: las lecturas que no
+  // dependen del rol salen a la vez que la comprobación de acceso, y su
+  // resultado se descarta si el rol no existe (mismo 404 que antes, sin
+  // exponer nada). Los rechazos se capturan para no dejar promesas sueltas.
+  const planPendiente = recuperarPlan(supabase, id).then(
+    (valor) => ({ valor, fallo: null as unknown }),
+    (fallo: unknown) => ({ valor: null, fallo }),
+  );
+  const reservasPendientes = reservasOpcionales(supabase, id);
+  const miembrosPendientes = contarMiembros(supabase, id).then(
+    (n) => ({ n, fallo: null as unknown }),
+    (fallo: unknown) => ({ n: 0, fallo }),
+  );
+
   const rol = await rolEnPlan(supabase, id, sesion);
   if (!rol) return NextResponse.json({ error: "no encontrado" }, { status: 404 });
   const { trabajo } = rol;
@@ -42,12 +56,9 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/api/plan/[id
   // Un plan que no se puede leer deja la vista en «Cargando…» para siempre:
   // el mensaje de la causa (sin datos del plan) va al log de la función, que
   // es lo único que permite diagnosticarlo después.
-  let plan;
-  try {
-    plan = await recuperarPlan(supabase, id);
-  } catch (fallo) {
-    return respuestaFalloLectura(fallo, "plan");
-  }
+  const lectura = await planPendiente;
+  if (lectura.fallo !== null) return respuestaFalloLectura(lectura.fallo, "plan");
+  const plan = lectura.valor;
   if (!plan) return NextResponse.json({ error: "no encontrado" }, { status: 404 });
 
   const cabeceras = { "x-plan-leido-en": new Date().toISOString() };
@@ -59,7 +70,7 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/api/plan/[id
 
   try {
     const opciones = opcionesTramosDeTrabajo(trabajo);
-    const publico = aPlanPublico(plan, opciones.perfil, trabajo.presupuesto_eur, opciones.transporte, trabajo.intereses, await reservasOpcionales(supabase, id));
+    const publico = aPlanPublico(plan, opciones.perfil, trabajo.presupuesto_eur, opciones.transporte, trabajo.intereses, await reservasPendientes);
     // compartir-datos: el miembro recibe la proyección sin dinero ni alojamiento,
     // ni el id del trabajo, ni el aviso de regeneración, ni el estado de Google.
     if (rol.rol === "miembro") return NextResponse.json(aPlanCompartido(publico), { headers: cabeceras });
@@ -70,7 +81,9 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/api/plan/[id
     );
     // La hora de lectura la pone el servidor (no la cabecera Date, que un
     // intermediario puede tocar): el SW solo guarda respuestas que la traen.
-    const compartidoCon = await contarMiembros(supabase, id);
+    const miembros = await miembrosPendientes;
+    if (miembros.fallo !== null) throw miembros.fallo;
+    const compartidoCon = miembros.n;
     return NextResponse.json({ ...conGoogle, regenerando, trabajoId: trabajo.id, ...(compartidoCon > 0 ? { compartidoCon } : {}), ...(trabajo.preparativos ? { preparativos: trabajo.preparativos } : {}) }, { headers: cabeceras });
   } catch (fallo) {
     return respuestaFalloLectura(new ErrorLecturaPlan("presentar", fallo instanceof Error ? `${fallo.name}: ${fallo.message}` : "error desconocido"), "presentar");
