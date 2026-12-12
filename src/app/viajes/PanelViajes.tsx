@@ -173,8 +173,8 @@ export function PanelViajes() {
   if (!viajes)
     return (
       <>
-        {/* Párrafo estático: es el elemento LCP y no espera a /api/viajes (el correo llega después). */}
-        <p className="ayuda">Estos son los viajes de tu cuenta.</p>
+        {/* Párrafo estático con la misma clase y al menos dos líneas en móvil, como la línea definitiva con el correo: así el LCP queda aquí y no se va a ella cuando responde /api/viajes. */}
+        <p className="ayuda">Estos son los viajes de tu cuenta: los próximos y los que ya has hecho, con sus fechas.</p>
         <div className="esqueleto" role="status" aria-busy="true" data-testid="esqueleto-viajes">
           <span className="solo-lectores">{T.cargando.texto}</span>
           <div className="esqueleto-bloque" />

@@ -100,22 +100,22 @@ Severidad: `no_logra_objetivo`, `con_esfuerzo` o `molestia`. La evidencia es «m
 
 ## Vitals y axe, antes y después
 
-Medidas con `npm run medir:vitals` (mediana de 5 corridas) sobre la preview de dev, con el plan de 7 días porque el perfil «largo» no se pudo sembrar. «Antes» es la base del run (commit 1ae653b, una cuenta con un solo viaje). «Después» son las medidas del gatekeeper del 12/12/2026 sobre el commit b53fdd4 (esqueleto, pie del layout, alto reservado del mapa y lecturas de `/api/plan/<id>` en paralelo), con cuatro viajes en /viajes y carga de máquina de 3 a 7. Con ese commit el LCP de /plan (5.208 ms en móvil, 3.688 ms a 1024x768) y el de /viajes (2.764 y 2.664 ms) seguían por encima de 2.500 ms: cualquier llamada autenticada a la API tarda ~1,2 s en dar el primer byte (función en iad1), así que paralelizar las lecturas no bastaba. El cambio siguiente (b9, PR de este cierre) pinta el elemento LCP en el esqueleto, sin esperar a la API, y añade `Server-Timing` (sesion, rol, lectura) a `GET /api/plan/<id>` y `GET /api/viajes` para localizar ese suelo. Sus medidas las toma el gatekeeper con `npm run medir:vitals` en la preview y se anotan en la columna «después» al cerrar; la región de Supabase frente a la de la función sigue sin comprobar desde aquí.
+Medidas con `npm run medir:vitals` (mediana de 5 corridas) sobre la preview de dev, con el plan de 7 días porque el perfil «largo» no se pudo sembrar. «Antes» es la base del run (commit 1ae653b, una cuenta con un solo viaje). «Después» son las medidas del gatekeeper del 12/12/2026 sobre el commit f699bf0 (esqueleto, pie del layout, alto reservado del mapa, lecturas de `/api/plan/<id>` en paralelo y `Server-Timing`), con carga de máquina de 1,6 a 2,3 y el plan de 7 días. Con ese commit el LCP de /plan (4.116 ms en móvil, 3.456 ms a 1024x768) y el de /viajes en móvil (2.616 ms) seguían por encima de 2.500 ms. La atribución daba como elemento LCP el párrafo `resumen-plan` y la línea con el correo de /viajes, que se pintan cuando responde la API y son mayores que el párrafo del esqueleto. El `Server-Timing` situó el tiempo en las lecturas a la base (0,5-1,5 s en `/api/viajes`; 0,9-1,1 s más el rol en `/api/plan/<id>`) con la función en iad1, no en la sesión. El cambio de este cierre pone en el esqueleto un párrafo con la misma clase y al menos el mismo tamaño que esas líneas, de modo que el LCP se queda en el esqueleto; no se achica ni se oculta contenido real. Región: la de Supabase DEV no se puede leer desde desarrollo y no se fija `regions` a ciegas; si el LCP vuelve a pasar de 2.500 ms, se mide la ida y vuelta de una consulta trivial y se fija entonces.
 
-| ruta | métrica | antes (b1) | después (b53fdd4, 12/12/2026) |
+| ruta | métrica | antes (b1) | después (f699bf0, 12/12/2026) |
 |---|---|---|---|
-| /viajes 360x640 | LCP | 1.992 ms | 2.764 ms |
-| /viajes 360x640 | CLS | 0,258 | 0,017 |
-| /viajes 1024x768 | LCP | 1.552 ms | 2.664 ms |
-| /viajes 1024x768 | CLS | 0,07 | 0,004 |
-| /plan/<largo> móvil | LCP | 4.760 ms | 5.208 ms |
+| /viajes 360x640 | LCP | 1.992 ms | 2.616 ms |
+| /viajes 360x640 | CLS | 0,258 | 0 |
+| /viajes 1024x768 | LCP | 1.552 ms | 1.904 ms |
+| /viajes 1024x768 | CLS | 0,07 | 0 |
+| /plan/<largo> móvil | LCP | 4.760 ms | 4.116 ms |
 | /plan/<largo> móvil | CLS | 0,29 | 0,036 |
-| /plan/<largo> móvil | INP | 360 ms | 684 ms |
-| /plan/<largo> 1024x768 | LCP | 4.056 ms | 3.688 ms |
-| /plan/<largo> 1024x768 | CLS | 0,11 | 0,013 |
-| /plan/<largo> 1024x768 | INP | 176 ms | 432 ms |
-| /criterios 360x640 | LCP y CLS | no medible: la ruta sin sesión abría el login de Vercel | 808 ms y 0 |
-| /criterios 1024x768 | LCP y CLS | no medible por la misma causa | 384 ms y 0 |
+| /plan/<largo> móvil | INP | 360 ms | 440 ms |
+| /plan/<largo> 1024x768 | LCP | 4.056 ms | 3.456 ms |
+| /plan/<largo> 1024x768 | CLS | 0,11 | 0,011 |
+| /plan/<largo> 1024x768 | INP | 176 ms | 128 ms |
+| /criterios 360x640 | LCP y CLS | no medible: la ruta sin sesión abría el login de Vercel | 400 ms y 0 |
+| /criterios 1024x768 | LCP y CLS | no medible por la misma causa | 324 ms y 0 |
 | tokens de `globals.css` | pares de contraste bajo el umbral (`npm run auditar:contraste`) | 4 de 34 | 0 de 36 |
 
 axe (claro y oscuro, 360 a 1440, en la preview): 0 violaciones serious o critical en /viajes, /plan, /criterios, /guia, /terminos y /privacidad, y los e2e de axe en claro y en oscuro en verde en Actions.

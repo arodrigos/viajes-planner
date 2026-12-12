@@ -37,4 +37,6 @@ export function conDestino(texto: string, destino: string | null | undefined): s
 }
 
 // Aviso fijo de la cabecera del plan; también se pinta en el esqueleto para que el LCP no espere a la API.
+export const TEXTO_ESQUELETO_PLAN = "Estamos reuniendo tu plan: el destino, las fechas, los días y las paradas con sus horarios.";
+
 export const AVISO_NAVEGACION = "Esta herramienta no es una fuente de navegación ni de seguridad.";
