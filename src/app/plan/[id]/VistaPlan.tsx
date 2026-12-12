@@ -1,6 +1,6 @@
 "use client";
 
-import { TEXTOS_ESPERA as TE } from "@/lib/textos/espera";
+import { AVISO_NAVEGACION, TEXTOS_ESPERA as TE } from "@/lib/textos/espera";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { diaPorDefecto, hoyEnZona, leerDiaDeUrl, valorParaUrl, type DiaElegido } from "@/lib/plan/dias";
@@ -251,6 +251,8 @@ export function VistaPlan({ id }: { id: string }) {
         <>
           <h1>Tu plan de viaje</h1>
           {/* Esqueleto con la forma real (carril de días y tarjetas de parada): reserva el alto y evita saltos al cargar. */}
+          {/* Párrafo estático (mismo texto y clase que el aviso de la cabecera): es el elemento LCP y no espera a /api/plan. */}
+          <p className="ayuda">{AVISO_NAVEGACION}</p>
           <div className="esqueleto" role="status" aria-busy="true" data-testid="esqueleto-plan">
             <span className="solo-lectores">{TE.cargandoPlan.texto}</span>
             <div className="esqueleto-bloque esqueleto-bloque-corto" />
