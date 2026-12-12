@@ -7,7 +7,7 @@ Informe vivo del refinamiento de errores y mejoras de interfaz. Lo abrió el blo
 Qué se mide y con qué (todo en `devDependencies` o scripts, nada en las rutas de servidor):
 
 - **Contraste de tokens** (`npm run auditar:contraste`, medido en esta pasada sobre `globals.css`): 34 pares auditados, 4 por debajo del umbral. `.atribucion-guia` en oscuro 2,66:1 (mínimo 4,5), `.marcador-parada` en oscuro 2,54:1 (mínimo 4,5), y `--borde` sobre `--background` 1,48:1 en claro y 1,88:1 en oscuro (mínimo 3 como borde de control).
-- **Vitals**: LCP, CLS e INP con `npm run medir:vitals` (5 corridas por ruta, mediana, 360x640 con CPU 4x y 4G lenta, y 1024x768). **Pendiente de medir**: la pasada de b1 no tenía `URL_OBJETIVO` ni la sesión del usuario de pruebas, así que la mediana de LCP, CLS e INP de `/plan/<largo>` en móvil no está en este informe. se mide contra la preview tras sembrar los perfiles (`npm run sembrar:perfiles`) y se anota aquí al cerrar.
+- **Vitals**: LCP, CLS e INP con `npm run medir:vitals` (5 corridas por ruta, mediana, 360x640 con CPU 4x y 4G lenta, y 1024x768). Medidas finales en la tabla «Vitals y axe, antes y después», con su commit y fecha.
 - **axe en claro y oscuro**: `comprobarAccesibilidad(page, excluir, { esquema })` ya admite el esquema, y `target-size` no se excluye. Recorrer las cuatro pantallas con los perfiles sembrados queda para la preview (misma razón).
 
 ## Hallazgos
@@ -100,22 +100,22 @@ Severidad: `no_logra_objetivo`, `con_esfuerzo` o `molestia`. La evidencia es «m
 
 ## Vitals y axe, antes y después
 
-Medidas con `npm run medir:vitals` (mediana de 5 corridas) sobre la preview de dev, con el plan de 7 días porque el perfil «largo» no se pudo sembrar. «Antes» es la base del run (commit 1ae653b, una cuenta con un solo viaje). «Después» son las medidas del gatekeeper sobre el commit 7f3c06d (con el arreglo del esqueleto de /viajes y el pie del layout), con cuatro viajes en /viajes; las de /plan se tomaron con la máquina cargada (carga de 4 a 6), así que son orden de magnitud. Tras ellas, un PR posterior reserva el alto del mapa del día mientras carga el chunk (causa del CLS de /plan al cambiar de día): las cifras de /plan marcadas con (*) son previas a ese arreglo y el gatekeeper las vuelve a tomar con `npm run medir:vitals` sobre el commit final.
+Medidas con `npm run medir:vitals` (mediana de 5 corridas) sobre la preview de dev, con el plan de 7 días porque el perfil «largo» no se pudo sembrar. «Antes» es la base del run (commit 1ae653b, una cuenta con un solo viaje). «Después» son las medidas del gatekeeper del 12/12/2026 sobre el commit 0435f64 (con el arreglo del esqueleto, el pie del layout y el alto reservado del mapa), con cuatro viajes en /viajes y carga de máquina de 4 a 5. Con ese commit el LCP de /plan (6.932 ms en móvil, 4.320 ms a 1024x768) y el de /viajes en móvil (3.320 ms) siguen por encima de 2.500 ms: el elemento LCP es el párrafo que se pinta al llegar `GET /api/plan/<id>` (2,5-4 s al primer byte) o `GET /api/viajes`. El PR siguiente lee en paralelo plan, versión, visitas, reservas y miembros en `/api/plan/<id>`; su efecto no está medido todavía.
 
-| ruta | métrica | antes (b1) | después (b9, 7f3c06d) |
+| ruta | métrica | antes (b1) | después (0435f64, 12/12/2026) |
 |---|---|---|---|
-| /viajes 360x640 | LCP | 1.992 ms | 2.788-3.032 ms |
+| /viajes 360x640 | LCP | 1.992 ms | 3.320 ms |
 | /viajes 360x640 | CLS | 0,258 | 0,017 |
-| /viajes 1024x768 | LCP | 1.552 ms | 1.844-2.028 ms |
+| /viajes 1024x768 | LCP | 1.552 ms | 1.964 ms |
 | /viajes 1024x768 | CLS | 0,07 | 0,004 |
-| /plan/<largo> móvil | LCP | 4.760 ms | 6.400-7.056 ms (*) |
-| /plan/<largo> móvil | CLS | 0,29 | 0,26-0,28 (*) |
-| /plan/<largo> móvil | INP | 360 ms | 552-664 ms (*) |
-| /plan/<largo> 1024x768 | LCP | 4.056 ms | 4.780-4.920 ms (*) |
-| /plan/<largo> 1024x768 | CLS | 0,11 | 0,046-0,057 (*) |
-| /plan/<largo> 1024x768 | INP | 176 ms | 224-408 ms (*) |
-| /criterios 360x640 | LCP y CLS | no medible: la ruta sin sesión abría el login de Vercel | 560-624 ms y 0 |
-| /criterios 1024x768 | LCP y CLS | no medible por la misma causa | 404-596 ms y 0 |
+| /plan/<largo> móvil | LCP | 4.760 ms | 6.932 ms |
+| /plan/<largo> móvil | CLS | 0,29 | 0,036 |
+| /plan/<largo> móvil | INP | 360 ms | 652 ms |
+| /plan/<largo> 1024x768 | LCP | 4.056 ms | 4.320 ms |
+| /plan/<largo> 1024x768 | CLS | 0,11 | 0,011 |
+| /plan/<largo> 1024x768 | INP | 176 ms | 224 ms |
+| /criterios 360x640 | LCP y CLS | no medible: la ruta sin sesión abría el login de Vercel | 540 ms y 0 |
+| /criterios 1024x768 | LCP y CLS | no medible por la misma causa | 372 ms y 0 |
 | tokens de `globals.css` | pares de contraste bajo el umbral (`npm run auditar:contraste`) | 4 de 34 | 0 de 36 |
 
 axe (claro y oscuro, 360 a 1440, en la preview): 0 violaciones serious o critical en /viajes, /plan, /criterios, /guia, /terminos y /privacidad, y los e2e de axe en claro y en oscuro en verde en Actions.
