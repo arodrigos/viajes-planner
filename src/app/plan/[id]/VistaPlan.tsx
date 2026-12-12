@@ -2,7 +2,7 @@
 
 import { TEXTO_ESQUELETO_PLAN, TEXTOS_ESPERA as TE } from "@/lib/textos/espera";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { startTransition, useEffect, useMemo, useRef, useState } from "react";
 import { diaPorDefecto, hoyEnZona, leerDiaDeUrl, valorParaUrl, type DiaElegido } from "@/lib/plan/dias";
 import { eventosDelDia } from "./SeccionEventos";
 import { CabeceraPlan } from "./CabeceraPlan";
@@ -212,7 +212,9 @@ export function VistaPlan({ id }: { id: string }) {
 
   function elegir(nuevo: DiaElegido) {
     moverFoco.current = true;
-    setElegidoPorUsuario(nuevo);
+    // Transición: pintar el panel del día (tarjetas, mapa) es trabajo largo con la
+    // CPU de un móvil, y el clic no debe esperar a ese render para el siguiente frame (INP).
+    startTransition(() => setElegidoPorUsuario(nuevo));
   }
 
   return (

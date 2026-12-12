@@ -508,6 +508,9 @@ docs/               fuentes de datos, guía de estilo, relleno de planes, verifi
   despliegues automáticos de cualquier otra rama
   (`git.deploymentEnabled`): los PRs y las ramas de trabajo no generan
   preview y solo se validan en el CI.
+- **Las funciones corren en `dub1` (Dublín)**, la región de Supabase DEV
+  (eu-west-1), fijada en `regions` de `vercel.json`: desde `iad1` cada lectura
+  a la base cruzaba el Atlántico y retrasaba el primer byte de `/api/plan`.
 - **`main` es congelación, no despliegue.** Un merge a `main` marca una
   versión cerrada con su tag, pero no despliega nada. Pasar algo a
   producción es una decisión explícita, aparte, y con su propio
