@@ -18,6 +18,14 @@ export function leerDiaDeUrl(valor: string | null | undefined, total: number): D
   return n <= total ? n : null;
 }
 
+// Lo elegido a mano sobrevive a una recarga del plan: si el plan nuevo tiene
+// menos días, el último; un valor que no es un entero positivo, el primero.
+export function ajustarDia(dia: unknown, total: number): DiaElegido {
+  if (dia === "resumen") return "resumen";
+  if (typeof dia !== "number" || !Number.isInteger(dia) || dia < 1) return 1;
+  return Math.min(dia, Math.max(total, 1));
+}
+
 export function valorParaUrl(dia: DiaElegido): string {
   return String(dia);
 }

@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
 import fc from "fast-check";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { crearColaSalida, esperaMs, type NuevaOperacion } from "../colaSalida";
+import { clasificarRespuesta, crearColaSalida, esperaMs, esperaRetryAfterMs, type NuevaOperacion } from "../colaSalida";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -233,5 +233,56 @@ describe("colaSalida: convergencia con el servidor (off-ac2, off-ac4)", () => {
     expect((await cola.sincronizar()).pendientes).toBe(1);
     expect((await cola.sincronizar()).pendientes).toBe(0);
     expect([...servidor.keys()]).toEqual(["/g/a"]);
+  });
+});
+
+describe("cli-ac1: clasificarRespuesta y Retry-After", () => {
+  it("invariante: 408, 425, 429 y 5xx se reintentan; 400, 403, 404, 409 y 422 se rechazan; 2xx es ok", () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 100, max: 599 }), (status) => {
+        const v = clasificarRespuesta(status);
+        if (status >= 200 && status < 300) return v === "ok";
+        if ([408, 425, 429].includes(status) || status >= 500) return v === "reintentar";
+        if ([400, 403, 404, 409, 422].includes(status)) return v === "rechazada";
+        return true;
+      }),
+    );
+  });
+
+  it("Retry-After en segundos, en fecha HTTP o basura", () => {
+    expect(esperaRetryAfterMs("5", 0)).toBe(5000);
+    expect(esperaRetryAfterMs("Thu, 01 Jan 1970 00:00:07 GMT", 0)).toBe(7000);
+    expect(esperaRetryAfterMs("pronto", 0)).toBeUndefined();
+    expect(esperaRetryAfterMs(null, 0)).toBeUndefined();
+    expect(esperaRetryAfterMs("999999", 0)).toBe(3_600_000);
+    fc.assert(fc.property(fc.string(), (v) => { const r = esperaRetryAfterMs(v, 0); return r === undefined || (r >= 0 && r <= 3_600_000); }));
+  });
+
+  it("un 429 con Retry-After: 5 se reintenta pasados 5 s y no queda rechazado; un 404 sí", async () => {
+    let t = 1_000_000;
+    const cola = crearColaSalida(`prueba-ra-${++n}`, () => t);
+    await cola.encolar(op("gasto:a"));
+    const f = vi.fn(async () => new Response("{}", { status: 429, headers: { "retry-after": "5" } }));
+    vi.stubGlobal("fetch", f);
+    expect(await cola.sincronizar()).toEqual({ subidas: 0, pendientes: 1 });
+    expect((await cola.pendientes("plan-1"))[0]).toMatchObject({ estado: "pendiente", intentos: 1 });
+    t += 4_000;
+    await cola.sincronizar();
+    expect(f).toHaveBeenCalledTimes(1);
+    t += 1_500;
+    vi.stubGlobal("fetch", vi.fn(async () => respuesta(200)));
+    expect(await cola.sincronizar()).toEqual({ subidas: 1, pendientes: 0 });
+    await cola.encolar(op("gasto:b"));
+    vi.stubGlobal("fetch", vi.fn(async () => respuesta(404)));
+    await cola.sincronizar();
+    expect((await cola.pendientes("plan-1"))[0].estado).toBe("rechazada");
+  });
+
+  it.each([408, 425, 429])("un %i queda pendiente", async (status) => {
+    const cola = nueva();
+    await cola.encolar(op("gasto:a"));
+    vi.stubGlobal("fetch", vi.fn(async () => respuesta(status)));
+    await cola.sincronizar();
+    expect((await cola.pendientes("plan-1"))[0].estado).toBe("pendiente");
   });
 });
