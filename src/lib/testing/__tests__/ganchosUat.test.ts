@@ -64,3 +64,19 @@ describe("forzarHorarioParada (ape-ac3)", () => {
     baja();
   });
 });
+
+describe("simularEstadoTrabajo (prog-ac*)", () => {
+  it("solo se expone con ?pruebas=1 y la simulación llega a quien sondea", async () => {
+    const { simulacionTrabajo } = await import("@/app/trabajos/[id]/ganchosPrueba");
+    window.history.replaceState({}, "", "/trabajos/x");
+    instalarGanchosUat();
+    expect((window as { __debug?: Record<string, unknown> }).__debug?.simularEstadoTrabajo).toBeUndefined();
+    window.history.replaceState({}, "", "/trabajos/x?pruebas=1");
+    instalarGanchosUat();
+    const dbg = (window as unknown as { __debug: { simularEstadoTrabajo: (e: unknown) => void } }).__debug;
+    dbg.simularEstadoTrabajo({ respuesta: 503 });
+    expect(simulacionTrabajo()).toEqual({ respuesta: 503 });
+    dbg.simularEstadoTrabajo({ estado: "fallido", motivo: "x" });
+    expect(simulacionTrabajo()).toEqual({ estado: "fallido", motivo: "x" });
+  });
+});
