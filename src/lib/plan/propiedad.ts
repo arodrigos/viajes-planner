@@ -114,9 +114,6 @@ export async function rolEnPlan(
   planId: string,
   sesion: { usuarioId: string; email: string },
 ): Promise<RolPlan | null> {
-  // seg-ac3: un id que no es UUID no existe; sin esto PostgREST lo rechaza
-  // con un error de sintaxis y la ruta acaba en 500.
-  if (!esUuid(planId)) return null;
   const { data, error } = await supabase
     .from("trabajos")
     .select("id, estado, regenerado_en, criterios, usuario_id")

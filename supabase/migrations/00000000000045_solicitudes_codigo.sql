@@ -17,7 +17,8 @@ grant select, insert, update, delete on solicitudes_codigo to service_role;
 
 -- Registra la solicitud si cabe: 1 cada 60 s y 5 por hora por correo. El
 -- bloqueo por hash serializa las peticiones simultáneas del mismo correo.
--- Aprovecha para barrer lo de más de 24 h. Devuelve false si está limitada.
+-- Devuelve false si está limitada. Las filas de más de 24 h las barre el
+-- trabajador: el job que aplica migraciones rechaza todo `delete from`.
 create or replace function registrar_solicitud_codigo(p_correo_hash text)
 returns boolean
 language plpgsql
@@ -27,8 +28,6 @@ declare
   v_hora integer;
 begin
   perform pg_advisory_xact_lock(hashtext(p_correo_hash));
-  delete from solicitudes_codigo where creado_en < now() - interval '24 hours';
-
   select max(creado_en), count(*) filter (where creado_en >= now() - interval '1 hour')
     into v_ultima, v_hora
   from solicitudes_codigo where correo_hash = p_correo_hash;

@@ -175,7 +175,8 @@ export async function GET(request: NextRequest) {
     relleno,
     google,
   });
-  // Como relleno y google: si la consulta falla, se omite y el resto sigue.
-  const fallidos24h = autorizado ? await contarFallidos24h(clienteServicio()).catch(() => undefined) : undefined;
+  // Como relleno y google: si la consulta falla, se omite y el resto sigue. La
+  // función async recoge también el fallo síncrono de clienteServicio() (falta SUPABASE_SCHEMA).
+  const fallidos24h = autorizado ? await (async () => contarFallidos24h(clienteServicio()))().catch(() => undefined) : undefined;
   return NextResponse.json(fallidos24h ? { ...salud, fallidos_24h: fallidos24h } : salud, { status: salud.ok ? 200 : 503 });
 }

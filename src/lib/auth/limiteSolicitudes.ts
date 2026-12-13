@@ -22,3 +22,14 @@ export async function permitirSolicitudCodigo(servicio: SupabaseClient, correo: 
   }
   return data !== false;
 }
+
+// Las filas de más de 24 h ya no cuentan para el límite: las barre el
+// trabajador desde su tick, porque el job que aplica migraciones rechaza
+// cualquier `delete from` dentro de una función SQL.
+export async function barrerSolicitudesCodigo(servicio: SupabaseClient, ahora: Date = new Date()): Promise<void> {
+  const { error } = await servicio
+    .from("solicitudes_codigo")
+    .delete()
+    .lt("creado_en", new Date(ahora.getTime() - 24 * 60 * 60 * 1000).toISOString());
+  if (error) throw new Error(`No se pudo barrer solicitudes_codigo: ${error.message}`);
+}
