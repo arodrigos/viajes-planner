@@ -43,10 +43,15 @@ describe("VistaPlan: un panel visible y como mucho un mapa", () => {
         busqueda.valor = `dia=${encodeURIComponent(valorDia)}`;
         vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(plan(totalDias, conParadas)), { status: 200 })));
         const { container, unmount } = render(<VistaPlan id="p" />);
-        await waitFor(() => expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument());
-        expect(container.querySelectorAll("#panel-resumen, section.seccion-dia")).toHaveLength(1);
-        expect(screen.queryAllByTestId("mapa-falso").length).toBeLessThanOrEqual(1);
-        unmount();
+        // try/finally: si una vuelta falla (p. ej. por el timeout de waitFor con el runner cargado),
+        // el DOM de esa vuelta no debe quedar y contaminar las de la reducción de fast-check.
+        try {
+          await waitFor(() => expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument(), { timeout: 5000 });
+          expect(container.querySelectorAll("#panel-resumen, section.seccion-dia")).toHaveLength(1);
+          expect(screen.queryAllByTestId("mapa-falso").length).toBeLessThanOrEqual(1);
+        } finally {
+          unmount();
+        }
       }),
       { numRuns: 25 },
     );
