@@ -66,6 +66,10 @@ export interface EtiquetasLugar {
   wikipedia?: string;
   wikidata?: string;
   website?: string;
+  // Del resultado de Nominatim (address, phone/contact:phone); la hoja de
+  // impresión los imprime si están y no inventa nada si faltan.
+  direccion?: string;
+  telefono?: string;
 }
 
 // Resultado de resolver una parada contra una fuente abierta real: de

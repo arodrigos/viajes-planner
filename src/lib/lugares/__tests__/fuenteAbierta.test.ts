@@ -260,3 +260,29 @@ describe("fecha de comprobación del horario (dif-ac1)", () => {
     expect((await candidatoCon({})).check_date_opening_hours).toBeUndefined();
   });
 });
+
+// imp-ac1: la hoja de impresión necesita dirección y teléfono guardados en el lugar.
+describe("dirección y teléfono para imprimir (imp-ac1)", () => {
+  async function etiquetasCon(extra: Record<string, unknown>) {
+    const fetchFalso = vi.fn(async () => respuestaJson([{ ...CANDIDATO_NOMINATIM, ...extra, boundingbox: ["40", "41", "-4", "-3"] }]));
+    const fuente = crearFuenteAbierta({ fetch: fetchFalso as unknown as typeof fetch, reloj: crearRelojFalso(), cache: cacheSitiosMemoria() });
+    const [candidato] = await fuente.buscarNominatim("Museo del Prado", "Madrid", { minLat: 40, maxLat: 41, minLon: -4, maxLon: -3 });
+    return candidato.etiquetas;
+  }
+
+  it("guarda calle, número, código postal y población, y el teléfono", async () => {
+    const e = await etiquetasCon({
+      address: { road: "Calle de Ruiz de Alarcón", house_number: "23", postcode: "28014", city: "Madrid" },
+      extratags: { phone: "+34 913 30 28 00" },
+    });
+    expect(e.direccion).toBe("Calle de Ruiz de Alarcón 23, 28014 Madrid");
+    expect(e.telefono).toBe("+34 913 30 28 00");
+  });
+
+  it("usa contact:phone si no hay phone y no inventa nada si faltan los datos", async () => {
+    expect((await etiquetasCon({ extratags: { "contact:phone": "+34 600 000 000" } })).telefono).toBe("+34 600 000 000");
+    const vacio = await etiquetasCon({});
+    expect(vacio.direccion).toBeUndefined();
+    expect(vacio.telefono).toBeUndefined();
+  });
+});
