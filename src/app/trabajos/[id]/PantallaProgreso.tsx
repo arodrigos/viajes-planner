@@ -82,8 +82,14 @@ function estadoSimulado(s: SimulacionTrabajo): EstadoTrabajo {
   };
 }
 
-function hora(iso: string, opciones: Intl.DateTimeFormatOptions): string {
-  return new Intl.DateTimeFormat("es-ES", opciones).format(new Date(iso));
+// Con getters locales y relleno propio: Intl con «2-digit» no da siempre DD/MM en es-ES.
+function dosCifras(n: number): string {
+  return String(n).padStart(2, "0");
+}
+
+function textoFalloEn(iso: string): { fecha: string; hora: string } {
+  const d = new Date(iso);
+  return { fecha: `${dosCifras(d.getDate())}/${dosCifras(d.getMonth() + 1)}`, hora: `${dosCifras(d.getHours())}:${dosCifras(d.getMinutes())}` };
 }
 
 // Un solo punto de entrada para sondeo y eventos del navegador; la decisión de
@@ -336,9 +342,7 @@ function Vista({ id, trabajo, parada }: { id: string; trabajo: EstadoTrabajo | n
               {motivo && <p data-testid="motivo-fallo">{motivo.texto}</p>}
               {cuando && (
                 <p className="ayuda">
-                  {P.falloHora.texto
-                    .replace("{fecha}", hora(cuando, { day: "2-digit", month: "2-digit" }))
-                    .replace("{hora}", hora(cuando, { hour: "2-digit", minute: "2-digit" }))}
+                  {P.falloHora.texto.replace("{fecha}", textoFalloEn(cuando).fecha).replace("{hora}", textoFalloEn(cuando).hora)}
                 </p>
               )}
             </div>
@@ -369,7 +373,7 @@ function Vista({ id, trabajo, parada }: { id: string; trabajo: EstadoTrabajo | n
                   {P.limiteHora.texto
                     // atajo: en el navegador la variable de entorno no existe y vale el 5 por defecto; si se cambia en el servidor, enviar el límite en el 429.
                     .replace("{n}", String(LIMITE_TRABAJOS_POR_HORA))
-                    .replace("{hora}", hora(limiteHasta, { hour: "2-digit", minute: "2-digit" }))}
+                    .replace("{hora}", textoFalloEn(limiteHasta).hora)}
                 </p>
               )}
               {errorReintento && <p role="alert">{P.errorReintento.texto}</p>}

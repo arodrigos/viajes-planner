@@ -159,12 +159,17 @@ test("prog-ac12: tres 503 seguidos dicen «El servidor no responde» (no «Sin c
 });
 
 test("prog-ac3: sin red se ve «Sin conexión…» con role=status y al volver desaparece sin recargar", async ({ page, context }) => {
+  // Una ruta doblada responde aunque el contexto esté sin red: el corte se simula también en la propia ruta.
+  let sinRed = false;
   await page.route("**/api/trabajos/abc", (r) =>
-    r.fulfill({ json: { id: "abc", estado: "en-curso", etapa: "generando el plan", porcentaje: 30, motivo: null, reintento_no_antes_de: null, plan_id: null, transporte: [] } }),
+    sinRed
+      ? r.abort("internetdisconnected")
+      : r.fulfill({ json: { id: "abc", estado: "en-curso", etapa: "generando el plan", porcentaje: 30, motivo: null, reintento_no_antes_de: null, plan_id: null, transporte: [] } }),
   );
   await page.goto("/trabajos/abc");
   await expect(page.getByText("Generando el plan").first()).toBeVisible();
   const origen = await page.evaluate(() => performance.timeOrigin);
+  sinRed = true;
   await context.setOffline(true);
   const aviso = page.getByTestId("aviso-red");
   await expect(aviso).toContainText("Sin conexión. Seguimos comprobando en cuanto vuelva la red", { timeout: 15000 });
@@ -172,6 +177,7 @@ test("prog-ac3: sin red se ve «Sin conexión…» con role=status y al volver d
   await expect(aviso.locator("svg.lucide-wifi-off")).toHaveAttribute("aria-hidden", "true");
   await expect(page.locator("body")).not.toContainText("No se ha podido");
   await capturar(page, "b3-13", "sin-conexion");
+  sinRed = false;
   await context.setOffline(false);
   await expect(aviso).toBeHidden({ timeout: 10000 });
   expect(await page.evaluate(() => performance.timeOrigin)).toBe(origen);
