@@ -36,6 +36,7 @@ const AJENAS_AL_PLAN = [
   "auth/cerrar-sesion/route.ts",
   "plan/route.ts",
   "salud/route.ts",
+  "trabajos/[id]/reintentar/route.ts",
   "trabajos/[id]/route.ts",
   "viajes/route.ts",
 ];

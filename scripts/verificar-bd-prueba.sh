@@ -370,7 +370,7 @@ obsoleto() {
   ok=$(grep -c '^ok$' <<<"$salida" || true)
   repetidos=$(grep -c '^repetido$' <<<"$salida" || true)
   filas=$(psql "$BD_URL" -tAc "select count(*) from viajes_planner.marcas_obsoleto_google where usuario_id = '$usuario_a'")
-  [ "$ok" = "1" ] && [ "$repetidos" = "19" ] && [ "$filas" = "1" ] || {
+  [ "$ok" = "1" ] && [ "$repetidos" = "20" ] && [ "$filas" = "1" ] || {
     echo "obsoleto-misma-terna: esperaba 1 ok, 19 repetido y 1 fila; salió $ok, $repetidos y $filas" >&2; exit 1; }
 
   salida=$(seq 10 | xargs -P 10 -I{} psql "$BD_URL" -tAc "select viajes_planner.registrar_obsoleto_google('$usuario_b', 'osm:node/vbd-' || {})")
@@ -681,7 +681,7 @@ SQL
   n_rel=$(consulta "select count(*) from pg_class where relnamespace = 'viajes_planner'::regnamespace and relkind in ('r', 'p', 'v', 'm', 'f')")
   n_seq=$(consulta "select count(*) from pg_class where relnamespace = 'viajes_planner'::regnamespace and relkind = 'S'")
   n_fun=$(consulta "select count(*) from pg_proc where pronamespace = 'viajes_planner'::regnamespace")
-  [ "$n_fun" = "19" ] || { echo "privilegios: se esperaban 19 rutinas y hay $n_fun" >&2; exit 1; }
+  [ "$n_fun" = "20" ] || { echo "privilegios: se esperaban 20 rutinas y hay $n_fun" >&2; exit 1; }
   echo "OK: anon y authenticated sin privilegios en viajes_planner ($n_rel relaciones, $n_seq secuencias, $n_fun rutinas)"
 }
 

@@ -1,17 +1,26 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { guardarBorrador } from "@/lib/criterios/borrador";
 import type { CriteriosViaje } from "@/lib/criterios/tipos";
+import { LIMITE_TRABAJOS_POR_HORA } from "@/lib/cola/config";
 import { pasosDelTrabajo, type Paso } from "@/lib/cola/pasos";
+import { IconoTriangleAlert, IconoWifiOff } from "@/lib/iconos/lucide";
+import { crearSondeo, type AvisoSondeo, type MotivoParada, type ResultadoConsulta } from "@/lib/progreso/sondeo";
 import { conDestino, TEXTOS_ESPERA as E } from "@/lib/textos/espera";
+import { TEXTOS_FALLOS } from "@/lib/textos/fallos";
+import { instalarGanchosUat, simulacionTrabajo, type SimulacionTrabajo } from "@/lib/testing/ganchosUat";
+import { TEXTOS_PROGRESO as P } from "@/lib/textos/progreso";
 
 interface EstadoTrabajo {
   estado: string;
   etapa: string | null;
   porcentaje: number;
-  motivo: string | null;
+  // Texto (pausado, caducado) u objeto de lista cerrada (fallido reintentable).
+  motivo: string | { codigo: string; texto: string; reintentable: boolean } | null;
+  falladoEn?: string | null;
+  reintentadoComo?: string | null;
   reintento_no_antes_de: string | null;
   // final-ac1: solo trae valor con estado "completado" (y no siempre, si el
   // trabajo se completó antes de esta tanda); en cualquier otro estado es
@@ -34,8 +43,6 @@ export function textoTransporte(modos: string[] | undefined): string {
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
-const INTERVALO_MS = 3000;
-
 function formatearFecha(iso: string): string {
   return new Intl.DateTimeFormat("es-ES", { dateStyle: "long", timeStyle: "short" }).format(new Date(iso));
 }
@@ -46,9 +53,10 @@ function formatearFecha(iso: string): string {
 // hora de reanudación, en vez de seguir girando en silencio.
 export function PantallaProgreso({ id }: { id: string }) {
   const [completado, setCompletado] = useState(false);
+  const alCompletar = useCallback(() => setCompletado(true), []);
   return (
     <>
-      <Espera id={id} alCompletar={() => setCompletado(true)} />
+      <Espera id={id} alCompletar={alCompletar} />
       {/* Región viva siempre montada: un aviso que aparece junto con su contenido no se anuncia. */}
       <p role="status" aria-live="polite" className="ayuda" data-testid="anuncio-listo">
         {completado ? E.listo.texto : ""}
@@ -57,77 +65,131 @@ export function PantallaProgreso({ id }: { id: string }) {
   );
 }
 
+// Solo con ?pruebas=1 (ver ganchosUat): lo que el servidor devolvería, sin tocar la base.
+function estadoSimulado(s: SimulacionTrabajo): EstadoTrabajo {
+  const estado = s.estado ?? "en-curso";
+  const codigo = s.motivo && s.motivo in TEXTOS_FALLOS ? (s.motivo as keyof typeof TEXTOS_FALLOS) : "modelo-fallo";
+  return {
+    estado,
+    etapa: estado === "en-curso" ? "generando el plan" : null,
+    porcentaje: estado === "completado" ? 100 : 30,
+    // Los motivos definitivos coinciden con MOTIVOS_DEFINITIVOS de la cola (no se importa: arrastra código de servidor).
+    motivo: estado === "fallido" ? { codigo, texto: TEXTOS_FALLOS[codigo].texto, reintentable: codigo !== "plan-invalido" && codigo !== "datos-invalidos" } : null,
+    falladoEn: estado === "fallido" ? new Date().toISOString() : null,
+    reintentadoComo: s.reintentadoComo ?? null,
+    reintento_no_antes_de: null,
+    plan_id: null,
+  };
+}
+
+function hora(iso: string, opciones: Intl.DateTimeFormatOptions): string {
+  return new Intl.DateTimeFormat("es-ES", opciones).format(new Date(iso));
+}
+
+// Un solo punto de entrada para sondeo y eventos del navegador; la decisión de
+// cuándo consultar vive en la máquina de estados (src/lib/progreso/sondeo.ts).
 function Espera({ id, alCompletar }: { id: string; alCompletar: () => void }) {
-  const router = useRouter();
   const [trabajo, setTrabajo] = useState<EstadoTrabajo | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [sesionCaducada, setSesionCaducada] = useState(false);
+  const [parada, setParada] = useState<MotivoParada | null>(null);
+  const [aviso, setAviso] = useState<AvisoSondeo>(null);
 
   useEffect(() => {
     let cancelado = false;
-
-    async function consultar() {
+    const consultar = async (): Promise<ResultadoConsulta> => {
+      const simulado = simulacionTrabajo();
+      if (simulado) {
+        if (simulado.respuesta) return { tipo: "http", status: simulado.respuesta };
+        const datos = estadoSimulado(simulado);
+        if (!cancelado) setTrabajo(datos);
+        return { tipo: "ok", estado: datos.estado };
+      }
       try {
         const respuesta = await fetch(`/api/trabajos/${id}`);
-        if (!respuesta.ok) {
-          if (cancelado) return;
-          // acceso-ac6(d): el middleware renueva la sesión en cada
-          // navegación, pero esta pantalla vive minutos u horas sin
-          // recargar -si aun así el token muere, decirlo en vez de repetir
-          // el genérico "no se ha podido consultar", que no explica nada.
-          if (respuesta.status === 401) setSesionCaducada(true);
-          // usabilidad-ac8(c): el mensaje no puede reducirse al código HTTP
-          // ni a "Error:" -el usuario no sabe qué significa un 500- y tiene
-          // que ofrecer una salida real, no solo constatar el fallo.
-          else setError(E.errorConsulta.texto);
-          return;
-        }
+        if (!respuesta.ok) return { tipo: "http", status: respuesta.status };
         const datos: EstadoTrabajo = await respuesta.json();
-        if (!cancelado) {
-          setTrabajo(datos);
-          if (datos.estado === "completado") alCompletar();
-        }
+        if (!cancelado) setTrabajo(datos);
+        return { tipo: "ok", estado: datos.estado };
       } catch {
-        if (!cancelado)
-          setError(E.errorConsulta.texto);
+        return { tipo: "red" };
       }
-    }
-
-    consultar();
-    const intervalo = setInterval(() => {
-      if (sesionCaducada) return;
-      if (trabajo && ["completado", "fallido", "caducado"].includes(trabajo.estado)) return;
-      consultar();
-    }, INTERVALO_MS);
-
+    };
+    instalarGanchosUat();
+    const sondeo = crearSondeo({
+      consultar,
+      reloj: { setTimeout: (f, ms) => window.setTimeout(f, ms), clearTimeout: (h) => window.clearTimeout(h as number) },
+      alTerminar: (motivo) => {
+        if (cancelado) return;
+        setParada(motivo);
+        if (motivo === "completado") alCompletar();
+      },
+      alCambiarAviso: (a) => {
+        if (!cancelado) setAviso(a);
+      },
+    });
+    const alCambiarVisibilidad = () => sondeo.visibilidad(document.visibilityState === "visible");
+    const alVolverLaRed = () => sondeo.enLinea();
+    document.addEventListener("visibilitychange", alCambiarVisibilidad);
+    window.addEventListener("online", alVolverLaRed);
+    sondeo.iniciar();
     return () => {
       cancelado = true;
-      clearInterval(intervalo);
+      sondeo.detener();
+      document.removeEventListener("visibilitychange", alCambiarVisibilidad);
+      window.removeEventListener("online", alVolverLaRed);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- el intervalo comprueba el estado más reciente por closure, no hace falta reiniciarlo en cada respuesta
-  }, [id]);
+  }, [id, alCompletar]);
 
-  if (sesionCaducada) {
+  return (
+    <>
+      {aviso && !parada && (
+        <p role="status" className="estado-red" data-testid="aviso-red">
+          <IconoWifiOff tamano={20} /> {aviso === "servidor" ? P.servidorNoResponde.texto : P.sinConexion.texto}
+        </p>
+      )}
+      <Vista id={id} trabajo={trabajo} parada={parada} />
+    </>
+  );
+}
+
+function Vista({ id, trabajo, parada }: { id: string; trabajo: EstadoTrabajo | null; parada: MotivoParada | null }) {
+  const router = useRouter();
+  const [reintentando, setReintentando] = useState(false);
+  const [errorReintento, setErrorReintento] = useState(false);
+  const [limiteHasta, setLimiteHasta] = useState<string | null>(null);
+  const [hijoTrasConflicto, setHijoTrasConflicto] = useState<string | null>(null);
+  const [sesionCaducadaAlReintentar, setSesionCaducadaAlReintentar] = useState(false);
+
+  // acceso-ac6(d): el middleware renueva la sesión en cada navegación, pero
+  // esta pantalla vive minutos u horas sin recargar; si el token muere se
+  // dice y se ofrece entrar de nuevo, sin repetir un genérico que no explica nada.
+  if (parada === "sesion-caducada" || sesionCaducadaAlReintentar) {
     return (
       <>
         <h1>Tu sesión ha caducado</h1>
         <div className="pila" role="alert">
-          <p>Tu sesión ha caducado.</p>
+          <p>{P.sesionCaducada.texto}</p>
+          <p>El trabajo sigue su curso y esta misma dirección te lo mostrará cuando vuelvas.</p>
           <p>
-            Puedes volver a entrar desde <a href="/criterios">/criterios</a>; el trabajo sigue su curso y esta misma
-            dirección te lo mostrará cuando vuelvas.
+            <a href={`/viajes?volver=${encodeURIComponent(`/trabajos/${id}`)}`} className="boton boton-principal">
+              {P.entrarDeNuevo.texto}
+            </a>
           </p>
         </div>
       </>
     );
   }
-  if (error)
+  if (parada === "no-existe") {
     return (
       <>
-        <h1>No se ha podido consultar tu viaje</h1>
-        <p role="alert">{error}</p>
+        <h1>{P.noExiste.texto}</h1>
+        <p>
+          <a href="/viajes" className="boton boton-principal">
+            {P.aMisViajes.texto}
+          </a>
+        </p>
       </>
     );
+  }
   if (!trabajo)
     return (
       <>
@@ -136,13 +198,34 @@ function Espera({ id, alCompletar }: { id: string; alCompletar: () => void }) {
       </>
     );
 
+  async function reintentar() {
+    setReintentando(true);
+    setErrorReintento(false);
+    try {
+      const respuesta = await fetch(`/api/trabajos/${id}/reintentar`, { method: "POST" });
+      const cuerpo = (await respuesta.json().catch(() => ({}))) as { trabajoId?: string; error?: string; reintentarDesde?: string };
+      if (respuesta.status === 201 && cuerpo.trabajoId) {
+        // El botón sigue deshabilitado hasta que la navegación lo desmonte: un segundo clic no crea otro trabajo.
+        router.push(`/trabajos/${cuerpo.trabajoId}`);
+        return;
+      }
+      if (respuesta.status === 409 && cuerpo.error === "ya-reintentado" && cuerpo.trabajoId) setHijoTrasConflicto(cuerpo.trabajoId);
+      else if (respuesta.status === 429 && cuerpo.reintentarDesde) setLimiteHasta(cuerpo.reintentarDesde);
+      else if (respuesta.status === 401) setSesionCaducadaAlReintentar(true);
+      else setErrorReintento(true);
+    } catch {
+      setErrorReintento(true);
+    }
+    setReintentando(false);
+  }
+
   if (trabajo.estado === "caducado") {
     return (
       <>
         <h1>El trabajo ha caducado</h1>
         <div className="pila">
           <p>El trabajo ha caducado.</p>
-          <p>{trabajo.motivo}</p>
+          <p>{typeof trabajo.motivo === "string" ? trabajo.motivo : null}</p>
         </div>
       </>
     );
@@ -191,7 +274,7 @@ function Espera({ id, alCompletar }: { id: string; alCompletar: () => void }) {
         <h1>{titulo}</h1>
         <div className="pila">
           <p>El viaje está pausado, no roto: la suscripción ha llegado a su límite de uso y se retomará sola.</p>
-          <p>{trabajo.motivo}</p>
+          <p>{typeof trabajo.motivo === "string" ? trabajo.motivo : null}</p>
           {trabajo.reintento_no_antes_de && <p>Se retomará a partir de {formatearFecha(trabajo.reintento_no_antes_de)}.</p>}
           {avisoDireccion}
         </div>
@@ -239,17 +322,64 @@ function Espera({ id, alCompletar }: { id: string; alCompletar: () => void }) {
   }
 
   if (trabajo.estado === "fallido") {
+    const motivo = trabajo.motivo && typeof trabajo.motivo === "object" ? trabajo.motivo : null;
+    const hijo = trabajo.reintentadoComo ?? hijoTrasConflicto;
+    const definitivo = !hijo && motivo !== null && !motivo.reintentable;
+    const cuando = trabajo.falladoEn ?? null;
     return (
       <>
-        <h1>No se ha podido generar tu viaje</h1>
+        <h1>{definitivo ? P.definitivoTitulo.texto : hijo ? P.yaReintentado.texto : P.falloTitulo.texto}</h1>
         <div className="pila">
+          <div className="caja-fallo" role="alert" data-testid="fallo-trabajo">
+            <IconoTriangleAlert tamano={24} />
+            <div>
+              {motivo && <p data-testid="motivo-fallo">{motivo.texto}</p>}
+              {cuando && (
+                <p className="ayuda">
+                  {P.falloHora.texto
+                    .replace("{fecha}", hora(cuando, { day: "2-digit", month: "2-digit" }))
+                    .replace("{hora}", hora(cuando, { hour: "2-digit", minute: "2-digit" }))}
+                </p>
+              )}
+            </div>
+          </div>
           <ListaPasos pasos={pasos} porcentaje={null} />
-          <p role="alert">{E.fallo.texto}</p>
-          <p>
-            <a href="/criterios" className="boton boton-principal">
-              {E.volverAIntentarlo.texto}
-            </a>
-          </p>
+          {hijo ? (
+            <>
+              <p className="ayuda">{P.yaReintentadoAyuda.texto}</p>
+              <p>
+                <a href={`/trabajos/${hijo}`} className="boton boton-principal">
+                  {E.verProgreso.texto}
+                </a>
+              </p>
+            </>
+          ) : definitivo ? (
+            <>
+              <p className="ayuda">{P.definitivoAyuda.texto}</p>
+              <p>
+                <a href="/criterios" className="boton boton-principal">
+                  {P.planearNuevo.texto}
+                </a>
+              </p>
+            </>
+          ) : (
+            <>
+              {limiteHasta && (
+                <p role="status" data-testid="limite-hora">
+                  {P.limiteHora.texto
+                    // atajo: en el navegador la variable de entorno no existe y vale el 5 por defecto; si se cambia en el servidor, enviar el límite en el 429.
+                    .replace("{n}", String(LIMITE_TRABAJOS_POR_HORA))
+                    .replace("{hora}", hora(limiteHasta, { hour: "2-digit", minute: "2-digit" }))}
+                </p>
+              )}
+              {errorReintento && <p role="alert">{P.errorReintento.texto}</p>}
+              <p>
+                <button type="button" className="boton boton-principal" disabled={reintentando || limiteHasta !== null} onClick={reintentar}>
+                  {reintentando ? P.reintentando.texto : P.reintentar.texto}
+                </button>
+              </p>
+            </>
+          )}
         </div>
       </>
     );
@@ -326,7 +456,9 @@ function ListaPasos({ pasos, porcentaje }: { pasos: Paso[]; porcentaje: number |
       <ol className="pasos-trabajo" data-testid="pasos-trabajo">
         {pasos.map((p) => (
           <li key={p.texto} data-estado={p.estado} aria-current={p.estado === "en-curso" ? "step" : undefined}>
-            <span aria-hidden="true">{MARCA[p.estado]}</span> {p.texto} <span className="solo-lectores">({ETIQUETA[p.estado]})</span>
+            <span aria-hidden="true">{MARCA[p.estado]}</span>{" "}
+            {p.estado === "fallido" ? <strong>{P.pasoFallo.texto} </strong> : null}
+            {p.texto} <span className="solo-lectores">({ETIQUETA[p.estado]})</span>
           </li>
         ))}
       </ol>
