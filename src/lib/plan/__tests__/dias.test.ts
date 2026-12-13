@@ -38,6 +38,10 @@ describe("leerDiaDeUrl", () => {
     for (const v of ["5", "99", "99999999999999999999"]) expect(leerDiaDeUrl(v, 4)).toBe(4);
     expect(leerDiaDeUrl("7", 3)).toBe(3);
   });
+  it("un plan sin días no tiene día que mostrar: cae en el valor por defecto", () => {
+    for (const v of ["1", "5", "abc"]) expect(leerDiaDeUrl(v, 0)).toBeNull();
+    expect(leerDiaDeUrl("resumen", 0)).toBe("resumen");
+  });
   it("lo que no es un día válido muestra el Día 1", () => {
     for (const v of ["abc", "", "-1", "1.5", "0", "01", "1e3", " 2"]) expect(leerDiaDeUrl(v, 4)).toBe(1);
   });

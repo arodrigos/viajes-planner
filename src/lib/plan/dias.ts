@@ -15,6 +15,8 @@ export function diaPorDefecto(fechas: readonly string[], hoy: string): DiaElegid
 export function leerDiaDeUrl(valor: string | null | undefined, total: number): DiaElegido | null {
   if (valor === null || valor === undefined) return null;
   if (valor === "resumen") return "resumen";
+  // Sin días no hay a qué ajustar: el resumen (recomendaciones, avisos) es lo único que se ve.
+  if (total < 1) return null;
   return ajustarDia(/^[1-9][0-9]*$/.test(valor) ? Number(valor) : 0, total);
 }
 
