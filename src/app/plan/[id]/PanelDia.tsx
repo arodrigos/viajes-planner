@@ -42,7 +42,7 @@ const ERROR_CAMBIO_GENERICO = "No se ha podido cambiar la parada. El plan sigue 
 // vive en su propio componente para que el estado de "qué marcador está
 // activo" y las referencias a las tarjetas sean propios de ESTE día, sin
 // mezclarse con los de otro día del mismo plan.
-export function PanelDia({ dia: diaDelServidor, indice, etapa, destino, eventos, planId, version, hoy, zona, onPlanActualizado, onIrAResumen, ordenPendiente, onMover, onOptimizar, onReordenar, diasPlan, onArreglar, fijos, hotel, puedeAnadirSitios = false, soloLectura = false }: { dia: DiaPublico; destino: string; indice: number; eventos: Evento[]; etapa?: { ciudad: string; caja?: CajaDelimitadora }; planId: string; version: number; hoy: string; zona?: string; onPlanActualizado: () => void; onIrAResumen: () => void; ordenPendiente?: EntradaOrden[]; onMover?: (id: string, direccion: "arriba" | "abajo") => void; onOptimizar?: (orden: EntradaOrden[] | null, aviso: string) => void; onReordenar?: (orden: EntradaOrden[]) => void; diasPlan?: readonly DiaPublico[]; onArreglar?: (arreglo: ArregloPropuesto, paradaId: string) => void; fijos?: FijosDeFecha; hotel?: { nombre?: string; ubicacion?: { lat: number; lon: number } } | null; puedeAnadirSitios?: boolean; soloLectura?: boolean }) {
+export function PanelDia({ dia: diaDelServidor, indice, etapa, destino, eventos, planId, version, hoy, zona, calculo, onPlanActualizado, onIrAResumen, ordenPendiente, onMover, onOptimizar, onReordenar, diasPlan, onArreglar, fijos, hotel, puedeAnadirSitios = false, soloLectura = false }: { dia: DiaPublico; destino: string; indice: number; eventos: Evento[]; etapa?: { ciudad: string; caja?: CajaDelimitadora }; planId: string; version: number; hoy: string; zona?: string; calculo?: { perfil: string | null; transporte: string[] | null }; onPlanActualizado: () => void; onIrAResumen: () => void; ordenPendiente?: EntradaOrden[]; onMover?: (id: string, direccion: "arriba" | "abajo") => void; onOptimizar?: (orden: EntradaOrden[] | null, aviso: string) => void; onReordenar?: (orden: EntradaOrden[]) => void; diasPlan?: readonly DiaPublico[]; onArreglar?: (arreglo: ArregloPropuesto, paradaId: string) => void; fijos?: FijosDeFecha; hotel?: { nombre?: string; ubicacion?: { lat: number; lon: number } } | null; puedeAnadirSitios?: boolean; soloLectura?: boolean }) {
   // El orden de la pantalla se adelanta al del servidor mientras se guarda;
   // la copia del servidor se conserva para atar lo provisional a ella.
   const diaServidor = diaDelServidor;
@@ -93,10 +93,12 @@ export function PanelDia({ dia: diaDelServidor, indice, etapa, destino, eventos,
       vivo = false;
     };
   }, []);
+  // hor-ac3: las mismas opciones con las que el servidor calculó las horas.
+  const opcionesCalculo = calculo ?? { perfil: null };
   const paraConflictos = diaParaConflictos(dia, forzados, fijos);
   const fijosDia = fijos?.(dia.fecha) ?? [];
   // Con un orden pendiente las horas guardadas ya no valen: se espera al plan nuevo.
-  const evaluacion = modConflictos && !ordenPendiente ? modConflictos.evaluarDia(paraConflictos.dia, { opciones: { perfil: null }, horarios: paraConflictos.horarios }) : null;
+  const evaluacion = modConflictos && !ordenPendiente ? modConflictos.evaluarDia(paraConflictos.dia, { opciones: opcionesCalculo, horarios: paraConflictos.horarios }) : null;
   const conflictoDe = new Map((evaluacion?.conflictos ?? []).map((c) => [c.paradaId, c]));
   const sinConfirmar = new Set(evaluacion?.sinConfirmar ?? []);
   const nConflictos = conflictoDe.size;
@@ -107,7 +109,7 @@ export function PanelDia({ dia: diaDelServidor, indice, etapa, destino, eventos,
   async function abrirHoja(paradaId: string, nombre: string, conflicto: ConflictoDia) {
     if (!diasPlan) return;
     const { proponerArreglos } = await import("@/lib/plan/arreglos");
-    setHoja({ paradaId, nombre, opciones: proponerArreglos(diasParaArreglos(diasPlan, forzados, fijos), indice, conflicto, { opciones: { perfil: null } }) });
+    setHoja({ paradaId, nombre, opciones: proponerArreglos(diasParaArreglos(diasPlan, forzados, fijos), indice, conflicto, { opciones: opcionesCalculo }) });
   }
 
   // optimizar-orden: se calcula aquí, en el navegador y sobre el orden que se ve;
@@ -121,7 +123,7 @@ export function PanelDia({ dia: diaDelServidor, indice, etapa, destino, eventos,
       ? (orden: readonly EntradaOrden[]) => {
           const porId = new Map(paraConflictos.dia.paradas.map((p) => [p.id, p]));
           const reordenado = aplicarOrden(paraConflictos.dia.paradas, [...orden]).filter((p) => porId.has(p.id));
-          return modConflictos.evaluarDia({ ...paraConflictos.dia, paradas: reordenado }, { opciones: { perfil: null } }).conflictos.map((c) => c.paradaId);
+          return modConflictos.evaluarDia({ ...paraConflictos.dia, paradas: reordenado }, { opciones: opcionesCalculo }).conflictos.map((c) => c.paradaId);
         }
       : undefined;
     const resultado = optimizarOrdenDia(dia.paradas, dia.franjas, ancla, comprobar);

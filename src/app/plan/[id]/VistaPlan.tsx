@@ -309,6 +309,7 @@ export function VistaPlan({ id }: { id: string }) {
                   soloLectura={soloLectura}
                   hoy={hoy}
                   zona={plan.zona}
+                  calculo={plan.calculo}
                   onPlanActualizado={() => setRecargarContador((n) => n + 1)}
                   onIrAResumen={() => elegir("resumen")}
                   ordenPendiente={orden.recalculando(indice) ? orden.ordenEnPantalla(indice) : undefined}

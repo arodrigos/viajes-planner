@@ -3,6 +3,7 @@
 // conflicto: lo desconocido se rotula aparte y nunca bloquea. Puro: se calcula
 // al leer, no se guarda en el plan.
 import { evaluarApertura, type ResultadoApertura } from "./apertura";
+import { paisDelDia } from "./pais";
 import { calcularTiemposDia, horaDeMinutos, minutosDeHora } from "./tiempos";
 import type { OpcionesTramos } from "./tramos";
 import type { Franja } from "./tipos";
@@ -29,7 +30,7 @@ export interface ParadaConflictable {
   franja_id: string;
   duracion_min: number;
   coordenadas?: { lat: number; lon: number };
-  lugar?: { etiquetas: { opening_hours?: string; check_date_opening_hours?: string } };
+  lugar?: { etiquetas: { opening_hours?: string; check_date_opening_hours?: string; codigo_pais?: string } };
 }
 
 export interface DiaConflictable {
@@ -46,7 +47,6 @@ export const MARGEN_SALIDA_MIN = { vuelo: 120, tren: 45 } as const;
 
 export interface ContextoConflictos {
   opciones: OpcionesTramos;
-  countryCode?: string;
   // El navegador ya conoce las horas que calculó el servidor; si las pasa,
   // no se recalculan con otras opciones de trayecto.
   horarios?: Record<string, { inicioMin: number; finMin: number }>;
@@ -103,6 +103,7 @@ export function evaluarDia(dia: DiaConflictable, contexto: ContextoConflictos): 
   const sinConfirmar: string[] = [];
 
   const fijos = contexto.reservasDelDia ?? dia.reservas ?? [];
+  const paisDia = paisDelDia(dia.paradas);
 
   for (const parada of dia.paradas) {
     const antes = conflictos.length;
@@ -122,7 +123,8 @@ export function evaluarDia(dia: DiaConflictable, contexto: ContextoConflictos): 
     // Sin horario OSM, sin coordenadas o sin hora calculada no hay nada que comprobar.
     if (!reglaOsm || !parada.coordenadas || !franja || !horario) return;
 
-    const lugar = { lat: parada.coordenadas.lat, lon: parada.coordenadas.lon, ...(contexto.countryCode ? { country_code: contexto.countryCode } : {}) };
+    const pais = parada.lugar?.etiquetas.codigo_pais ?? paisDia;
+    const lugar = { lat: parada.coordenadas.lat, lon: parada.coordenadas.lon, ...(pais ? { country_code: pais } : {}) };
     const comun = { opening_hours: reglaOsm, check_date: parada.lugar?.etiquetas.check_date_opening_hours, fecha: dia.fecha, duracionMin: parada.duracion_min, lugar };
     const procedencia = { fuente: "osm" as const, ...(parada.lugar?.etiquetas.check_date_opening_hours ? { comprobado: parada.lugar.etiquetas.check_date_opening_hours } : {}) };
     const franjaDesde = minutosDeHora(franja.hora_inicio);

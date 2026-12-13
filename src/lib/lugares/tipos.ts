@@ -22,6 +22,7 @@ export interface EtiquetasLugar {
   // «clase=tipo» de Nominatim (p. ej. «tourism=museum»): lo que permite
   // deducir la categoría de una parada que el modelo no clasificó.
   clasificacion_osm?: string;
+  codigo_pais?: string;
 }
 
 export type FuenteCandidato = "osm" | "wikipedia";
