@@ -99,20 +99,26 @@ export function HojaPegarLista({ planId, indiceDia, version, existentes, pendien
     }
   }
 
-  function alTeclear(e: React.KeyboardEvent) {
-    if (e.key === "Escape") {
+  // En el documento y no en la hoja: tras pulsar el velo el foco queda en el body
+  // y un onKeyDown de la hoja no vería el Esc.
+  // Se vuelve a registrar en cada render para ver el estado vigente de pedirCerrar.
+  useEffect(() => {
+    const escuchar = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
       e.stopPropagation();
       if (confirmando) {
         setConfirmando(false);
         campo.current?.focus();
       } else pedirCerrar();
-    }
-  }
+    };
+    document.addEventListener("keydown", escuchar, true);
+    return () => document.removeEventListener("keydown", escuchar, true);
+  });
 
   const sinLineas = lineas.length > 0 && seAnaden === 0;
   return (
     <div className="hoja-pegar-fondo" data-testid="hoja-pegar-fondo" onClick={() => texto.trim() === "" && onCerrar()}>
-      <div className="hoja-pegar" role="dialog" aria-modal="true" aria-labelledby={`${id}-titulo`} data-testid="hoja-pegar" style={alto ? { maxHeight: `${alto}px` } : undefined} onClick={(e) => e.stopPropagation()} onKeyDown={alTeclear}>
+      <div className="hoja-pegar" role="dialog" aria-modal="true" aria-labelledby={`${id}-titulo`} data-testid="hoja-pegar" style={alto ? { maxHeight: `${alto}px` } : undefined} onClick={(e) => e.stopPropagation()}>
         <header className="hoja-pegar-cabecera">
           <h2 id={`${id}-titulo`} ref={titulo} tabIndex={-1}>
             {T.titulo}
