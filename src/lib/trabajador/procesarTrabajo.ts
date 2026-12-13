@@ -7,7 +7,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CriteriosViaje } from "@/lib/criterios/tipos";
 import { postProcesarPlan } from "@/lib/generacion/postProcesar";
 import { franjasComoArray } from "@/lib/plan/config-franjas";
-import { validarPlan, type ErrorValidacion } from "@/lib/plan/validar";
+import { validarPlan, validarPlanGuardable, type ErrorValidacion } from "@/lib/plan/validar";
 import { guardarPlan } from "@/lib/plan/repositorio";
 import { CATEGORIAS_PARADA, type Alternativa, type Dia, type Franja, type Parada, type Plan, type Recomendacion, type TipoRecomendacion } from "@/lib/plan/tipos";
 import { crearFuenteAbierta } from "@/lib/lugares/fuenteAbierta";
@@ -387,6 +387,12 @@ async function generarYGuardar(
   let erroresEtapas: ErrorEtapa[] = [];
   const analizar = async (texto: string): Promise<IntentoEnsamblado> => {
     const resultado = ensamblarYValidar(trabajo.criterios, planId, texto);
+    // Ciudad única: el plan tiene que cubrir los días pedidos (B2). En multiciudad
+    // los días los reparte el modelo entre etapas y los valida validarPropuesta.
+    if (!ctxEtapas && resultado.valido) {
+      const errores = validarPlanGuardable(resultado.plan, trabajo.criterios);
+      if (errores.length > 0) return { valido: false, errores };
+    }
     if (!ctxEtapas || !resultado.valido || !tieneFuenteCiudad(fuente)) return resultado;
     let datos: unknown = null;
     try {
