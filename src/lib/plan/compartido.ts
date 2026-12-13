@@ -18,7 +18,7 @@ export interface PlanCompartido extends Omit<PlanPublico, "presupuesto" | "dias"
 // añade aquí; con la lista de exclusión de antes, un campo privado nuevo
 // salía por defecto. Los objetos anidados (horario, coste, guia...) pasan
 // enteros: solo se filtran las claves de cada nivel.
-const CLAVES_PLAN = ["id", "version", "destino", "personas", "zona", "dias", "avisos", "recomendaciones", "ciudad", "etapas", "traslados", "eventos", "reservas"] as const;
+const CLAVES_PLAN = ["id", "version", "destino", "personas", "zona", "calculo", "dias", "avisos", "recomendaciones", "ciudad", "etapas", "traslados", "eventos", "reservas"] as const;
 const CLAVES_DIA = ["fecha", "etapa", "franjas", "paradas", "paseo", "tramos"] as const;
 const CLAVES_PARADA = [
   "id", "franja_id", "nombre", "descripcion", "duracion_min", "prioridad", "procedencia", "coordenadas", "categoria", "lugar", "resolucion", "foto",

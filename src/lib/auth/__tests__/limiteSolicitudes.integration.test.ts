@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hashCorreo, permitirSolicitudCodigo } from "@/lib/auth/limiteSolicitudes";
+import { barrerSolicitudesCodigo, hashCorreo, permitirSolicitudCodigo } from "@/lib/auth/limiteSolicitudes";
 import { clienteDePrueba } from "@/lib/db/clienteDePrueba";
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
@@ -31,12 +31,16 @@ describe.skipIf(!SUPABASE_URL || !ANON_KEY || !SERVICE_KEY)("límite propio de s
     expect(await permitirSolicitudCodigo(supabase, correo)).toBe(false);
   });
 
-  it("borra las filas de más de 24 h al registrar una solicitud", async () => {
+  it("el barrido borra las filas de más de 24 h y respeta las recientes", async () => {
     const vieja = hashCorreo(nuevoCorreo(), SERVICE_KEY!);
     await supabase.from("solicitudes_codigo").insert({ correo_hash: vieja, creado_en: new Date(Date.now() - 25 * 3_600_000).toISOString() });
-    await permitirSolicitudCodigo(supabase, nuevoCorreo());
-    const { count } = await supabase.from("solicitudes_codigo").select("id", { count: "exact", head: true }).eq("correo_hash", vieja);
-    expect(count).toBe(0);
+    const reciente = hashCorreo(nuevoCorreo(), SERVICE_KEY!);
+    await supabase.from("solicitudes_codigo").insert({ correo_hash: reciente });
+    await barrerSolicitudesCodigo(supabase);
+    const contar = async (hash: string) =>
+      (await supabase.from("solicitudes_codigo").select("id", { count: "exact", head: true }).eq("correo_hash", hash)).count;
+    expect(await contar(vieja)).toBe(0);
+    expect(await contar(reciente)).toBe(1);
   });
 
   it("con la clave anon la tabla no se lee ni se escribe", async () => {
