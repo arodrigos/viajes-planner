@@ -127,7 +127,8 @@ test("un enlace de búsqueda aporta su nombre y el corto se rechaza (enl-ac1)", 
   }
   await pagina.setViewportSize({ width: 360, height: 640 });
   await pagina.getByRole("button", { name: "Añadir 1 sitio" }).click();
-  await expect(pagina.getByRole("dialog")).toBeHidden();
+  // La línea del enlace corto no se pudo añadir: la hoja sigue abierta y la conserva para corregirla.
+  await expect(pagina.getByRole("dialog")).toContainText("Se han añadido 1");
   expect((await propias(supabase, planId)).nombres).toEqual(["Miradouro da Senhora do Monte"]);
   await contexto.close();
 });
