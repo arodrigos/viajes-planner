@@ -57,9 +57,14 @@ test("durante el viaje abre el día de hoy y la recarga lo conserva (dia-ac1, di
   await expect(page.locator(".maplibregl-canvas")).toHaveCount(1);
 });
 
-test("?dia inválido cae en el valor por defecto (dia-ac1)", async ({ page }) => {
+// cli-ac4: el día de la URL se ajusta igual que el elegido a mano, también al recargar.
+test("?dia mayor que los días del plan muestra el último y uno inválido, el Día 1 (dia-ac1, cli-ac4)", async ({ page }) => {
   await abrir(page, "2027-06-01T12:00:00Z", "/plan/plan-dias?dia=99");
-  await expect(page.getByRole("heading", { level: 2, name: "Resumen" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: /^Día 3 · / })).toBeVisible();
+  await expect(page).toHaveURL(/dia=3/);
+  await page.goto("/plan/plan-dias?dia=abc");
+  await expect(page.getByRole("heading", { level: 2, name: /^Día 1 · / })).toBeVisible();
+  await expect(page).toHaveURL(/dia=1/);
 });
 
 test("un solo «Cómo leer este plan», sin «única forma de volver» y sin frase de estimación en el día (dia-ac4, dia-ac5)", async ({ page }) => {

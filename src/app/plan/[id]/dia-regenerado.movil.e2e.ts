@@ -39,6 +39,12 @@ test("con el Día 9 elegido, un plan regenerado de 3 días muestra el Día 3 (cl
   await expect(page.getByRole("heading", { level: 2, name: /^Día 3 · / })).toBeVisible();
   await expect(page.getByRole("heading", { level: 4, name: "Sitio 3" })).toBeVisible();
   await expect(page).toHaveURL(/dia=3/);
+  // Recarga real con la URL que dejó el Día 9: el día sale de la URL, no de la
+  // memoria, y el plan ya solo tiene 3 días: se ve el último, no Resumen.
+  await page.goto("/plan/plan-regen?dia=9");
+  await expect(page.getByRole("heading", { level: 2, name: /^Día 3 · / })).toBeVisible();
+  await expect(chips.filter({ hasText: /^Día 3/ })).toHaveAttribute("aria-current", "page");
+  await expect(page).toHaveURL(/dia=3/);
   expect(errores).toEqual([]);
   await page.mouse.move(-1, -1);
   await capturar(page, "b8-dia-regenerado", "dia-3-390x844");
