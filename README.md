@@ -406,6 +406,23 @@ Solo cambia la etiqueta en el navegador; sin `?pruebas=1` el gancho no existe.
   pendiente. Al cerrar sesión y al eliminar el viaje se vacían la cola y el espejo
   (`src/lib/sinConexion/borrar.ts`). No toca el service worker.
 
+### Seguridad de la API y del navegador
+
+- `solicitar-codigo` y `verificar-codigo` validan el cuerpo con Zod (400
+  `peticion-invalida`) y no cuentan nunca el motivo de un error de
+  configuración. Un límite propio (1 solicitud por correo cada 60 s y 5 por
+  hora, tabla `solicitudes_codigo` con solo el HMAC del correo) responde igual
+  que una solicitud normal sin llamar a Supabase Auth.
+- Los ids de plan y de viaje que no son UUID responden 404 y un error
+  inesperado de una ruta, un 500 `{ error, mensaje }` genérico.
+- `next.config.ts` añade `nosniff`, `Referrer-Policy`,
+  `Content-Security-Policy: frame-ancestors 'none'` y `Permissions-Policy` a
+  todas las rutas.
+- Al verificar el código, el navegador guarda de quién son las copias y la
+  cola sin conexión (`viajes:usuario-copias`). Si entra otra persona, o no se
+  sabe de quién eran, se borran copias y operaciones pendientes, gastos
+  incluidos.
+
 ### Pedir el código de acceso: qué ve la persona y qué se registra
 
 `POST /api/acceso/solicitar-codigo` responde siempre el mismo `200` con el
@@ -473,11 +490,11 @@ Un trabajo nunca se queda «en curso». Cada toma gasta un intento (`max_intento
 ### Salud del despliegue
 
 `GET /api/salud` responde 200 si todo está en orden y 503 si no. Sin
-credencial (anónimo) hace una sola consulta ligera a la base y devuelve el
-estado básico: commit, Supabase, esquema, secretos que faltan y el último
-resultado del trabajador. Los bloques `relleno` y `google` y la pasada de
-alternativas solo salen con `Authorization: Bearer $CRON_SECRET`, que es lo
-que manda el toque diario. Con el secreto informa además de:
+credencial (anónimo) hace una sola consulta ligera a la base (mantiene
+despierto el proyecto) y devuelve solo `{ ok, commit }`. Con
+`Authorization: Bearer $CRON_SECRET`, que es lo que manda el toque diario, da
+el estado completo; un Bearer equivocado responde 401. Con el secreto
+informa de:
 
 - la conexión con Supabase y el esquema;
 - cuándo se vio por última vez al trabajador, su commit y su último
@@ -572,6 +589,7 @@ repo.
 | `SUPABASE_SCHEMA` | `viajes_planner`. Sin ella, el cliente falla en vez de caer a `public`, que es de otro producto |
 | `CRON_SECRET` | Autoriza el toque diario externo sobre `/api/salud` y desbloquea sus bloques `relleno` y `google` |
 | `CORREOS_PERMITIDOS` | Lista blanca de correos que pueden pedir acceso. El build falla si está vacía |
+| `SOLICITUD_CODIGO_SIN_LIMITE` | Solo CI: con `1` se salta el límite propio de solicitudes de código (los e2e repiten correo). No definir en Vercel |
 | `NEXT_PUBLIC_GOOGLE_MAPS_CLAVE_NAVEGADOR` | Clave de navegador de Google (Maps JavaScript API y Places UI Kit) para la ficha. Se fija antes del build. Opcional: sin ella el panel avisa y enlaza a Google Maps |
 | `SALUD_ORIGEN_TRABAJADOR` | Origen con el que el **trabajador** apunta sus filas de salud y que `/api/salud` busca: si se fija, con el mismo valor en los dos entornos. Opcional: por defecto `trabajador` |
 | `GOOGLE_PLACES_CLAVE` | Solo en el entorno del **trabajador**, nunca en la web. Clave de Places API (New) para Text Search. Sin ella no se casa nada |

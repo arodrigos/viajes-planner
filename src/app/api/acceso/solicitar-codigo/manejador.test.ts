@@ -3,7 +3,8 @@ import fc from "fast-check";
 
 // es-4: el cliente de Auth es un doble; nada de esto llega a Supabase real.
 const signInWithOtp = vi.fn();
-vi.mock("@/lib/db/cliente", () => ({ clienteAnonimo: () => ({ auth: { signInWithOtp } }) }));
+const rpc = vi.fn();
+vi.mock("@/lib/db/cliente", () => ({ clienteAnonimo: () => ({ auth: { signInWithOtp } }), clienteServicio: () => ({ rpc }) }));
 
 import { ESPERA_MINIMA_MS, MENSAJE_CODIGO_SOLICITADO, POST } from "./manejador";
 
@@ -33,7 +34,12 @@ let aviso: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
   vi.useFakeTimers();
   vi.stubEnv("CORREOS_PERMITIDOS", CORREO);
+  // El CI lo define a nivel de job para los e2e; aquí no debe colarse en el límite propio.
+  vi.stubEnv("SOLICITUD_CODIGO_SIN_LIMITE", "");
   signInWithOtp.mockReset();
+  rpc.mockReset();
+  rpc.mockResolvedValue({ data: true, error: null });
+  vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "clave-de-prueba");
   aviso = vi.spyOn(console, "warn").mockImplementation(() => {});
 });
 afterEach(() => {
@@ -79,15 +85,79 @@ describe("POST /api/acceso/solicitar-codigo (es-2, es-5)", () => {
     expect(log).not.toContain(CORREO);
   });
 
-  it("sin email sigue dando 400", async () => {
-    const r = await post({});
+  // seg-ac1
+  it.each([["sin email", {}], ["email numérico", { email: 42 }], ["email vacío", { email: "" }], ["email de 255 caracteres", { email: "a".repeat(255) }]])(
+    "%s: 400 peticion-invalida",
+    async (_n, cuerpo) => {
+      const r = await post(cuerpo);
+      expect(r.status).toBe(400);
+      expect(await r.json()).toEqual({ error: "peticion-invalida" });
+    },
+  );
+
+  it("cuerpo que no es JSON: 400 peticion-invalida", async () => {
+    const pendiente = POST(new Request("http://localhost/api/acceso/solicitar-codigo", { method: "POST", body: "no-json{" }));
+    await vi.advanceTimersByTimeAsync(ESPERA_MINIMA_MS);
+    const r = await pendiente;
     expect(r.status).toBe(400);
-    expect(await r.json()).toEqual({ error: "falta email" });
+    expect(await r.json()).toEqual({ error: "peticion-invalida" });
   });
 
-  it("lista blanca vacía sigue en 500", async () => {
+  it("lista blanca vacía: 500 sin nombrar la variable de entorno", async () => {
     vi.stubEnv("CORREOS_PERMITIDOS", "");
-    expect((await post({ email: CORREO })).status).toBe(500);
+    const mal = vi.spyOn(console, "error").mockImplementation(() => {});
+    const r = await post({ email: CORREO });
+    expect(r.status).toBe(500);
+    const texto = JSON.stringify(await r.json());
+    expect(texto).toContain("No se puede pedir el código ahora");
+    expect(texto).not.toContain("CORREOS_PERMITIDOS");
+    mal.mockRestore();
+  });
+
+  // seg-ac2
+  it("con SOLICITUD_CODIGO_SIN_LIMITE=1 (solo CI) no consulta el límite propio y envía", async () => {
+    vi.stubEnv("SOLICITUD_CODIGO_SIN_LIMITE", "1");
+    signInWithOtp.mockResolvedValue({ error: null });
+    expect(await respuesta(CORREO)).toEqual(ESPERADO);
+    expect(rpc).not.toHaveBeenCalled();
+    expect(signInWithOtp).toHaveBeenCalledTimes(1);
+  });
+
+  it("correo limitado por el límite propio: misma respuesta y Auth sin llamar", async () => {
+    rpc.mockResolvedValue({ data: false, error: null });
+    expect(await respuesta(CORREO)).toEqual(ESPERADO);
+    expect(signInWithOtp).not.toHaveBeenCalled();
+    expect(rpc).toHaveBeenCalledWith("registrar_solicitud_codigo", { p_correo_hash: expect.stringMatching(/^[0-9a-f]{64}$/) });
+  });
+
+  it("correo no permitido no consulta ni llena la tabla del límite", async () => {
+    await respuesta("intruso@fuera.com");
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("si la base del límite falla se deja pasar y se envía", async () => {
+    const mal = vi.spyOn(console, "error").mockImplementation(() => {});
+    rpc.mockResolvedValue({ data: null, error: { code: "XX000", message: "caída" } });
+    signInWithOtp.mockResolvedValue({ error: null });
+    expect(await respuesta(CORREO)).toEqual(ESPERADO);
+    expect(signInWithOtp).toHaveBeenCalledTimes(1);
+    mal.mockRestore();
+  });
+
+  it("invariante: permitido, no permitido, limitado y rechazado por Auth dan la misma respuesta para cualquier correo", async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        fc.oneof(fc.constantFrom("A@B.CO", "  Fam@Example.com  ", "ñandú@exämple.com", "😀@x.com", "a".repeat(64) + "@" + "b".repeat(185) + ".co"), fc.emailAddress()),
+        fc.constantFrom("enviado", "no-permitido", "limitado", "rechazado"),
+        async (correo, caso) => {
+          vi.stubEnv("CORREOS_PERMITIDOS", caso === "no-permitido" ? "otro@example.com" : correo.trim().toLowerCase());
+          rpc.mockResolvedValue({ data: caso !== "limitado", error: null });
+          signInWithOtp.mockResolvedValue({ error: caso === "rechazado" ? { status: 429, code: "over_email_send_rate_limit" } : null });
+          expect(await respuesta(correo)).toEqual(ESPERADO);
+        },
+      ),
+      { numRuns: 40 },
+    );
   });
 
   it("invariante: para cualquier error de Auth, respuesta igual a la del envío y sin message ni correo en cuerpo o log", async () => {

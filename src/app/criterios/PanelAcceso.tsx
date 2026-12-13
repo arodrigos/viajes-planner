@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { borrarAccesoPendiente, guardarAccesoPendiente } from "@/lib/auth/accesoPendiente";
 import { CODIGO_VALIDO, normalizarCodigo } from "@/lib/auth/codigoValido";
 import type { CriteriosViaje } from "@/lib/criterios/tipos";
+import { limpiarDatosDeOtroUsuario } from "@/lib/sinConexion/guardados";
 import { TEXTOS_ACCESO as T } from "@/lib/textos/acceso";
 import { mensajeFalloReenvio } from "./avisoReenvio";
 
@@ -195,6 +196,9 @@ export function PanelAcceso({
         body: JSON.stringify({ email, codigo }),
       });
       if (respuesta.ok) {
+        const cuerpo: { usuarioId?: unknown } | null = await respuesta.json().catch(() => null);
+        // seg-ac6: sin id no se puede saber de quién son las copias; se borran todas.
+        await limpiarDatosDeOtroUsuario(typeof cuerpo?.usuarioId === "string" ? cuerpo.usuarioId : "");
         borrarAccesoPendiente();
         onVerificado();
         return;

@@ -33,3 +33,16 @@ describe("despachar", () => {
     );
   });
 });
+
+describe("despachar: 500 genérico (seg-ac3)", () => {
+  it("un manejador que lanza responde {error, mensaje} sin el texto del fallo", async () => {
+    const aviso = vi.spyOn(console, "error").mockImplementation(() => {});
+    const roto = [{ patron: "/api/plan/[id]/gastos", modulo: async () => ({ GET: async () => { throw new Error('PGRST116 relation "trabajos" violates'); } }) }] as Tabla;
+    const r = await despachar(roto, pet("/api/plan/p1/gastos"), "GET");
+    const texto = await r.text();
+    expect(r.status).toBe(500);
+    expect(JSON.parse(texto)).toEqual({ error: "interno", mensaje: "No se ha podido completar la operación." });
+    expect(texto).not.toMatch(/PGRST|trabajos/);
+    aviso.mockRestore();
+  });
+});

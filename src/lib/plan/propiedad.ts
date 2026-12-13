@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { MODOS_TRANSPORTE, type Fechas, type Modo } from "@/lib/criterios/tipos";
 import type { DatosPreparativos } from "@/lib/preparativos/tipos";
 import { INTERESES, type Interes } from "@/lib/criterios/intereses";
+import { esUuid } from "@/lib/gastos/validar";
 import type { OpcionesTramos } from "./tramos";
 
 // planes no tiene su propia columna usuario_id: la propiedad se resuelve
@@ -156,6 +157,7 @@ export async function esMiembroDelTrabajo(
   trabajoId: string,
   sesion: { usuarioId: string; email: string },
 ): Promise<boolean> {
+  if (!esUuid(trabajoId)) return false;
   const { data, error } = await supabase.from("trabajos").select("plan_id").eq("id", trabajoId).is("eliminado_en", null).maybeSingle();
   if (error) throw new Error(`No se pudo leer el trabajo: ${error.message}`);
   if (!data?.plan_id) return false;

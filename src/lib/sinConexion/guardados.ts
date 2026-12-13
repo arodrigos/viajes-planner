@@ -1,3 +1,4 @@
+import { borrarCopias } from "./borrar";
 import { CACHE_DATOS, idDeClavePlan } from "./reglas";
 
 export interface PlanGuardado {
@@ -34,6 +35,32 @@ export async function existeCopia(id: string): Promise<boolean> {
   if (typeof caches === "undefined" || !(await caches.has(CACHE_DATOS))) return false;
   const cache = await caches.open(CACHE_DATOS);
   return (await cache.keys()).some((p) => idDeClavePlan(p.url) === id);
+}
+
+// Dueño de las copias y la cola de este navegador. Se escribe al verificar el
+// acceso: sin él no se sabe de quién son y, si entra otra persona, sus
+// operaciones pendientes saldrían con la cookie de la nueva (seg-ac6).
+export const CLAVE_USUARIO_COPIAS = "viajes:usuario-copias";
+
+// Se llama tras verificar el código, entre por /criterios o por /viajes. Si el
+// dueño es otro o se desconoce (copias anteriores a esta marca), se borra todo,
+// gastos pendientes incluidos; si es el mismo, solo lo que ya se borraba (las
+// marcas de preparativos y las copias de lectura) y los gastos se conservan.
+// Nunca lanza: es una limpieza y no puede bloquear el acceso.
+export async function limpiarDatosDeOtroUsuario(usuarioId: string): Promise<void> {
+  let anterior: string | null = null;
+  try {
+    anterior = localStorage.getItem(CLAVE_USUARIO_COPIAS);
+  } catch {
+    // Sin localStorage no hay marca: se trata como dueño desconocido.
+  }
+  await borrarCopias({ conservarGastos: usuarioId !== "" && anterior === usuarioId });
+  if (usuarioId === "") return;
+  try {
+    localStorage.setItem(CLAVE_USUARIO_COPIAS, usuarioId);
+  } catch {
+    // Igual que arriba: la siguiente verificación volverá a limpiar todo.
+  }
 }
 
 export interface CopiaPlan {

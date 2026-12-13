@@ -210,3 +210,43 @@ describe("aPlanCompartido: dinero, alojamiento y traslados (pin-ac1)", () => {
     );
   });
 });
+
+// seg-ac5 (S5): allowlist. Un campo desconocido en cualquier nivel no llega al miembro.
+describe("aPlanCompartido: allowlist (seg-ac5)", () => {
+  const extra = fc.constantFrom("notaPrivada", "tu_presupuesto_eur2", "token", "ñ", "😀");
+  it("invariante: ninguna clave desconocida sobrevive en plan, días, paradas, etapas ni traslados, con 0 a 3 días", () => {
+    fc.assert(
+      fc.property(planMulticiudadOCiudad(), extra, ({ plan: p, presupuesto }, clave) => {
+        const dueno = aPlanPublico(p, "familiar", presupuesto);
+        const marcado = {
+          ...dueno,
+          [clave]: "secreto",
+          dias: dueno.dias.map((d) => ({ ...d, [clave]: "secreto", paradas: d.paradas.map((x) => ({ ...x, [clave]: "secreto" })) })),
+          ...(dueno.etapas ? { etapas: dueno.etapas.map((e) => ({ ...e, [clave]: "secreto" })) } : {}),
+          ...(dueno.traslados ? { traslados: dueno.traslados.map((t) => ({ ...t, [clave]: "secreto" })) } : {}),
+        };
+        expect(JSON.stringify(aPlanCompartido(marcado as typeof dueno))).not.toContain("secreto");
+      }),
+      { numRuns: 60 },
+    );
+  });
+
+  it("conserva todas las claves del plan del dueño salvo las privadas (sin perder campos legítimos)", () => {
+    fc.assert(
+      fc.property(planMulticiudadOCiudad(), ({ plan: p, presupuesto }) => {
+        const dueno = aPlanPublico(p, "familiar", presupuesto);
+        const miembro = aPlanCompartido(dueno);
+        expect(Object.keys(miembro).sort()).toEqual([...Object.keys(dueno).filter((k) => !["presupuesto", "compartidoCon"].includes(k)), "compartido"].sort());
+        dueno.dias.forEach((d, i) => {
+          expect(Object.keys(miembro.dias[i]).sort()).toEqual(Object.keys(d).filter((k) => k !== "ancla_alojamiento").sort());
+          d.paradas.forEach((x, j) => expect(Object.keys(miembro.dias[i].paradas[j]).sort()).toEqual(Object.keys(x).filter((k) => k !== "google").sort()));
+        });
+      }),
+      { numRuns: 60 },
+    );
+  });
+});
+
+function planMulticiudadOCiudad() {
+  return fc.oneof(plan, planMulticiudad);
+}

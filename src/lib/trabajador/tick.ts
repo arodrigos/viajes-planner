@@ -9,6 +9,7 @@ import { ESPERA_OCIOSA_MS, INTERVALO_REINTENTO_OCIOSO_MS } from "./config";
 import type { FuenteCuriosidades } from "@/lib/guia/candidatas";
 import type { EjecutorModelo } from "./ejecutorModelo";
 import { limpiarErroresAntiguos } from "@/lib/cola/fallidos";
+import { barrerSolicitudesCodigo } from "@/lib/auth/limiteSolicitudes";
 import { procesarTrabajo } from "./procesarTrabajo";
 import { crearFuenteAbierta } from "@/lib/lugares/fuenteAbierta";
 import { cacheSitiosSupabase } from "@/lib/lugares/cacheSitios";
@@ -129,6 +130,7 @@ export async function tick(supabase: SupabaseClient, opciones: OpcionesTick): Pr
         barridoHecho = true;
         // Un fallo de limpieza no puede tumbar el barrido ni el tick.
         await limpiarErroresAntiguos(supabase).catch((e) => console.error("[trabajador] limpieza de ultimo_error falló:", e instanceof Error ? e.message : "error desconocido"));
+        await barrerSolicitudesCodigo(supabase).catch((e) => console.error("[trabajador] barrido de solicitudes_codigo falló:", e instanceof Error ? e.message : "error desconocido"));
         const resultadoBarrido = await completarParadasPendientes(
           supabase,
           fuenteLugares,

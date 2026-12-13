@@ -13,6 +13,9 @@ const ANTHROPIC_KEY_ORIGINAL = process.env.ANTHROPIC_API_KEY;
 // esqueleto-ac1: contra Supabase real, no contra un doble — "supabase:
 // activa" solo significa algo si sale de una consulta que de verdad
 // podría fallar.
+const conSecreto = () =>
+  new NextRequest("http://localhost/api/salud", { headers: { authorization: `Bearer ${process.env.CRON_SECRET}` } });
+
 describe.skipIf(!SUPABASE_URL || !SERVICE_KEY)("GET /api/salud (esqueleto-ac1)", () => {
   const supabase = clienteDePrueba();
 
@@ -30,7 +33,7 @@ describe.skipIf(!SUPABASE_URL || !SERVICE_KEY)("GET /api/salud (esqueleto-ac1)",
   it("lee supabase real y responde con el contrato completo del manifiesto", async () => {
     await supabase.from("salud").insert({ origen: ORIGEN_TRABAJADOR });
 
-    const respuesta = await GET(new NextRequest("http://localhost/api/salud"));
+    const respuesta = await GET(conSecreto());
     const cuerpo = await respuesta.json();
 
     expect(cuerpo.supabase).toBe("activa");
@@ -50,7 +53,7 @@ describe.skipIf(!SUPABASE_URL || !SERVICE_KEY)("GET /api/salud (esqueleto-ac1)",
     const resultado = { ok: true, trabajos_procesados: 0, planes_mirados: 5, paradas_intentadas: 12 };
     await supabase.from("salud").insert({ origen: ORIGEN_TRABAJADOR, commit_sha: "c66ade5", resultado });
 
-    const respuesta = await GET(new NextRequest("http://localhost/api/salud"));
+    const respuesta = await GET(conSecreto());
     const cuerpo = await respuesta.json();
 
     expect(cuerpo.trabajador.commit_sha).toBe("c66ade5");
@@ -68,7 +71,7 @@ describe.skipIf(!SUPABASE_URL || !SERVICE_KEY)("GET /api/salud (esqueleto-ac1)",
     };
     await supabase.from("salud").insert({ origen: ORIGEN_TRABAJADOR, commit_sha: "c66ade5", resultado });
 
-    const respuesta = await GET(new NextRequest("http://localhost/api/salud"));
+    const respuesta = await GET(conSecreto());
     const texto = await respuesta.text();
 
     expect(JSON.parse(texto).trabajador.ultimo_resultado.categoria).toBe("fuente-externa");
@@ -82,7 +85,7 @@ describe.skipIf(!SUPABASE_URL || !SERVICE_KEY)("GET /api/salud (esqueleto-ac1)",
     const original = process.env.SUPABASE_SCHEMA;
     delete process.env.SUPABASE_SCHEMA;
     try {
-      const respuesta = await GET(new NextRequest("http://localhost/api/salud"));
+      const respuesta = await GET(conSecreto());
       const cuerpo = await respuesta.json();
       expect(cuerpo.secretos_faltantes).toContain("SUPABASE_SCHEMA");
       expect(JSON.stringify(cuerpo)).not.toContain(SERVICE_KEY);
@@ -92,7 +95,7 @@ describe.skipIf(!SUPABASE_URL || !SERVICE_KEY)("GET /api/salud (esqueleto-ac1)",
   });
 
   it("sin ninguna lectura previa de trabajador, visto_hace_seg es null", async () => {
-    const respuesta = await GET(new NextRequest("http://localhost/api/salud"));
+    const respuesta = await GET(conSecreto());
     const cuerpo = await respuesta.json();
     expect(cuerpo.trabajador.visto_hace_seg).toBeNull();
   });
@@ -121,8 +124,19 @@ describe.skipIf(!SUPABASE_URL || !SERVICE_KEY)("GET /api/salud (esqueleto-ac1)",
 
   it("si una credencial de modelo se filtra al entorno web, lo delata", async () => {
     process.env.ANTHROPIC_API_KEY = "sk-fuga-de-prueba";
-    const respuesta = await GET(new NextRequest("http://localhost/api/salud"));
+    const respuesta = await GET(conSecreto());
     const cuerpo = await respuesta.json();
     expect(cuerpo.credenciales_modelo_en_web).toBe(true);
+  });
+
+  // seg-ac8: lo que se ve sin credencial no incluye ningún detalle interno.
+  it("sin Authorization solo devuelve ok y commit; con uno equivocado, 401", async () => {
+    await supabase.from("salud").insert({ origen: ORIGEN_TRABAJADOR, commit_sha: "c66ade5" });
+    const anonima = await GET(new NextRequest("http://localhost/api/salud"));
+    expect(Object.keys(await anonima.json()).sort()).toEqual(["commit", "ok"]);
+    const mala = await GET(
+      new NextRequest("http://localhost/api/salud", { headers: { authorization: "Bearer otro" } }),
+    );
+    expect(mala.status).toBe(401);
   });
 });
