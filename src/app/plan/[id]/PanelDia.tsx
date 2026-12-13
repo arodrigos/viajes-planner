@@ -1,7 +1,7 @@
 "use client";
 
 import { EstadoVacio } from "@/app/EstadoVacio";
-import { IconoMapPinOff } from "@/lib/iconos/lucide";
+import { IconoClipboardList, IconoMapPinOff } from "@/lib/iconos/lucide";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { aplicarOrden, ordenDeParadas, puedeMoverParada, type EntradaOrden } from "@/lib/plan/reordenar";
 import { MAX_UBICADAS_OPTIMIZAR, MEJORA_MINIMA_KM, MIN_UBICADAS_OPTIMIZAR, optimizarOrdenDia, ubicadasDelDia } from "@/lib/plan/optimizarOrden";
@@ -23,6 +23,8 @@ import type { CajaDelimitadora } from "@/lib/lugares/tipos";
 import type { Evento } from "@/lib/eventos/tipos";
 import { EventosDia } from "./SeccionEventos";
 import { AnadirSitio } from "./AnadirSitio";
+import { HojaPegarLista } from "./HojaPegarLista";
+import { TEXTOS_IMPORTAR } from "@/lib/textos/importarSitios";
 import { useSitiosPropios } from "./useSitiosPropios";
 import { IconoFranja } from "./iconosFranja";
 import { calcularComoLlegar, progresoDelDia, puntosDelDia, siguienteSinVisitar, tramoHastaSiguiente } from "./ahora";
@@ -48,6 +50,9 @@ export function PanelDia({ dia: diaDelServidor, indice, etapa, destino, eventos,
   const diaServidor = diaDelServidor;
   // Los sitios propios se enseñan al momento y el servidor los confirma después.
   const sitios = useSitiosPropios(planId, version, indice, diaServidor, onPlanActualizado);
+  const [pegando, setPegando] = useState(false);
+  // Los sitios propios de todo el plan: el tope de 20 pendientes y los repetidos no son por día.
+  const propiasDelPlan = (diasPlan ?? [diaDelServidor]).flatMap((d) => d.paradas).filter((p) => p.propia);
   const conSitios: DiaPublico = {
     ...diaServidor,
     paradas: diaServidor.paradas
@@ -510,6 +515,24 @@ export function PanelDia({ dia: diaDelServidor, indice, etapa, destino, eventos,
         </p>
       )}
       {puedeAnadirSitios && <AnadirSitio onAnadir={sitios.anadir} />}
+      {puedeAnadirSitios && (
+        <div className="anadir-sitio">
+          <button type="button" className="boton" data-testid="abrir-pegar-lista" onClick={() => setPegando(true)}>
+            <IconoClipboardList /> {TEXTOS_IMPORTAR.abrir}
+          </button>
+        </div>
+      )}
+      {pegando && (
+        <HojaPegarLista
+          planId={planId}
+          indiceDia={indice}
+          version={version}
+          existentes={propiasDelPlan.map((p) => p.nombre)}
+          pendientes={propiasDelPlan.filter((p) => p.estadoSitio === "buscando").length}
+          onCerrar={() => setPegando(false)}
+          onImportado={onPlanActualizado}
+        />
+      )}
       {hoja && (
         <HojaArreglos
           nombreParada={hoja.nombre}

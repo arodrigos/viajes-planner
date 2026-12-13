@@ -20,6 +20,7 @@ const tabla: Tabla = [
   { patron: `${base}/reservas`, modulo: () => import("../reservas/manejador") },
   { patron: `${base}/reservas/[reservaId]`, modulo: () => import("../reservas/[reservaId]/manejador") },
   { patron: `${base}/sitios`, modulo: () => import("../sitios/manejador") },
+  { patron: `${base}/sitios/importar`, modulo: () => import("../sitios/importar/manejador") },
   { patron: `${base}/sitios/[idExterno]`, modulo: () => import("../sitios/[idExterno]/manejador") },
   { patron: `${base}/visitas`, modulo: () => import("../visitas/manejador") },
 ];
