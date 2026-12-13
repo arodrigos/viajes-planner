@@ -1,7 +1,7 @@
 // @vitest-environment node
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { ayudaImpresion, TEXTO_AYUDA_IOS, TEXTO_AYUDA_RESTO } from "../ayudaImpresion";
+import { ayudaImpresion, TEXTO_AYUDA_IOS, TEXTO_AYUDA_RESTO, TEXTO_PLAN_B } from "../ayudaImpresion";
 
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
 const IPAD = "Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
@@ -29,6 +29,8 @@ describe("ayudaImpresion (imp-ac10)", () => {
     const ayuda = ayudaImpresion({ userAgent, maxTouchPoints, standalone });
     expect(ayuda.texto).toBe(plataforma === "ios" ? TEXTO_AYUDA_IOS : TEXTO_AYUDA_RESTO);
     expect(ayuda.planB).toBe(planB);
+    expect(ayuda.textoCompleto.includes("¿No se abre el diálogo? Toca «Copiar enlace» y ábrelo en Safari")).toBe(planB);
+    expect(TEXTO_PLAN_B).toBe("¿No se abre el diálogo? Toca «Copiar enlace» y ábrelo en Safari");
   });
 
   it("dice lo que el criterio dice, con las comillas tipográficas", () => {

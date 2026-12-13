@@ -4,7 +4,7 @@ import { IconoMapPin } from "@/lib/iconos/lucide";
 import { TEXTOS_IMPRESION as T } from "@/lib/textos/impresion";
 import estilos from "./imprimir.module.css";
 
-// «13 dic 2026, 10:30» en la zona de España: el papel dice cuándo se imprimió
+// Fecha y hora cortas en la zona de España: el papel dice cuándo se imprimió
 // para que quien lo lleve sepa si hubo cambios después (versión del plan).
 function fechaImpresion(iso: string): string {
   return new Intl.DateTimeFormat("es-ES", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Madrid" }).format(new Date(iso));
@@ -45,6 +45,10 @@ export function HojaImpresion({ hoja }: { hoja: Hoja }) {
                   <span className={estilos.hora}>{p.hora}</span>
                   <div>
                     <strong className={estilos.nombre}>{p.nombre}</strong>
+                    {p.direccion && <p className={estilos.dato}>{p.direccion}</p>}
+                    <p className={estilos.dato}>
+                      {T.telefono.texto}: {p.telefono ?? "—"}
+                    </p>
                     {p.apertura && <p className={estilos.dato}>{p.apertura}</p>}
                     {p.nota && <p className={estilos.dato}>{p.nota}</p>}
                     {p.enlaceMaps &&

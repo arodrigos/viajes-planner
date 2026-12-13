@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { IconoFlechaIzquierda, IconoPrinter } from "@/lib/iconos/lucide";
+import { IconoFileText, IconoFlechaIzquierda, IconoPrinter } from "@/lib/iconos/lucide";
 import type { DiaElegido } from "@/lib/plan/dias";
 import { TEXTOS_IMPRESION as TI } from "@/lib/textos/impresion";
 import { formatearEuros } from "@/lib/formato/numeros";
@@ -137,7 +137,7 @@ export function CabeceraPlan({ plan, planId, onRegenerado, onCiudadGuardada, sol
             <IconoPrinter /> {TI.imprimirDia.texto}
           </a>
           <a className="boton" href={`/plan/${planId}/imprimir?dia=todos`}>
-            <IconoPrinter /> {TI.imprimirTodo.texto}
+            <IconoFileText /> {TI.imprimirTodo.texto}
           </a>
         </div>
         {/* ics-ac2: enlace de descarga directo, sin JS -- `download` basta

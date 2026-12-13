@@ -85,6 +85,15 @@ describe("proyeccionImpresion", () => {
     expect(x).toMatchObject({ hora: "09:00", nombre: "Alhambra", apertura: "Abierto durante la visita", nota: "ir con calzado cómodo" });
   });
 
+  it("imprime dirección y teléfono del lugar si los hay y los omite si no (imp-ac1/imp-ac8)", () => {
+    const lugar = { fuente: "osm", id: "n1", url: "https://www.openstreetmap.org/node/1", nombre_fuente: "OSM", resuelto_en: "2027-01-01", etiquetas: { direccion: "Calle Real 1, Granada", telefono: "+34 958 000 000" } };
+    const p = plan([[parada("a", "Con datos", "09:00", { lugar } as Partial<ParadaPublica>), parada("b", "Sin datos", "10:00")]]);
+    const [con, sin] = hoja(proyeccionImpresion(p, "dueno", 1)).dias[0].paradas;
+    expect(con).toMatchObject({ direccion: "Calle Real 1, Granada", telefono: "+34 958 000 000" });
+    expect(sin.direccion).toBeUndefined();
+    expect(sin.telefono).toBeUndefined();
+  });
+
   it("el dueño ve el localizador de la reserva del día con su hora; las de otros días no salen", () => {
     const otra: Reserva = { ...RESERVA, id: "r2", fecha_inicio: "2027-06-09", hora_inicio: "08:00", localizador: "OTRO-1" };
     const dia2 = hoja(proyeccionImpresion(tres, "dueno", 2, { reservas: [RESERVA, otra] })).dias[0];

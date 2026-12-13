@@ -63,7 +63,7 @@ export function BarraImpresion({ modo, hrefEsteDia, hrefTodo, hrefVolver }: Prop
           </button>
         )}
       </div>
-      {ayuda && <p className={estilos.ayuda}>{ayuda.texto}</p>}
+      {ayuda && <p className={estilos.ayuda}>{ayuda.textoCompleto}</p>}
       <p role="status" className={estilos.ayuda}>
         {copiado ? T.enlaceCopiado.texto : ""}
       </p>

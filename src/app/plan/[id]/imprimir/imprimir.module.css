@@ -5,16 +5,20 @@
   max-width: var(--ancho-contenido);
   margin: 0 auto;
   padding: var(--espacio-4);
-  /* Sitio para la barra fija de abajo, que no tape la última parada. */
-  padding-bottom: calc(var(--alto-barra-impresion) + env(safe-area-inset-bottom, 0px));
+  /* La barra va después de la hoja y pegajosa abajo: siempre dentro del
+     viewport y, al llegar al final, queda tras la última parada en vez de
+     encima. Sin altura supuesta: crece con la ayuda y el plan B. */
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-4);
 }
 
 .barra {
-  position: fixed;
-  left: 0;
-  right: 0;
+  position: sticky;
   bottom: 0;
+  order: 2;
   z-index: 10;
+  margin: 0 calc(-1 * var(--espacio-4));
   display: flex;
   flex-direction: column;
   gap: var(--espacio-2);
@@ -70,16 +74,13 @@
 }
 
 @media (min-width: 600px) {
-  .pagina {
-    padding-bottom: var(--espacio-4);
-  }
-
   /* Arriba y en el flujo (sticky): una barra fija con altura supuesta tapaba
      el título cuando la ayuda ocupaba una línea más. */
   .barra {
-    position: sticky;
+    order: 0;
     top: 0;
     bottom: auto;
+    margin: 0;
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;

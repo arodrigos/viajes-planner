@@ -106,8 +106,12 @@ test.describe("imprimir el plan", () => {
     await expect(selector.getByRole("link", { name: "Este día" })).toHaveAttribute("aria-current", "page");
     for (const enlace of await selector.getByRole("link").all()) expect((await enlace.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     // Por debajo de 600 px la barra va fija abajo; desde 600 px, arriba.
-    const barra = pagina.getByRole("button", { name: "Imprimir", exact: true }).locator("xpath=ancestor::div[2]");
+    const barra = pagina.getByRole("button", { name: "Imprimir o guardar PDF", exact: true }).locator("xpath=ancestor::div[2]");
     expect((await barra.boundingBox())!.y).toBeGreaterThan(300);
+    // imp-ac8: al llegar al final, la barra queda tras la última parada, no encima.
+    await pagina.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    const ultima = (await pagina.locator("ol > li").last().boundingBox())!;
+    expect(ultima.y + ultima.height).toBeLessThanOrEqual((await barra.boundingBox())!.y + 1);
     await expect(pagina.getByText("Elige “Guardar como PDF” como impresora")).toBeVisible();
     await comprobarAccesibilidad(pagina);
     await enTamanos(pagina, "dia");
@@ -203,7 +207,7 @@ test.describe("imprimir el plan", () => {
       };
     });
     await pagina.goto(`/plan/${planId}/imprimir?dia=1`);
-    await pagina.getByRole("button", { name: "Imprimir", exact: true }).click();
+    await pagina.getByRole("button", { name: "Imprimir o guardar PDF", exact: true }).click();
     expect(await pagina.evaluate(() => (window as unknown as { __impresiones: number }).__impresiones)).toBe(1);
     await pagina.close();
 

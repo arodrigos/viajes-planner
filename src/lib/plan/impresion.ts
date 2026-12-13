@@ -8,6 +8,8 @@ export type RolImpresion = "dueno" | "miembro";
 export interface ParadaImpresa {
   hora: string;
   nombre: string;
+  direccion?: string;
+  telefono?: string;
   apertura?: string;
   nota?: string;
   // «maps: lat,lng» o una URL https; vacío si no hay nada fiable que imprimir.
@@ -74,6 +76,8 @@ export function proyeccionImpresion(
       .map((p): ParadaImpresa => ({
         hora: p.horario?.inicio ?? "",
         nombre: p.nombre,
+        ...(p.lugar?.etiquetas.direccion ? { direccion: p.lugar.etiquetas.direccion } : {}),
+        ...(p.lugar?.etiquetas.telefono ? { telefono: p.lugar.etiquetas.telefono } : {}),
         ...(p.horario?.apertura ? { apertura: p.horario.apertura } : {}),
         ...(p.nota ? { nota: p.nota } : {}),
         enlaceMaps: enlaceDe(p as ParadaPublica),
