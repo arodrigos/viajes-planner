@@ -83,7 +83,7 @@ test.describe("imprimir el plan", () => {
     const grupo = pagina.getByRole("group", { name: "Llevar el plan" });
     await expect(grupo.getByRole("link", { name: "Imprimir este día" })).toHaveAttribute("href", `/plan/${planId}/imprimir?dia=2`);
     await expect(grupo.getByRole("link", { name: "Imprimir todo el viaje" })).toHaveAttribute("href", `/plan/${planId}/imprimir?dia=todos`);
-    await expect(pagina.getByRole("link", { name: "Añadir al calendario" })).toBeVisible();
+    await expect(grupo.getByRole("link", { name: "Añadir al calendario" })).toBeVisible();
     await capturar(pagina, BLOQUE, "menu-360");
     await grupo.getByRole("link", { name: "Imprimir este día" }).click();
     await expect(pagina).toHaveURL(new RegExp(`/imprimir\\?dia=2$`));

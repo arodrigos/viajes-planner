@@ -139,15 +139,15 @@ export function CabeceraPlan({ plan, planId, onRegenerado, onCiudadGuardada, sol
           <a className="boton" href={`/plan/${planId}/imprimir?dia=todos`}>
             <IconoFileText /> {TI.imprimirTodo.texto}
           </a>
+          {/* ics-ac2: enlace de descarga directo, sin JS -- `download` basta
+              porque la petición es same-origin y lleva la cookie de sesión. */}
+          <a className="boton" href={`/api/plan/${planId}/calendario.ics`} download aria-describedby="ayuda-calendario">
+            Añadir al calendario
+          </a>
+          <p id="ayuda-calendario" className="ayuda">
+            Descarga un fichero .ics que puedes abrir en Google Calendar o en el calendario del móvil
+          </p>
         </div>
-        {/* ics-ac2: enlace de descarga directo, sin JS -- `download` basta
-            porque la petición es same-origin y lleva la cookie de sesión. */}
-        <a className="boton" href={`/api/plan/${planId}/calendario.ics`} download aria-describedby="ayuda-calendario">
-          Añadir al calendario
-        </a>
-        <p id="ayuda-calendario" className="ayuda">
-          Descarga un fichero .ics que puedes abrir en Google Calendar o en el calendario del móvil
-        </p>
         <BotonInfografia planId={planId} version={plan.version} />
         {!soloLectura && (
           <>
