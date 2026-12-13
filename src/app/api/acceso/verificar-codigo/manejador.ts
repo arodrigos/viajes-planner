@@ -67,6 +67,6 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       // el registro del servidor, donde lo necesita quien opera el despliegue; hacia
       // fuera solo un 500 genérico, igual que el resto de 500 de esta ruta.
       console.error(`verificar-codigo: configuración inválida: ${resultado.motivo}`);
-      return NextResponse.json({ error: "error de configuración del servidor" }, { status: 500 });
+      return NextResponse.json({ error: "No se puede pedir el código ahora" }, { status: 500 });
   }
 }

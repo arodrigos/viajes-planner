@@ -29,4 +29,17 @@ describe("POST /api/acceso/verificar-codigo (seg-ac1)", () => {
     expect(JSON.stringify(await r.json())).not.toMatch(/SUPABASE/);
     mal.mockRestore();
   });
+
+  it("con la lista blanca vacía: 500 «No se puede pedir el código ahora» sin nombrar la variable", async () => {
+    vi.stubEnv("SUPABASE_URL", "http://localhost:54321");
+    vi.stubEnv("SUPABASE_ANON_KEY", "anon");
+    vi.stubEnv("CORREOS_PERMITIDOS", "");
+    const mal = vi.spyOn(console, "error").mockImplementation(() => {});
+    const r = await POST(pet(JSON.stringify({ email: "a@b.co", codigo: "123456" })));
+    expect(r.status).toBe(500);
+    const texto = JSON.stringify(await r.json());
+    expect(texto).toContain("No se puede pedir el código ahora");
+    expect(texto).not.toContain("CORREOS_PERMITIDOS");
+    mal.mockRestore();
+  });
 });
