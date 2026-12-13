@@ -10,6 +10,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { clienteServicio } from "../src/lib/db/cliente";
 import { ejecutorClaudeCode } from "../src/lib/trabajador/ejecutorClaudeCode";
+import { ARRENDAMIENTO_MIN } from "../src/lib/cola/config";
+import { CERROJO_TTL_MIN, EJECUTOR_TIMEOUT_MS, validarTiempos } from "../src/lib/trabajador/config";
 import { tick } from "../src/lib/trabajador/tick";
 import { crearFuenteGuiaAbierta } from "../src/lib/guia/wikivoyage";
 import { crearFuenteCuriosidadesWikimedia } from "../src/lib/guia/fuenteCuriosidades";
@@ -29,6 +31,10 @@ function commitShaActual(): string {
 }
 
 async function main() {
+  // Un timeout que no cabe en el arrendamiento deja pisarse a dos trabajadores:
+  // mejor no arrancar que arrancar mal.
+  const incoherencia = validarTiempos({ ejecutorMs: EJECUTOR_TIMEOUT_MS, arrendamientoMin: ARRENDAMIENTO_MIN, cerrojoTtlMin: CERROJO_TTL_MIN });
+  if (incoherencia) throw new Error(`Configuración de tiempos incoherente: ${incoherencia}`);
   const supabase = clienteServicio();
   const commitSha = commitShaActual();
 
