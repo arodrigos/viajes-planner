@@ -2,6 +2,7 @@ import "server-only";
 import { userAgent } from "@/lib/lugares/fuenteAbierta";
 import { relojReal, type Reloj } from "@/lib/lugares/limitador";
 import type { EntidadWikidata, FuenteCuriosidades, HechoWikidata, IdiomaCuriosidad, PropiedadWikidata } from "./candidatas";
+import { senalDeTiempo } from "@/lib/red/timeout";
 
 // La fuente no respondió (red, 429, 5xx): el sitio se pospone, no se da por
 // «sin curiosidades».
@@ -60,7 +61,7 @@ export function crearFuenteCuriosidadesWikimedia(opciones: OpcionesFuenteCuriosi
   async function pedir<T>(url: string): Promise<T> {
     if (ultima && pausaMs > 0) await reloj.dormir(pausaMs);
     ultima = true;
-    const hacer = () => fetchImpl(url, { headers: { "User-Agent": userAgent() } });
+    const hacer = () => fetchImpl(url, { headers: { "User-Agent": userAgent() }, signal: senalDeTiempo() });
     try {
       let respuesta = await hacer();
       if (respuesta.status === 429 || respuesta.status >= 500) {

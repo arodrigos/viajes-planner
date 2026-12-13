@@ -4,6 +4,7 @@ import { cacheSitiosMemoria, claveDestino, claveNominatim, esFalloDeCache, norma
 import { normalizarNombre } from "./normalizar";
 import { FalloRedCiudad, PresupuestoAgotado, type ZonaGeocodificada, type CajaDelimitadora, type CandidatoLugar, type FuenteCiudad, type FuenteLugares, type PresupuestoPeticiones } from "./tipos";
 import { VERSION_RESOLUTOR_ACTUAL } from "./ciudad";
+import { senalDeTiempo } from "@/lib/red/timeout";
 
 // lug-ac3: identifica la APLICACIÓN y el repo, nunca a una persona ni a la
 // familia. La versión viene del propio package.json en build; en local o
@@ -124,7 +125,7 @@ export function crearFuenteAbierta(opciones: OpcionesFuenteAbierta = {}, presupu
   }
 
   async function peticionConReintento(url: string): Promise<Response | null> {
-    const hacer = () => fetchImpl(url, { headers: { "User-Agent": userAgent() } });
+    const hacer = () => fetchImpl(url, { headers: { "User-Agent": userAgent() }, signal: senalDeTiempo() });
     try {
       let respuesta = await hacer();
       if (respuesta.status === 429 || respuesta.status >= 500) {
