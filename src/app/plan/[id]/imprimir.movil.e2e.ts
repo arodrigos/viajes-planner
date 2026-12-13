@@ -187,7 +187,7 @@ test.describe("imprimir el plan", () => {
     const sinSesion = await (await ajeno.browser()!.newContext()).newPage();
     await sinSesion.goto(`/plan/${planId}/imprimir?dia=1`);
     await expect(sinSesion.getByText("Entra para imprimir este plan")).toBeVisible();
-    await expect(sinSesion.getByRole("link", { name: "Entrar" })).toHaveAttribute("href", "/viajes");
+    await expect(sinSesion.getByRole("link", { name: "Entrar" })).toHaveAttribute("href", "/acceso");
     await sinSesion.context().close();
 
     const pagina = await duenyo.newPage();

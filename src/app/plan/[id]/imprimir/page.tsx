@@ -35,7 +35,7 @@ export default async function PaginaImprimir({ params, searchParams }: PageProps
       <main className="contenedor">
         <p role="status">{T.entraParaImprimir.texto}</p>
         <p>
-          <Link href="/viajes" className="boton boton-principal">
+          <Link href="/acceso" className="boton boton-principal">
             {T.entrar.texto}
           </Link>
         </p>
