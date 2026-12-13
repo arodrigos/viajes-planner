@@ -8,6 +8,7 @@ import { adquirirCerrojo, liberarCerrojo } from "./cerrojo";
 import { ESPERA_OCIOSA_MS, INTERVALO_REINTENTO_OCIOSO_MS } from "./config";
 import type { FuenteCuriosidades } from "@/lib/guia/candidatas";
 import type { EjecutorModelo } from "./ejecutorModelo";
+import { limpiarErroresAntiguos } from "@/lib/cola/fallidos";
 import { procesarTrabajo } from "./procesarTrabajo";
 import { crearFuenteAbierta } from "@/lib/lugares/fuenteAbierta";
 import { cacheSitiosSupabase } from "@/lib/lugares/cacheSitios";
@@ -29,6 +30,8 @@ export interface OpcionesTick {
   directorio: string;
   tomadoPor?: string;
   esperaOciosaMs?: number;
+  // Solo test: espera del reintento tras un fallo transitorio.
+  esperaReintentoMs?: (intentos: number) => number;
   intervaloOciosoMs?: number;
   // bar-ac1: completarParadasPendientes exige FuenteCiudad (la puerta de la
   // ciudad es obligatoria, no opcional) -- crearFuenteAbierta ya la
@@ -115,8 +118,8 @@ export async function tick(supabase: SupabaseClient, opciones: OpcionesTick): Pr
         ociosoDesde = null;
         await procesarTrabajo(
           supabase,
-          { id: trabajo.id, plan_id: trabajo.plan_id, criterios: trabajo.criterios as CriteriosViaje },
-          { ejecutor: opciones.ejecutor, directorio: opciones.directorio, fuenteLugares, fuenteFotos, fuenteGuia: opciones.fuenteGuia, fuenteEventos: opciones.fuenteEventos },
+          { id: trabajo.id, plan_id: trabajo.plan_id, criterios: trabajo.criterios as CriteriosViaje, intentos: trabajo.intentos, max_intentos: trabajo.max_intentos },
+          { ejecutor: opciones.ejecutor, directorio: opciones.directorio, fuenteLugares, fuenteFotos, fuenteGuia: opciones.fuenteGuia, fuenteEventos: opciones.fuenteEventos, tomadoPor, esperaReintentoMs: opciones.esperaReintentoMs },
         );
         trabajosProcesados += 1;
         continue;
@@ -124,6 +127,8 @@ export async function tick(supabase: SupabaseClient, opciones: OpcionesTick): Pr
 
       if (!barridoHecho) {
         barridoHecho = true;
+        // Un fallo de limpieza no puede tumbar el barrido ni el tick.
+        await limpiarErroresAntiguos(supabase).catch((e) => console.error("[trabajador] limpieza de ultimo_error falló:", e instanceof Error ? e.message : "error desconocido"));
         const resultadoBarrido = await completarParadasPendientes(
           supabase,
           fuenteLugares,
