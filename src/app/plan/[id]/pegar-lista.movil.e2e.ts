@@ -8,6 +8,8 @@ import { FRANJAS, iniciarSesion, parada, sembrarPlanDeUsuario } from "./orden-e2
 // sit-ac1, sit-ac11, sit-ac12: la hoja «Pegar una lista» contra la API real.
 test.use({ viewport: { width: 360, height: 640 } });
 test.describe.configure({ mode: "serial" });
+// El primer test paga la compilación en frío de /plan/[id] más tres capturas: 30 s no alcanzan en el runner de 2 vCPU.
+test.setTimeout(90_000);
 
 const TAMANOS = [
   [360, 640],
