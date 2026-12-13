@@ -693,6 +693,9 @@ npm run auditar:contraste   # ratios WCAG de los tokens de globals.css (JSON; sa
 # contra una preview, con VERIFICACION_DIR para los ficheros perfiles.json y sesion.json:
 URL_OBJETIVO=... CORREO_ACCESO=... CODIGO_ACCESO=... npm run sembrar:perfiles
 npm run medir:vitals        # LCP, CLS e INP (mediana de 5 corridas) en vitals.json
+# contra la base de DEV, para probar «Reintentar la preparación» en /trabajos/<id>: deja un fallido
+# vivo y reintentable del usuario de pruebas (SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_SCHEMA, CORREO_ACCESO)
+npm run dejar:trabajo-fallido-prueba
 ```
 
 `medir:vitals` mide `/criterios` sin la sesión de la app pero con la cookie de
