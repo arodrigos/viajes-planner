@@ -73,9 +73,9 @@ test("un viaje imposible se descarta sin modelo, se explica y se puede cambiar c
 // Un fallo que no es un descarte previo sigue enseñando el mensaje de siempre.
 test("un trabajo fallido por otra causa no enseña «No hemos generado tu plan»", async ({ page }) => {
   await page.route("**/api/trabajos/*", (route) =>
-    route.fulfill({ json: { id: "abc", estado: "fallido", etapa: null, porcentaje: 0, motivo: "dias.0: falta la fecha", reintento_no_antes_de: null, plan_id: null, transporte: [], inviable: null, criterios_inviable: null } }),
+    route.fulfill({ json: { id: "abc", estado: "fallido", etapa: null, porcentaje: 0, motivo: { codigo: "modelo-fallo", texto: "El modelo no ha podido completar el plan.", reintentable: true }, falladoEn: "2026-12-12T10:30:00Z", reintento_no_antes_de: null, plan_id: null, transporte: [], inviable: null, criterios_inviable: null } }),
   );
   await page.goto("/trabajos/abc");
-  await expect(page.getByRole("heading", { name: "No se ha podido generar tu viaje" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No hemos podido preparar el viaje" })).toBeVisible();
   await expect(page.getByText("No hemos generado tu plan")).toHaveCount(0);
 });
