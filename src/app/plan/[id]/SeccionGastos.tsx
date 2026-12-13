@@ -280,7 +280,7 @@ export function SeccionGastos({ planId, fechas, hoy, presupuesto }: Props) {
                   <span data-sensible>{descripcion(g)}</span>{" "}
                   {(g.estado === "pendiente" || g.estado === "sin-sesion") && <span className="marca-pendiente" data-testid="gasto-pendiente">{T.pendiente}</span>}
                 </span>
-                {g.estado === "rechazado" && <span role="alert" data-testid="gasto-rechazado">{g.error && MOTIVOS_DEL_CATALOGO.has(g.error) ? T.rechazado(g.error) : T.rechazadoSinMotivo}</span>}
+                {g.estado === "rechazado" && <span role="alert" data-testid="gasto-rechazado">{g.error === E.desfasado ? T.noGuardado : g.error && MOTIVOS_DEL_CATALOGO.has(g.error) ? T.rechazado(g.error) : T.rechazadoSinMotivo}</span>}
                 {confirmando === g.id ? (
                   <span className="fila" role="group" aria-label={`${T.borrar}: confirmar`}>
                     <span>{T.confirmarBorrar(nombreGasto(g))}</span>

@@ -52,7 +52,7 @@ describe.skipIf(!SUPABASE_URL || !ANON_KEY)("/api/plan/[id]/gastos (gas-ac2, gas
     const id = await plan("idem");
     expect((await poner(a, id, uuid(1), ENTRADAS)).status).toBe(200);
     expect((await poner(a, id, uuid(1), ENTRADAS)).status).toBe(200);
-    expect((await poner(a, id, uuid(1), { ...ENTRADAS, importe_centimos: 1500, actualizado_cliente: T0 })).status).toBe(200);
+    expect((await poner(a, id, uuid(1), { ...ENTRADAS, importe_centimos: 1500, actualizado_cliente: T0 })).status).toBe(409);
     const l = await lista(a, id);
     expect(l.headers.get("cache-control")).toContain("no-store");
     expect(await l.json()).toMatchObject([{ id: uuid(1), importe_centimos: 1200 }]);

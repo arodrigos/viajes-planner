@@ -9,7 +9,7 @@ import { ERRORES_GASTO as E } from "@/lib/textos/gastos";
 
 // Upsert idempotente: el id lo genera el cliente, así que repetir el PUT (un
 // reintento tras un corte de red) no duplica, y uno más viejo que lo guardado
-// no lo pisa. Siempre 200 si es válido.
+// no lo pisa y responde 409 para que la cola no lo dé por subido.
 export async function PUT(request: NextRequest, ctx: ContextoRuta<"/api/plan/[id]/gastos/[gastoId]">) {
   const { id, gastoId } = await ctx.params;
   const supabase = await comoDuenyo(request, id);
@@ -22,7 +22,9 @@ export async function PUT(request: NextRequest, ctx: ContextoRuta<"/api/plan/[id
     if ((await contarGastos(supabase, id)) >= TOPE_GASTOS && !(await existeGastoEnPlan(supabase, id, gastoId))) {
       return NextResponse.json({ error: E.tope }, { status: 409 });
     }
-    await guardarGasto(supabase, id, gastoId, leido.resultado.gasto);
+    if (!(await guardarGasto(supabase, id, gastoId, leido.resultado.gasto))) {
+      return NextResponse.json({ error: E.desfasado }, { status: 409 });
+    }
     return NextResponse.json({ ok: true });
   } catch (fallo) {
     if (fallo instanceof GastoDeOtroPlan) return NextResponse.json({ error: E.otroPlan }, { status: 400 });
