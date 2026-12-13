@@ -158,13 +158,13 @@ test.describe("b6: Mis viajes con estados simulados", () => {
     await expect(page).toHaveURL(/\/trabajos\/t-oporto$/);
   });
 
-  test("b6-ac6: un viaje fallido lo dice y ofrece volver a intentarlo", async ({ page }) => {
+  test("b6-ac6: un viaje fallido lo dice y enlaza a ver qué ha pasado", async ({ page }) => {
     await page.route("**/api/viajes", (route) =>
       route.fulfill({ json: { correo: "x@example.com", viajes: [{ id: "t-f", destino: "Oporto", fecha: "otoño", fecha_inicio: null, fecha_fin: null, estado: "fallido", plan_id: null }] } }),
     );
     await page.goto("/viajes");
-    await expect(page.getByText("No hemos podido preparar el plan")).toBeVisible();
-    await page.getByRole("link", { name: "Ver qué pasó y volver a intentarlo" }).click();
+    await expect(page.getByText("No se pudo preparar")).toBeVisible();
+    await page.getByRole("link", { name: "Ver qué ha pasado" }).click();
     await expect(page).toHaveURL(/\/trabajos\/t-f$/);
   });
 

@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { EstadoVacio } from "@/app/EstadoVacio";
+import { TEXTOS_PROGRESO as P } from "@/lib/textos/progreso";
 import { pasoActual } from "@/lib/cola/pasos";
-import { IconoPlane } from "@/lib/iconos/lucide";
+import { IconoPlane, IconoX } from "@/lib/iconos/lucide";
 import { TEXTOS_COMPARTIR } from "@/lib/textos/compartir";
 import { conDestino, TEXTOS_ESPERA as E } from "@/lib/textos/espera";
 import { CONFIRMAR_VIAJE, TEXTOS_VIAJES as T } from "@/lib/textos/viajes";
@@ -204,7 +205,7 @@ export function PanelViajes() {
           href: `/plan/${viaje.plan_id}`,
           texto: situacion.tipo === "en-curso" ? T.abrirHoy.texto : T.verItinerario.texto,
         }
-      : { href: `/trabajos/${viaje.id}`, texto: fallado ? E.verQuePaso.texto : preparando ? E.verProgreso.texto : T.verProgreso.texto };
+      : { href: `/trabajos/${viaje.id}`, texto: fallado ? P.verQueHaPasado.texto : preparando ? E.verProgreso.texto : T.verProgreso.texto };
     return (
       <li key={viaje.id} className="tarjeta-parada pila">
         <div>
@@ -228,7 +229,7 @@ export function PanelViajes() {
             </>
           ) : fallado ? (
             <p className="texto-peligro" data-testid="tarjeta-fallida">
-              {E.tarjetaFallo.texto}
+              <IconoX tamano={16} /> {P.noSePudo.texto}
             </p>
           ) : (
             <p className="ayuda">{etiquetaEstado(viaje.estado)}</p>

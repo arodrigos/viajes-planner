@@ -75,14 +75,16 @@ test("un trabajo fallido explica el motivo", async ({ page }) => {
         estado: "fallido",
         etapa: null,
         porcentaje: 0,
-        motivo: "la respuesta del modelo no es JSON válido",
+        motivo: { codigo: "modelo-fallo", texto: "El modelo no ha podido completar el plan.", reintentable: true },
+        falladoEn: "2026-12-12T10:30:00Z",
         reintento_no_antes_de: null,
       },
     }),
   );
 
   await page.goto("/trabajos/abc");
-  await expect(page.getByText(/No hemos podido preparar el plan/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No hemos podido preparar el viaje" })).toBeVisible();
+  await expect(page.getByTestId("motivo-fallo")).toHaveText("El modelo no ha podido completar el plan.");
   // Nunca se enseña el motivo crudo del servidor (CWE-209).
   await expect(page.getByText("la respuesta del modelo no es JSON válido")).toHaveCount(0);
 });
@@ -111,7 +113,7 @@ test("un 401 a mitad de espera explica que la sesión ha caducado, no un error g
 
   await page.goto("/trabajos/abc");
   await expect(page.getByText("Tu sesión ha caducado.")).toBeVisible();
-  await expect(page.getByRole("link", { name: "/criterios" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Entrar de nuevo" })).toHaveAttribute("href", /^\/viajes\?volver=/);
 });
 
 // final-ac3: un trabajo completado es el final del recorrido, no otro
@@ -230,10 +232,10 @@ test("b6-ac2-c1: la espera se completa y anuncia «Tu plan está listo» con «V
 
 test("b6-ac2-c1 límite: un trabajo fallido muestra el mensaje y su botón, sin barra de progreso", async ({ page }) => {
   await page.route("**/api/trabajos/*", (route) =>
-    route.fulfill({ json: { id: "x", estado: "fallido", etapa: "guardando", porcentaje: 100, motivo: "boom", reintento_no_antes_de: null, plan_id: null, destino: "Roma" } }),
+    route.fulfill({ json: { id: "x", estado: "fallido", etapa: "guardando", porcentaje: 100, motivo: { codigo: "modelo-fallo", texto: "El modelo no ha podido completar el plan.", reintentable: true }, falladoEn: "2026-12-12T10:30:00Z", reintento_no_antes_de: null, plan_id: null, destino: "Roma" } }),
   );
   await page.goto("/trabajos/x");
-  await expect(page.getByText(/No hemos podido preparar el plan/)).toBeVisible();
-  await expect(page.getByRole("link", { name: "Cambiar el viaje" })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "El modelo no ha podido completar el plan." })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reintentar la preparación" })).toBeVisible();
   await expect(page.locator("progress")).toHaveCount(0);
 });

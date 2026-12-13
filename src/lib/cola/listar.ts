@@ -39,13 +39,16 @@ function fechaFin(fechas: Fechas | undefined): string | null {
 export async function listarViajes(supabase: SupabaseClient, usuarioId: string, correo = ""): Promise<ViajeListado[]> {
   const { data, error } = await supabase
     .from("trabajos")
-    .select("id, criterios, estado, plan_id")
+    .select("id, criterios, estado, plan_id, reintento_de")
     .eq("usuario_id", usuarioId)
     .is("eliminado_en", null)
     .order("creado_en", { ascending: false });
   if (error) throw new Error(`No se pudo listar los viajes: ${error.message}`);
 
-  const propios = (data ?? []).map((fila) => aViaje(fila, false));
+  // prog-ac10: un reintento es el mismo viaje, no uno más; de una cadena de
+  // reintentos solo se lista el último intento, el que ya no tiene hijo.
+  const conHijo = new Set((data ?? []).map((fila) => fila.reintento_de as string | null).filter((x): x is string => !!x));
+  const propios = (data ?? []).filter((fila) => !conHijo.has(fila.id as string)).map((fila) => aViaje(fila, false));
   return [...propios, ...(await listarCompartidos(supabase, correo))];
 }
 
