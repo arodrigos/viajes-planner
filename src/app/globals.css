@@ -1571,3 +1571,82 @@ body:has(.esqueleto) footer {
   display: grid;
   gap: var(--espacio-1);
 }
+
+/* b4 pegar-lista: cabecera y pie fijos, el cuerpo es lo único que se desplaza. */
+.hoja-pegar-fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgb(0 0 0 / 0.4);
+}
+
+.hoja-pegar {
+  position: relative;
+  width: 100%;
+  max-width: 40rem;
+  max-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--superficie);
+  color: var(--foreground);
+  border-radius: var(--radio-hoja) var(--radio-hoja) 0 0;
+}
+
+.hoja-pegar-cabecera,
+.hoja-pegar-pie {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-2);
+  padding: var(--espacio-2) var(--espacio-3);
+}
+
+.hoja-pegar-pie {
+  padding-bottom: calc(var(--espacio-2) + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--borde);
+}
+
+.hoja-pegar-cuerpo {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-2);
+  padding: 0 var(--espacio-3);
+}
+
+.campo-lista {
+  width: 100%;
+  max-height: 8lh;
+  overflow-y: auto;
+  resize: none;
+}
+
+.lista-resultado {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.lista-resultado li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--espacio-1);
+  overflow-wrap: anywhere;
+}
+
+.hoja-pegar-confirmar {
+  position: absolute;
+  inset: auto 0 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-2);
+  padding: var(--espacio-3);
+  background: var(--superficie);
+  border-top: 2px solid var(--borde);
+}

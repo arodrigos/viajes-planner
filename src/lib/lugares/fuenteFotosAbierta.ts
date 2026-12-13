@@ -4,6 +4,7 @@ import { userAgent } from "./fuenteAbierta";
 import type { CandidatoGeosearch, FuenteFotos, ResumenPaginaWikipedia } from "./tipos";
 import type { Foto } from "@/lib/plan/tipos";
 import { esUrlFotoValida, licenciaUrlSegura, normalizarUrlFoto } from "./urlFoto";
+import { senalDeTiempo } from "@/lib/red/timeout";
 
 // fot-ac1: lista blanca de licencias -- se compara contra LicenseShortName
 // tal cual lo devuelve Commons (p. ej. "CC BY-SA 4.0", "CC0 1.0", "Public
@@ -70,7 +71,7 @@ export function crearFuenteFotosAbierta(opciones: OpcionesFuenteFotosAbierta = {
   const reloj = opciones.reloj ?? relojReal;
 
   async function peticionConReintento(url: string): Promise<Response | null> {
-    const hacer = () => fetchImpl(url, { headers: { "User-Agent": userAgent() } });
+    const hacer = () => fetchImpl(url, { headers: { "User-Agent": userAgent() }, signal: senalDeTiempo() });
     try {
       let respuesta = await hacer();
       if (respuesta.status === 429 || respuesta.status >= 500) {
