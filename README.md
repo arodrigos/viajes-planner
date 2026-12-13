@@ -397,6 +397,23 @@ Solo cambia la etiqueta en el navegador; sin `?pruebas=1` el gancho no existe.
   pendiente. Al cerrar sesión y al eliminar el viaje se vacían la cola y el espejo
   (`src/lib/sinConexion/borrar.ts`). No toca el service worker.
 
+### Seguridad de la API y del navegador
+
+- `solicitar-codigo` y `verificar-codigo` validan el cuerpo con Zod (400
+  `peticion-invalida`) y no cuentan nunca el motivo de un error de
+  configuración. Un límite propio (1 solicitud por correo cada 60 s y 5 por
+  hora, tabla `solicitudes_codigo` con solo el HMAC del correo) responde igual
+  que una solicitud normal sin llamar a Supabase Auth.
+- Los ids de plan y de viaje que no son UUID responden 404 y un error
+  inesperado de una ruta, un 500 `{ error, mensaje }` genérico.
+- `next.config.ts` añade `nosniff`, `Referrer-Policy`,
+  `Content-Security-Policy: frame-ancestors 'none'` y `Permissions-Policy` a
+  todas las rutas.
+- Al verificar el código, el navegador guarda de quién son las copias y la
+  cola sin conexión (`viajes:usuario-copias`). Si entra otra persona, o no se
+  sabe de quién eran, se borran copias y operaciones pendientes, gastos
+  incluidos.
+
 ### Pedir el código de acceso: qué ve la persona y qué se registra
 
 `POST /api/acceso/solicitar-codigo` responde siempre el mismo `200` con el
@@ -464,11 +481,11 @@ Un trabajo nunca se queda «en curso». Cada toma gasta un intento (`max_intento
 ### Salud del despliegue
 
 `GET /api/salud` responde 200 si todo está en orden y 503 si no. Sin
-credencial (anónimo) hace una sola consulta ligera a la base y devuelve el
-estado básico: commit, Supabase, esquema, secretos que faltan y el último
-resultado del trabajador. Los bloques `relleno` y `google` y la pasada de
-alternativas solo salen con `Authorization: Bearer $CRON_SECRET`, que es lo
-que manda el toque diario. Con el secreto informa además de:
+credencial (anónimo) hace una sola consulta ligera a la base (mantiene
+despierto el proyecto) y devuelve solo `{ ok, commit }`. Con
+`Authorization: Bearer $CRON_SECRET`, que es lo que manda el toque diario, da
+el estado completo; un Bearer equivocado responde 401. Con el secreto
+informa de:
 
 - la conexión con Supabase y el esquema;
 - cuándo se vio por última vez al trabajador, su commit y su último

@@ -73,4 +73,21 @@ describe.skipIf(!SUPABASE_URL || !SERVICE_KEY)("crearTrabajoGeneracion (acceso-a
       .eq("usuario_id", usuario.user.id);
     expect(count).toBe(LIMITE_TRABAJOS_POR_HORA);
   });
+
+  // seg-ac7: contar e insertar son una sola función SQL con bloqueo por
+  // usuario; sin él, las 8 peticiones simultáneas pasarían todas el límite.
+  it("seg-ac7: 8 creaciones simultáneas de un usuario nuevo crean exactamente el límite", async () => {
+    const correo = `crear-simultaneo-${Date.now()}@ej.com`;
+    const { data, error } = await supabase.auth.admin.createUser({ email: correo, email_confirm: true });
+    if (error || !data.user) throw new Error(`No se pudo crear el usuario de prueba: ${error?.message}`);
+
+    const resultados = await Promise.all(
+      Array.from({ length: 8 }, () => crearTrabajoGeneracion(supabase, data.user.id, CRITERIOS_VALIDOS)),
+    );
+
+    expect(resultados.filter((r) => r.estado === "creado")).toHaveLength(LIMITE_TRABAJOS_POR_HORA);
+    expect(resultados.filter((r) => r.estado === "limite-superado")).toHaveLength(8 - LIMITE_TRABAJOS_POR_HORA);
+    const { count } = await supabase.from("trabajos").select("id", { count: "exact", head: true }).eq("usuario_id", data.user.id);
+    expect(count).toBe(LIMITE_TRABAJOS_POR_HORA);
+  });
 });
