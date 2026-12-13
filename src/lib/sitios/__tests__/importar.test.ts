@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
-import { analizarListaSitios, lineasQueQuedan, MAX_PENDIENTES } from "../importar";
+import { analizarListaSitios, contarPendientes, lineasQueQuedan, MAX_PENDIENTES } from "../importar";
 
 const ctx = (existentes: string[] = [], pendientes = 0) => ({ existentes, pendientes });
 
@@ -100,5 +100,25 @@ describe("analizarListaSitios con enlaces (enl-ac1)", () => {
   it("un enlace cuyo nombre ya existe es repetido", () => {
     const r = analizarListaSitios("https://www.google.com/maps/place/Torre+de+Bel%C3%A9m/@38.69,-9.21,17z", ctx(["torre de belém"]));
     expect(r.lineas[0].estado).toBe("repetido");
+  });
+});
+
+describe("contarPendientes (sit-ac1: contador «N de 20 pendientes»)", () => {
+  const propia = (id: string, estadoSitio?: "buscando" | "resuelto" | "no-encontrado" | "error") => ({ id, estadoSitio });
+
+  it("cuenta solo los que se están buscando, más los provisionales aún sin confirmar", () => {
+    const propias = [propia("a", "buscando"), propia("b", "resuelto"), propia("c", "no-encontrado"), propia("d", "buscando")];
+    expect(contarPendientes(propias, new Set(), {}, 0)).toBe(2);
+    expect(contarPendientes(propias, new Set(), {}, 2)).toBe(4);
+  });
+
+  it("al quitar un sitio baja, y al corregir uno ya resuelto vuelve a contar", () => {
+    const propias = [propia("a", "buscando"), propia("b", "resuelto")];
+    expect(contarPendientes(propias, new Set(["a"]), {}, 0)).toBe(0);
+    expect(contarPendientes(propias, new Set(), { b: "Otro nombre" }, 0)).toBe(2);
+  });
+
+  it("un sitio quitado y corregido a la vez no cuenta", () => {
+    expect(contarPendientes([propia("a", "resuelto")], new Set(["a"]), { a: "X" }, 0)).toBe(0);
   });
 });

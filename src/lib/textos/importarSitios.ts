@@ -1,7 +1,8 @@
-import type { EstadoLinea } from "@/lib/sitios/importar";
+import { MAX_PENDIENTES, type EstadoLinea } from "@/lib/sitios/importar";
 
 export const TEXTOS_IMPORTAR = {
   abrir: "Pegar una lista",
+  contador: (n: number) => `${n} de ${MAX_PENDIENTES} pendientes`,
   titulo: "Pegar una lista de sitios",
   cerrar: "Cerrar",
   etiquetaCampo: "Sitios, uno por línea",

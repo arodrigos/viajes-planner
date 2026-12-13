@@ -24,6 +24,7 @@ import type { Evento } from "@/lib/eventos/tipos";
 import { EventosDia } from "./SeccionEventos";
 import { AnadirSitio } from "./AnadirSitio";
 import { HojaPegarLista } from "./HojaPegarLista";
+import { contarPendientes } from "@/lib/sitios/importar";
 import { TEXTOS_IMPORTAR } from "@/lib/textos/importarSitios";
 import { useSitiosPropios } from "./useSitiosPropios";
 import { IconoFranja } from "./iconosFranja";
@@ -53,6 +54,7 @@ export function PanelDia({ dia: diaDelServidor, indice, etapa, destino, eventos,
   const [pegando, setPegando] = useState(false);
   // Los sitios propios de todo el plan: el tope de 20 pendientes y los repetidos no son por día.
   const propiasDelPlan = (diasPlan ?? [diaDelServidor]).flatMap((d) => d.paradas).filter((p) => p.propia);
+  const pendientes = contarPendientes(propiasDelPlan, sitios.quitados, sitios.corregidos, sitios.anadidos.length);
   const conSitios: DiaPublico = {
     ...diaServidor,
     paradas: diaServidor.paradas
@@ -522,6 +524,9 @@ export function PanelDia({ dia: diaDelServidor, indice, etapa, destino, eventos,
           <button type="button" className="boton" data-testid="abrir-pegar-lista" onClick={() => setPegando(true)}>
             <IconoClipboardList /> {TEXTOS_IMPORTAR.abrir}
           </button>
+          <p className="ayuda" data-testid="contador-pendientes" aria-live="polite">
+            {TEXTOS_IMPORTAR.contador(pendientes)}
+          </p>
         </div>
       )}
       {pegando && (
@@ -530,7 +535,7 @@ export function PanelDia({ dia: diaDelServidor, indice, etapa, destino, eventos,
           indiceDia={indice}
           version={version}
           existentes={propiasDelPlan.map((p) => p.nombre)}
-          pendientes={propiasDelPlan.filter((p) => p.estadoSitio === "buscando").length}
+          pendientes={pendientes}
           onCerrar={() => setPegando(false)}
           onImportado={onPlanActualizado}
         />
