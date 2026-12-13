@@ -15,6 +15,8 @@ export interface OperacionCola {
   intentos: number;
   estado: "pendiente" | "sin-sesion" | "rechazada";
   error?: string;
+  // Instante (ms) antes del cual no se reintenta: lo fija un Retry-After.
+  reintentarDesde?: number;
   // Contador monotónico: distingue una operación de su reemplazo mientras la
   // primera está en vuelo, aunque compartan clave y milisegundo.
   rev: number;
@@ -122,6 +124,27 @@ export function esperaMs(intentos: number): number {
   return Math.min(60, 2 ** Math.max(0, intentos - 1)) * 1000;
 }
 
+export type VeredictoRespuesta = "ok" | "reintentar" | "rechazada";
+
+// 408, 425, 429 y 5xx son fallos del momento: la operación sigue pendiente. El
+// resto de 4xx es una negativa del servidor y reintentar no la cambia.
+export function clasificarRespuesta(status: number): VeredictoRespuesta {
+  if (status >= 200 && status < 300) return "ok";
+  if (status === 408 || status === 425 || status === 429 || status >= 500) return "reintentar";
+  return status >= 400 ? "rechazada" : "reintentar";
+}
+
+const TOPE_RETRY_AFTER_MS = 60 * 60 * 1000;
+
+// Retry-After en segundos o como fecha HTTP; un valor basura se ignora.
+export function esperaRetryAfterMs(valor: string | null, ahora: number): number | undefined {
+  if (!valor) return undefined;
+  const v = valor.trim();
+  const ms = /^\d+$/.test(v) ? Number(v) * 1000 : Date.parse(v) - ahora;
+  if (!Number.isFinite(ms)) return undefined;
+  return Math.min(Math.max(ms, 0), TOPE_RETRY_AFTER_MS);
+}
+
 async function motivo(respuesta: Response): Promise<string | undefined> {
   try {
     const cuerpo = (await respuesta.json()) as { error?: unknown };
@@ -134,7 +157,7 @@ async function motivo(respuesta: Response): Promise<string | undefined> {
 let ultimaRev = 0;
 const siguienteRev = () => (ultimaRev = Math.max(ultimaRev + 1, Date.now()));
 
-export function crearColaSalida(nombre: string): ColaSalida {
+export function crearColaSalida(nombre: string, ahora: () => number = Date.now): ColaSalida {
   let almacen: Almacen | null = null;
   const escuchas = new Set<() => void>();
   const avisar = () => escuchas.forEach((cb) => cb());
@@ -168,6 +191,7 @@ export function crearColaSalida(nombre: string): ColaSalida {
     for (let i = 0; i < todas.length; i++) {
       const op = todas[i];
       if (op.estado === "rechazada") continue;
+      if (op.reintentarDesde !== undefined && op.reintentarDesde > ahora()) continue;
       let respuesta: Response | null = null;
       try {
         respuesta = await fetch(op.url, {
@@ -197,10 +221,16 @@ export function crearColaSalida(nombre: string): ColaSalida {
           if (vigente && vigente.rev === resto.rev && vigente.estado !== "rechazada") await a.poner({ ...vigente, estado: "sin-sesion" });
         }
         break;
-      } else if (respuesta && respuesta.status >= 400 && respuesta.status < 500) {
+      } else if (respuesta && clasificarRespuesta(respuesta.status) === "rechazada") {
         await a.poner({ ...actual, estado: "rechazada", intentos: actual.intentos + 1, error: await motivo(respuesta) });
       } else {
-        await a.poner({ ...actual, estado: "pendiente", intentos: actual.intentos + 1 });
+        const espera = respuesta ? esperaRetryAfterMs(respuesta.headers.get("retry-after"), ahora()) : undefined;
+        await a.poner({
+          ...actual,
+          estado: "pendiente",
+          intentos: actual.intentos + 1,
+          ...(espera !== undefined ? { reintentarDesde: ahora() + espera } : { reintentarDesde: undefined }),
+        });
       }
     }
     const pendientes = (await a.operaciones()).filter((o) => o.estado !== "rechazada").length;
