@@ -6,6 +6,19 @@ import { NOMBRE_MAX, NOMBRE_MIN, longitud } from "@/lib/plan/sitiosPropios";
 
 export const MAX_PENDIENTES = 20;
 
+// Sitios propios que aún se están buscando, contando lo que el usuario ya ha
+// hecho en pantalla y el servidor no ha confirmado (altas provisionales, quitados
+// y nombres corregidos). Es lo que cuenta contra el tope de MAX_PENDIENTES.
+export function contarPendientes(
+  propias: ReadonlyArray<{ id: string; estadoSitio?: string }>,
+  quitados: ReadonlySet<string>,
+  corregidos: Readonly<Record<string, string>>,
+  provisionales: number,
+): number {
+  const delServidor = propias.filter((p) => !quitados.has(p.id) && (p.estadoSitio === "buscando" || corregidos[p.id] !== undefined)).length;
+  return delServidor + provisionales;
+}
+
 export type EstadoLinea = "se-anade" | "repetido" | "muy-corto" | "muy-largo" | "enlace-corto" | "enlace-sin-nombre" | "no-cabe";
 
 export interface LineaAnalizada {

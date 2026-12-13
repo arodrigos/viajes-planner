@@ -50,6 +50,8 @@ test("pegar tres líneas con una repetida añade dos en una sola versión (sit-a
   const email = "ci-test-pegar-lista@example.com";
   const planId = await sembrar(supabase, email, "ac1");
   const { contexto, pagina } = await abrir(browser, email, planId);
+  // El contador de «Tus sitios» vive en el panel del día, detrás de la hoja.
+  await expect(pagina.getByTestId("contador-pendientes")).toHaveText("0 de 20 pendientes");
   await pagina.getByLabel("Sitios, uno por línea").fill("Castelo de São Jorge\nPastéis de Belém\ncastelo de são jorge");
   await expect(pagina.getByTestId("resumen-pegar")).toHaveText("2 se añaden · 1 no");
   await expect(pagina.getByTestId("resultado-lineas").locator("li")).toHaveCount(3);
@@ -62,6 +64,9 @@ test("pegar tres líneas con una repetida añade dos en una sola versión (sit-a
   await pagina.setViewportSize({ width: 360, height: 640 });
   await pagina.getByRole("button", { name: "Añadir 2 sitios" }).click();
   await expect(pagina.getByRole("dialog")).toBeHidden();
+  // sit-ac1-c1: tras añadir 2, el contador sube en 2 (los sitios siguen buscándose).
+  await expect(pagina.getByTestId("contador-pendientes")).toHaveText("2 de 20 pendientes");
+  await expect(pagina.getByTestId("contador-pendientes")).toBeVisible();
   expect(await propias(supabase, planId)).toEqual({ version: 4, nombres: ["Castelo de São Jorge", "Pastéis de Belém"] });
   await contexto.close();
 });
