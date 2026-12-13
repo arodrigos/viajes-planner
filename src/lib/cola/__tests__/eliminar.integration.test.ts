@@ -7,7 +7,7 @@ import { usuarioDePrueba, type UsuarioDePrueba } from "@/test-utils/sesiones";
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-// dat-ac3 (B9): la RPC eliminar_viaje borra y marca en una sola transacción.
+// dat-ac3 (B9): se marca primero y se borra después; si el borrado falla se desmarca (ver eliminar.test.ts).
 describe.skipIf(!SUPABASE_URL || !ANON_KEY)("eliminar_viaje (dat-ac3)", () => {
   const servicio = clienteDePrueba("servicio");
   const planes: string[] = [];
