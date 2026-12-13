@@ -29,17 +29,15 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: "error de configuración del servidor" }, { status: 500 });
   }
 
-  // La cookie de sesión solo se escribe sobre ESTA respuesta si el canje
-  // tiene éxito: los demás caminos devuelven una NextResponse distinta, así
+  // La cookie de sesión solo se escribe sobre la respuesta de éxito: se
+  // recogen aquí y los demás caminos devuelven una NextResponse sin ellas, así
   // que un fallo nunca puede dejar `Set-Cookie` puesto (cod-ac2).
-  const respuestaExito = NextResponse.json({ ok: true });
+  const cookiesDeSesion: Parameters<NextResponse["cookies"]["set"]>[] = [];
   const supabase = createServerClient(supabaseUrl, anon, {
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll: (cookiesToSet) => {
-        for (const { name, value, options } of cookiesToSet) {
-          respuestaExito.cookies.set(name, value, options);
-        }
+        for (const { name, value, options } of cookiesToSet) cookiesDeSesion.push([name, value, options]);
       },
     },
   });
@@ -48,7 +46,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
   switch (resultado.estado) {
     case "verificado":
-      return respuestaExito;
+      {
+        // El id (no es secreto: el propio usuario lo recibe en su sesión)
+        // permite al cliente saber si las copias locales son de otra persona (seg-ac6).
+        const respuesta = NextResponse.json({ ok: true, usuarioId: resultado.usuarioId });
+        for (const cookie of cookiesDeSesion) respuesta.cookies.set(...cookie);
+        return respuesta;
+      }
     case "codigo-incorrecto":
     case "correo-no-permitido":
       // unif-ac1/unif-ac2: un solo `return` para los dos estados -no dos

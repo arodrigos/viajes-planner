@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { ConfiguracionCorreosPermitidosVacia, correoPermitido } from "./allowlist";
 
 export type ResultadoVerificacionCodigo =
-  | { estado: "verificado" }
+  | { estado: "verificado"; usuarioId: string }
   | { estado: "codigo-incorrecto" }
   | { estado: "correo-no-permitido" }
   | { estado: "configuracion-invalida"; motivo: string };
@@ -33,7 +33,7 @@ export async function procesarVerificacionCodigo(
 
   if (!permitido) return { estado: "correo-no-permitido" };
 
-  const { error } = await supabase.auth.verifyOtp({ email: correo, token: codigo, type: "email" });
-  if (error) return { estado: "codigo-incorrecto" };
-  return { estado: "verificado" };
+  const { data, error } = await supabase.auth.verifyOtp({ email: correo, token: codigo, type: "email" });
+  if (error || !data?.user) return { estado: "codigo-incorrecto" };
+  return { estado: "verificado", usuarioId: data.user.id };
 }
