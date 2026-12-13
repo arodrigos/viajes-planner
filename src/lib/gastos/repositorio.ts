@@ -45,8 +45,9 @@ export async function existeGastoEnPlan(supabase: SupabaseClient, planId: string
 
 export class GastoDeOtroPlan extends Error {}
 
-export async function guardarGasto(supabase: SupabaseClient, planId: string, id: string, gasto: GastoEntrada): Promise<void> {
-  const { error } = await supabase.rpc("guardar_gasto", {
+// Devuelve false cuando la edición es más vieja que lo guardado y se descarta.
+export async function guardarGasto(supabase: SupabaseClient, planId: string, id: string, gasto: GastoEntrada): Promise<boolean> {
+  const { data, error } = await supabase.rpc("guardar_gasto_aplicado", {
     p_plan_id: planId,
     p_id: id,
     p_importe: gasto.importe_centimos,
@@ -59,6 +60,7 @@ export async function guardarGasto(supabase: SupabaseClient, planId: string, id:
     if (error.message.includes("gasto-de-otro-plan")) throw new GastoDeOtroPlan();
     throw new Error(`No se pudo guardar el gasto: ${error.message}`);
   }
+  return data === true;
 }
 
 // Idempotente: borrar lo que no existe no es un error.

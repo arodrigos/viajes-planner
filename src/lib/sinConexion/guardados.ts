@@ -62,3 +62,26 @@ export async function limpiarDatosDeOtroUsuario(usuarioId: string): Promise<void
     // Igual que arriba: la siguiente verificación volverá a limpiar todo.
   }
 }
+
+export interface CopiaPlan {
+  plan: unknown;
+  leidoEn: string | null;
+}
+
+// Misma caché que la lista: con la sesión caducada el plan sigue siendo
+// legible desde ella aunque el servidor conteste 401.
+export async function leerCopiaPlan(id: string): Promise<CopiaPlan | null> {
+  if (typeof caches === "undefined" || !(await caches.has(CACHE_DATOS))) return null;
+  const cache = await caches.open(CACHE_DATOS);
+  for (const peticion of await cache.keys()) {
+    if (idDeClavePlan(peticion.url) !== id) continue;
+    try {
+      const respuesta = await cache.match(peticion);
+      if (!respuesta) return null;
+      return { plan: await respuesta.json(), leidoEn: respuesta.headers.get("x-plan-leido-en") };
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
