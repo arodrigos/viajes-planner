@@ -62,3 +62,31 @@ export function validarPlan(data: unknown): ResultadoValidacion {
   const errores = [...erroresEstructurales, ...erroresRelacion];
   return { valido: errores.length === 0, errores };
 }
+
+// El plan de una ciudad debe cubrir exactamente los días pedidos: si el
+// modelo devuelve 3 días para un viaje del 14 al 17, guardarlo dejaría el
+// viaje «en curso» con huecos (B2). Se calcula con UTC para evitar saltos
+// de horario de verano.
+export function validarPlanGuardable(
+  plan: Plan,
+  criterios: { fechas: { modo: string; inicio?: string; fin?: string }; dias?: number },
+): ErrorValidacion[] {
+  const dia = (s: string) => Date.parse(`${s}T00:00:00Z`);
+  const f = criterios.fechas;
+  let esperados: string[] | null = null;
+  if (f.modo === "fechas" && f.inicio && f.fin) {
+    const n = Math.round((dia(f.fin) - dia(f.inicio)) / 86_400_000) + 1;
+    esperados = Array.from({ length: n }, (_, k) =>
+      new Date(dia(f.inicio as string) + k * 86_400_000).toISOString().slice(0, 10),
+    );
+  }
+  const cuantos = esperados ? esperados.length : criterios.dias;
+  const err = (mensaje: string): ErrorValidacion[] => [{ ruta: "/dias", mensaje }];
+  if (cuantos !== undefined && plan.dias.length !== cuantos) {
+    return err(`el plan tiene ${plan.dias.length} días y se pidieron ${cuantos} días`);
+  }
+  if (esperados && plan.dias.some((d, k) => d.fecha !== esperados[k])) {
+    return err(`las fechas del plan no son los ${esperados.length} días consecutivos pedidos (${esperados[0]} a ${esperados[esperados.length - 1]})`);
+  }
+  return [];
+}

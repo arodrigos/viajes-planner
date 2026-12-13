@@ -16,31 +16,36 @@ import { borrarReservasDelPlan } from "@/lib/reservas/repositorio";
 //
 // res-ac6, gas-ac6: lo único que SÍ se borra de verdad son las reservas y los
 // gastos y marcas de preparativos del viaje (datos personales nuevos: localizador, horas, hotel, importes). Un ON DELETE CASCADE hacia
-// planes nunca salta con el borrado marcado, así que se borran aquí, ANTES de
-// marcar: si el borrado falla, el viaje sigue vivo y se puede reintentar.
+// planes nunca salta con el borrado marcado, así que se borran aquí.
+//
+// B9: primero se MARCA y después se borra. Antes era al revés y, si el marcado
+// fallaba, quedaba un viaje vivo sin sus datos. Si el borrado falla, se
+// desmarca para que el viaje siga entero y se pueda reintentar. No es una
+// transacción SQL a propósito: el job que aplica las migraciones rechaza todo
+// `delete from`, así que una función que borrase no llegaría a la base.
+// atajo: si fallan el borrado y el desmarcado a la vez, el viaje queda oculto
+// con sus datos intactos (no se pierde ni se expone nada); arreglarlo a mano.
 export async function eliminarViaje(supabase: SupabaseClient, trabajoId: string, usuarioId: string): Promise<boolean> {
-  const { data: trabajo, error: errorLectura } = await supabase
-    .from("trabajos")
-    .select("plan_id")
-    .eq("id", trabajoId)
-    .eq("usuario_id", usuarioId)
-    .is("eliminado_en", null)
-    .maybeSingle();
-  if (errorLectura) throw new Error(`No se pudo eliminar el viaje: ${errorLectura.message}`);
-  if (!trabajo) return false;
-  if (trabajo.plan_id) {
-    await borrarReservasDelPlan(supabase, trabajo.plan_id as string);
-    await borrarGastosDelPlan(supabase, trabajo.plan_id as string);
-    await borrarMarcasDelPlan(supabase, trabajo.plan_id as string);
-  }
   const { data, error } = await supabase
     .from("trabajos")
     .update({ eliminado_en: new Date().toISOString() })
     .eq("id", trabajoId)
     .eq("usuario_id", usuarioId)
     .is("eliminado_en", null)
-    .select("id")
+    .select("id, plan_id")
     .maybeSingle();
   if (error) throw new Error(`No se pudo eliminar el viaje: ${error.message}`);
-  return data !== null;
+  if (!data) return false;
+  const planId = data.plan_id as string | null;
+  if (planId) {
+    try {
+      await borrarReservasDelPlan(supabase, planId);
+      await borrarGastosDelPlan(supabase, planId);
+      await borrarMarcasDelPlan(supabase, planId);
+    } catch (causa) {
+      await supabase.from("trabajos").update({ eliminado_en: null }).eq("id", trabajoId).eq("usuario_id", usuarioId);
+      throw causa;
+    }
+  }
+  return true;
 }
