@@ -272,6 +272,7 @@ export function VistaPlan({ id }: { id: string }) {
             onRegenerado={(trabajoId) => router.push(`/trabajos/${trabajoId}`)}
             onCiudadGuardada={() => setRecargarContador((n) => n + 1)}
             soloLectura={soloLectura}
+            dia={dia}
           />
           <AvisoRed copiaDe={lectura?.leidoEn ? new Date(lectura.leidoEn) : null} esCopia={esCopia} pendientes={pendientes} alSubirAhora={subirTodo} />
           {!esCopia && lectura?.leidoEn ? <EstadoCopia planId={id} leidoEn={lectura.leidoEn} /> : null}

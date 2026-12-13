@@ -19,6 +19,7 @@ const PERMITIDOS = new Set([
   "src/lib/db/cliente.ts",
   "src/lib/db/clienteDePrueba.ts",
   "src/lib/auth/sesion.ts",
+  "src/lib/auth/sesionServidor.ts",
   "src/middleware.ts",
   "src/app/api/acceso/verificar-codigo/manejador.ts",
   "src/app/api/auth/cerrar-sesion/manejador.ts",

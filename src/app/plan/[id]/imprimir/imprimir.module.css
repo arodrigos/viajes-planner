@@ -1,0 +1,215 @@
+/* Pantalla: la hoja sigue el tema; la barra va fija abajo (pulgar) en móvil y
+   arriba desde 600 px. Papel: blanco y negro, sin barra ni pie de la app. */
+.pagina {
+  width: 100%;
+  max-width: var(--ancho-contenido);
+  margin: 0 auto;
+  padding: var(--espacio-4);
+  /* La barra va después de la hoja y pegajosa abajo: siempre dentro del
+     viewport y, al llegar al final, queda tras la última parada en vez de
+     encima. Sin altura supuesta: crece con la ayuda y el plan B. */
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-4);
+}
+
+.barra {
+  position: sticky;
+  bottom: 0;
+  order: 2;
+  z-index: 10;
+  margin: 0 calc(-1 * var(--espacio-4));
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-2);
+  padding: var(--espacio-3) var(--espacio-4);
+  padding-bottom: calc(var(--espacio-3) + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--borde);
+  background: var(--background);
+}
+
+.volver,
+.selector a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-2);
+  min-height: var(--objetivo-tactil);
+  color: var(--foreground);
+}
+
+.selector {
+  display: flex;
+  gap: var(--espacio-2);
+}
+
+.selector a {
+  flex: 1;
+  justify-content: center;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-medio);
+  padding: 0 var(--espacio-3);
+}
+
+.selector a[aria-current="page"] {
+  border-color: var(--foco);
+  background: var(--superficie);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.acciones {
+  display: flex;
+  gap: var(--espacio-2);
+}
+
+.acciones button {
+  flex: 1;
+  min-height: var(--objetivo-tactil);
+}
+
+.ayuda {
+  margin: 0;
+  font-size: var(--texto-pequeno);
+  color: var(--texto-suave);
+}
+
+@media (min-width: 600px) {
+  /* Arriba y en el flujo (sticky): una barra fija con altura supuesta tapaba
+     el título cuando la ayuda ocupaba una línea más. */
+  .barra {
+    order: 0;
+    top: 0;
+    bottom: auto;
+    margin: 0;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    border-top: 0;
+    border-bottom: 1px solid var(--borde);
+    padding-bottom: var(--espacio-3);
+    margin-bottom: var(--espacio-4);
+  }
+
+  .selector {
+    flex: 1;
+  }
+
+  .acciones {
+    min-width: 12rem;
+  }
+
+  .ayuda {
+    flex-basis: 100%;
+  }
+}
+
+.hoja {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-6);
+}
+
+.cabecera h1 {
+  margin: 0;
+  font-size: var(--impresion-titulo);
+}
+
+.pie {
+  margin: 0;
+  color: var(--texto-suave);
+  font-size: var(--texto-pequeno);
+}
+
+.dia h2 {
+  font-size: var(--texto-h2);
+  border-bottom: 2px solid currentColor;
+  padding-bottom: var(--espacio-1);
+}
+
+.reservas,
+.paradas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.reservas li {
+  font-size: var(--impresion-dato);
+  margin-bottom: var(--espacio-2);
+}
+
+.paradas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-3);
+}
+
+.parada {
+  display: flex;
+  gap: var(--espacio-3);
+  break-inside: avoid;
+}
+
+.hora {
+  flex: none;
+  min-width: 4.5em;
+  font-size: var(--impresion-hora);
+  font-weight: 700;
+}
+
+.nombre {
+  font-size: var(--impresion-nombre);
+  font-weight: 700;
+}
+
+.dato {
+  margin: 0;
+  font-size: var(--impresion-dato);
+  overflow-wrap: anywhere;
+}
+
+.dato svg {
+  vertical-align: text-bottom;
+}
+
+.vacio {
+  font-size: var(--impresion-dato);
+}
+
+/* El pie y el resto del chrome de la app no van al papel. Los selectores
+   globales cuelgan de la hoja para no afectar a ninguna otra pantalla. */
+@media print {
+  @page {
+    /* @page no admite var(): el margen es literal. */
+    size: A4 portrait;
+    margin: 15mm;
+  }
+
+  :global(body):has(.hoja) :global(footer),
+  .barra {
+    display: none;
+  }
+
+  .pagina {
+    max-width: none;
+    padding: 0;
+  }
+
+  .hoja,
+  .hoja * {
+    color: var(--impresion-tinta);
+    background: var(--impresion-papel);
+  }
+
+  .dia + .dia {
+    break-before: page;
+  }
+
+  .dia h2 {
+    break-after: avoid;
+  }
+
+  .hoja a {
+    text-decoration: none;
+  }
+}
