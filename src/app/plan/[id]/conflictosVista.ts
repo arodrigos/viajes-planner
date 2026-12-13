@@ -39,7 +39,7 @@ export function diaParaConflictos(dia: DiaPublico, forzados: Readonly<Record<str
       franja_id: p.franja_id,
       duracion_min: p.duracion_min ?? m.fin - m.inicio,
       ...(p.coordenadas ? { coordenadas: p.coordenadas } : {}),
-      ...(!regla ? {} : { lugar: { etiquetas: { opening_hours: regla, ...(forzado ? (forzado.check_date ? { check_date_opening_hours: forzado.check_date } : {}) : p.horario?.fuenteOsm?.comprobadoEn ? { check_date_opening_hours: p.horario.fuenteOsm.comprobadoEn } : {}) } } }),
+      ...(!regla ? {} : { lugar: { etiquetas: { opening_hours: regla, ...(p.horario?.fuenteOsm?.codigoPais ? { codigo_pais: p.horario.fuenteOsm.codigoPais } : {}), ...(forzado ? (forzado.check_date ? { check_date_opening_hours: forzado.check_date } : {}) : p.horario?.fuenteOsm?.comprobadoEn ? { check_date_opening_hours: p.horario.fuenteOsm.comprobadoEn } : {}) } } }),
     });
   }
   const franjas = dia.franjas.flatMap((f) => {
@@ -63,7 +63,7 @@ export function diasParaArreglos(dias: readonly DiaPublico[], forzados: Readonly
         paradas: dia.paradas.map((p) => {
           const alternativas = (d.paradas.find((x) => x.id === p.id)?.alternativas ?? []).flatMap((a): AlternativaArreglable[] =>
             a.id && a.fuenteOsm && a.coordenadas && a.duracion_min
-              ? [{ id: a.id, nombre: a.nombre, duracion_min: a.duracion_min, coordenadas: a.coordenadas, opening_hours: a.fuenteOsm.regla, ...(a.fuenteOsm.comprobadoEn ? { check_date: a.fuenteOsm.comprobadoEn } : {}) }]
+              ? [{ id: a.id, nombre: a.nombre, duracion_min: a.duracion_min, coordenadas: a.coordenadas, opening_hours: a.fuenteOsm.regla, ...(a.fuenteOsm.codigoPais ? { codigo_pais: a.fuenteOsm.codigoPais } : {}), ...(a.fuenteOsm.comprobadoEn ? { check_date: a.fuenteOsm.comprobadoEn } : {}) }]
               : [],
           );
           return alternativas.length > 0 ? { ...p, alternativas } : p;
