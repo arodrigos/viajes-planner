@@ -1,5 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { esUuid } from "@/lib/gastos/validar";
 import { borrarGastosDelPlan } from "@/lib/gastos/repositorio";
 import { borrarMarcasDelPlan } from "@/lib/preparativos/repositorio";
 import { borrarReservasDelPlan } from "@/lib/reservas/repositorio";
@@ -19,6 +20,7 @@ import { borrarReservasDelPlan } from "@/lib/reservas/repositorio";
 // planes nunca salta con el borrado marcado, así que se borran aquí, ANTES de
 // marcar: si el borrado falla, el viaje sigue vivo y se puede reintentar.
 export async function eliminarViaje(supabase: SupabaseClient, trabajoId: string, usuarioId: string): Promise<boolean> {
+  if (!esUuid(trabajoId)) return false;
   const { data: trabajo, error: errorLectura } = await supabase
     .from("trabajos")
     .select("plan_id")

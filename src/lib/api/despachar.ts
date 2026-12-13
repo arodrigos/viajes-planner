@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { mensajeAcotado } from "@/lib/mensajeAcotado";
 
 // Despachador de rutas de API: Vercel empaqueta cada route.ts como una función
 // aparte (con el runtime de Next dentro, decenas de MB), así que las rutas se
@@ -40,7 +41,16 @@ export async function despachar(tabla: Tabla, request: NextRequest, metodo: Meto
     if (!params) continue;
     const mod = await modulo();
     const manejador = mod[metodo];
-    if (manejador) return manejador(request, { params: Promise.resolve(params) } as never);
+    if (manejador) {
+      try {
+        return await manejador(request, { params: Promise.resolve(params) } as never);
+      } catch (fallo) {
+        // seg-ac3: lo que lance un manejador (p. ej. un error de PostgREST) va al
+        // log; hacia fuera, un cuerpo fijo sin texto del fallo.
+        console.error(`${metodo} ${pathname}:`, mensajeAcotado(fallo).replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, "<id>"));
+        return NextResponse.json({ error: "interno", mensaje: "No se ha podido completar la operación." }, { status: 500 });
+      }
+    }
     // Igual que Next con un route.ts que no exporta el método.
     const permitidos = METODOS.filter((m) => mod[m]).join(", ");
     return new NextResponse(null, { status: 405, headers: { Allow: permitidos } });
