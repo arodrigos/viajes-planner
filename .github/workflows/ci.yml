@@ -300,6 +300,9 @@ jobs:
             -d '{"p_usuario": "00000000-0000-4000-8000-0000000000c3", "p_clave": "x"}')
           echo "rpc/registrar_obsoleto_google con clave anónima: HTTP $codigo"
           [ "$codigo" != "200" ]
+      # dat-ac3 (B9): el fallo forzado dentro de eliminar_viaje no pierde datos.
+      - name: eliminar_viaje atómico (dat-ac3)
+        run: BD_URL="$SUPABASE_DB_URL" bash scripts/verificar-bd-prueba.sh eliminar
       # dat-ac2..dat-ac5: reordenar_dia_plan contra Postgres real, y solo
       # service_role llega a ella (también por la puerta real, PostgREST).
       - name: reordenar_dia_plan (dat-ac2, dat-ac3, dat-ac4, dat-ac5, orc-ac1)

@@ -49,8 +49,8 @@ describe.skipIf(!SUPABASE_URL || !SERVICE_KEY)("trabajador: un trabajo nunca se 
     carpetas.splice(0).forEach((c) => rmSync(c, { recursive: true, force: true }));
   });
 
-  async function sembrar(): Promise<string> {
-    const { data, error } = await supabase.from("trabajos").insert({ tipo: "generacion", criterios: CRITERIOS }).select("id").single();
+  async function sembrar(criterios: CriteriosViaje = CRITERIOS): Promise<string> {
+    const { data, error } = await supabase.from("trabajos").insert({ tipo: "generacion", criterios }).select("id").single();
     if (error || !data) throw new Error(`No se pudo sembrar: ${error?.message}`);
     return data.id as string;
   }
@@ -119,6 +119,39 @@ describe.skipIf(!SUPABASE_URL || !SERVICE_KEY)("trabajador: un trabajo nunca se 
     const fila = await leer(id);
     expect(fila).toMatchObject({ estado: "fallido", motivo_fallo: "plan-invalido", intentos: 1 });
     expect(fila?.fallado_en).not.toBeNull();
+  });
+
+  // dat-ac1: un JSON bien formado que no cubre los días pedidos no se guarda.
+  const CRITERIOS_14_17: CriteriosViaje = { ...CRITERIOS, fechas: { modo: "fechas", inicio: "2027-06-14", fin: "2027-06-17" }, dias: 4 };
+  const respuestaConFechas = (fechas: string[]) =>
+    JSON.stringify({
+      dias: fechas.map((fecha) => ({
+        fecha,
+        paradas: [{ franja_id: "manana", nombre: "Catedral de Sevilla", descripcion: "Visita guiada", duracion_min: 90, prioridad: 80 }],
+      })),
+    });
+
+  it.each([
+    ["3 días para un viaje del 14 al 17", ["2027-06-14", "2027-06-15", "2027-06-16"]],
+    ["4 días con fechas que no son las pedidas", ["2027-06-20", "2027-06-21", "2027-06-22", "2027-06-23"]],
+  ])("dat-ac1: %s deja fallido con plan-invalido al primer intento y sin plan guardado", async (_titulo, fechas) => {
+    const id = await sembrar(CRITERIOS_14_17);
+    let llamadas = 0;
+    const ejecutor: EjecutorModelo = {
+      invocar: async () => {
+        llamadas += 1;
+        return { texto: respuestaConFechas(fechas) };
+      },
+    };
+    await tomarSiguienteTrabajo(supabase, "w");
+    const r = await procesarTrabajo(supabase, { id, plan_id: null, criterios: CRITERIOS_14_17, intentos: 1, max_intentos: 3 }, { ejecutor, directorio: tmpdir(), fuenteLugares: FUENTE_LUGARES_SIN_RED, tomadoPor: "w" });
+    expect(r.estado).toBe("fallido");
+    // El único reintento es el de corregir al modelo dentro de la misma pasada.
+    expect(llamadas).toBe(2);
+    const fila = await leer(id);
+    expect(fila).toMatchObject({ estado: "fallido", motivo_fallo: "plan-invalido", intentos: 1 });
+    const { count } = await supabase.from("planes").select("id", { count: "exact", head: true });
+    expect(count).toBe(0);
   });
 
   it("cola-ac3: un E2BIG es definitivo (datos-invalidos) al primer intento", async () => {

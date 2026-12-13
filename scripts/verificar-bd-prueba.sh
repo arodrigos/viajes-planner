@@ -5,7 +5,7 @@
 # la base se queda como estaba, así que se puede lanzar también contra una
 # que ya tenga datos (por eso los asertos son deltas y no valores absolutos).
 #
-# Uso: BD_URL=postgresql://... bash scripts/verificar-bd-prueba.sh [relleno|cupo|permisos|lugares|obsoleto|orden|choque|privilegios]
+# Uso: BD_URL=postgresql://... bash scripts/verificar-bd-prueba.sh [relleno|cupo|permisos|lugares|obsoleto|orden|choque|privilegios|eliminar]
 # Sin argumento comprueba estado_relleno() y estado_relleno_motivos(); `cupo` y `permisos` son los casos
 # del controlador de cupo de Google (ctl-ac1 y ctl-ac2).
 set -euo pipefail
@@ -685,6 +685,45 @@ SQL
   echo "OK: anon y authenticated sin privilegios en viajes_planner ($n_rel relaciones, $n_seq secuencias, $n_fun rutinas)"
 }
 
+# dat-ac3 (B9): si el marcado del viaje falla DENTRO de la transacción de
+# eliminar_viaje, los borrados previos de reservas, gastos y marcas se
+# deshacen. El fallo se provoca con un trigger que rompe el update de
+# trabajos, justo la última sentencia de la función.
+eliminar() {
+  local plan="vbd-elim-$$" usuario="00000000-0000-4000-8000-0000000000e1"
+  limpiar() {
+    psql "$BD_URL" -q -c "drop trigger if exists vbd_romper_marcado on viajes_planner.trabajos; drop function if exists viajes_planner.vbd_romper_marcado(); delete from viajes_planner.planes where id like 'vbd-elim-%'; delete from auth.users where id = '$usuario'" >/dev/null 2>&1 || true
+  }
+  trap limpiar EXIT
+  psql "$BD_URL" -v ON_ERROR_STOP=1 -q <<SQL
+set search_path = viajes_planner, public, extensions;
+insert into auth.users (id, email) values ('$usuario', 'vbd-elim@example.com');
+insert into planes (id, destino) values ('$plan', 'Destino de control');
+insert into trabajos (plan_id, tipo, estado, usuario_id) values ('$plan', 'generacion', 'completado', '$usuario');
+insert into reservas (plan_id, tipo, sentido, fecha_inicio, origen, destino) values ('$plan', 'vuelo', 'ida', '2027-03-05', 'MAD', 'LIS');
+insert into gastos (id, plan_id, importe_centimos, categoria, fecha, actualizado_cliente) values (gen_random_uuid(), '$plan', 500, 'entradas', '2027-03-05', now());
+insert into preparativos_marcas (plan_id, elemento, estado, actualizado_cliente) values ('$plan', 'pasaporte', 'hecho', now());
+create function viajes_planner.vbd_romper_marcado() returns trigger language plpgsql as \$f\$
+begin raise exception 'fallo forzado del marcado'; end \$f\$;
+create trigger vbd_romper_marcado before update on viajes_planner.trabajos
+  for each row when (new.plan_id = '$plan') execute function viajes_planner.vbd_romper_marcado();
+SQL
+  local fallo
+  fallo=$(psql "$BD_URL" -tAc "select viajes_planner.eliminar_viaje((select id from viajes_planner.trabajos where plan_id = '$plan'), '$usuario')" 2>&1 || true)
+  echo "$fallo" | grep -q "fallo forzado del marcado" || { echo "eliminar: esperaba el fallo forzado y salió: $fallo" >&2; exit 1; }
+  local quedan
+  quedan=$(psql "$BD_URL" -tAc "select (select count(*) from viajes_planner.reservas where plan_id = '$plan') || ',' || (select count(*) from viajes_planner.gastos where plan_id = '$plan') || ',' || (select count(*) from viajes_planner.preparativos_marcas where plan_id = '$plan') || ',' || (select count(*) from viajes_planner.trabajos where plan_id = '$plan' and eliminado_en is null)")
+  [ "$quedan" = "1,1,1,1" ] || { echo "eliminar: tras el fallo debían quedar reservas,gastos,marcas,trabajo sin marcar = 1,1,1,1 y hay $quedan" >&2; exit 1; }
+  # Sin el fallo, todo se va junto.
+  psql "$BD_URL" -v ON_ERROR_STOP=1 -q -c "drop trigger vbd_romper_marcado on viajes_planner.trabajos"
+  local bien
+  bien=$(psql "$BD_URL" -tAc "select viajes_planner.eliminar_viaje((select id from viajes_planner.trabajos where plan_id = '$plan'), '$usuario')")
+  [ "$bien" = "t" ] || { echo "eliminar: sin fallo esperaba true y salió: $bien" >&2; exit 1; }
+  quedan=$(psql "$BD_URL" -tAc "select (select count(*) from viajes_planner.reservas where plan_id = '$plan') || ',' || (select count(*) from viajes_planner.gastos where plan_id = '$plan') || ',' || (select count(*) from viajes_planner.preparativos_marcas where plan_id = '$plan') || ',' || (select count(*) from viajes_planner.trabajos where plan_id = '$plan' and eliminado_en is not null)")
+  [ "$quedan" = "0,0,0,1" ] || { echo "eliminar: tras el éxito esperaba 0,0,0,1 y hay $quedan" >&2; exit 1; }
+  echo "OK: eliminar_viaje es atómico (con fallo forzado no se pierde nada; sin él, todo se borra y se marca)"
+}
+
 case "$modo" in
   relleno) relleno ;;
   cupo) cupo ;;
@@ -694,5 +733,6 @@ case "$modo" in
   orden) orden ;;
   choque) choque ;;
   privilegios) privilegios ;;
-  *) echo "Modo desconocido: $modo (relleno, cupo, permisos, lugares, obsoleto, orden, choque o privilegios)" >&2; exit 2 ;;
+  eliminar) eliminar ;;
+  *) echo "Modo desconocido: $modo (relleno, cupo, permisos, lugares, obsoleto, orden, choque, privilegios o eliminar)" >&2; exit 2 ;;
 esac
