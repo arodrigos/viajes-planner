@@ -54,6 +54,10 @@ licencia compartir igual. Las reglas que impone al código están en
   quitar el sitio. Como mucho 20 sitios esperando búsqueda a la vez. La nota
   es privada: no sale a ningún servicio externo ni al modelo, pero sí va al
   `.ics` del calendario y la ve quien tenga acceso al plan.
+- **Pegar una lista** de sitios en un día (un sitio por línea, hasta 20
+  pendientes en total): la vista previa dice por línea si se añade o por qué
+  no (repetido, muy corto o largo, enlace corto); se añaden todos en una sola
+  versión del plan mediante `importar_sitios_propios` (migración 041).
   Si no se ha podido identificar la ciudad, se puede decir a mano.
 - **Compartir en solo lectura**: el dueño invita desde la sección
   «Compartir» del plan a correos que ya están en `CORREOS_PERMITIDOS` (hasta

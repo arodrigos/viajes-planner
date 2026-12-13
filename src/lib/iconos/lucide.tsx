@@ -206,6 +206,19 @@ export function IconoTriangleAlert({ tamano = 20 }: { tamano?: number }) {
   );
 }
 
+export function IconoClipboardList({ tamano = 20 }: { tamano?: number }) {
+  return (
+    <Lucide nombre="clipboard-list" tamano={tamano}>
+      <rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
+      <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+      <path d="M12 11h4" />
+      <path d="M12 16h4" />
+      <path d="M8 11h.01" />
+      <path d="M8 16h.01" />
+    </Lucide>
+  );
+}
+
 export function IconoWifiOff({ tamano = 20 }: { tamano?: number }) {
   return (
     <Lucide nombre="wifi-off" tamano={tamano}>
@@ -216,6 +229,14 @@ export function IconoWifiOff({ tamano = 20 }: { tamano?: number }) {
       <path d="M2 8.82a15 15 0 0 1 4.177-2.643" />
       <path d="M22 8.82a15 15 0 0 0-11.288-3.764" />
       <path d="m2 2 20 20" />
+    </Lucide>
+  );
+}
+
+export function IconoCheck({ tamano = 20 }: { tamano?: number }) {
+  return (
+    <Lucide nombre="check" tamano={tamano}>
+      <path d="M20 6 9 17l-5-5" />
     </Lucide>
   );
 }

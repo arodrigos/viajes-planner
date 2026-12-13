@@ -18,6 +18,7 @@ import * as sustituir from "../plan/[id]/paradas/[paradaId]/sustituir/manejador"
 import * as regenerar from "../plan/[id]/regenerar/manejador";
 import * as sitios from "../plan/[id]/sitios/manejador";
 import * as sitio from "../plan/[id]/sitios/[idExterno]/manejador";
+import * as importarSitios from "../plan/[id]/sitios/importar/manejador";
 import * as visitas from "../plan/[id]/visitas/manejador";
 import * as viaje from "../viajes/[id]/manejador";
 
@@ -84,6 +85,7 @@ describe.skipIf(!SUPABASE_URL || !ANON_KEY)("matriz de roles por ruta (cmd-ac4)"
     { nombre: "POST visitas", metodo: "POST", url: (p) => `/api/plan/${p.planId}/visitas`, cuerpo: { parada_id: "a" }, manejador: visitas.POST as Manejador, params: plan, lectura: false },
     { nombre: "DELETE visitas", metodo: "DELETE", url: (p) => `/api/plan/${p.planId}/visitas`, cuerpo: { parada_id: "a" }, manejador: visitas.DELETE as Manejador, params: plan, lectura: false },
     { nombre: "POST sitios", metodo: "POST", url: (p) => `/api/plan/${p.planId}/sitios`, cuerpo: { dia: 0, nombre: "Casa Fassi", version_base: 1 }, manejador: sitios.POST as Manejador, params: plan, lectura: false },
+    { nombre: "POST importar sitios", metodo: "POST", url: (p) => `/api/plan/${p.planId}/sitios/importar`, cuerpo: { version_base: 1, texto: "Casa Fassi" }, manejador: importarSitios.POST as Manejador, params: plan, lectura: false },
     { nombre: "PATCH sitio", metodo: "PATCH", url: (p) => `/api/plan/${p.planId}/sitios/propia-0001`, cuerpo: { nombre: "Otro", version_base: 1 }, manejador: sitio.PATCH as Manejador, params: (p) => ({ id: p.planId, idExterno: "propia-0001" }), lectura: false },
     { nombre: "DELETE sitio", metodo: "DELETE", url: (p) => `/api/plan/${p.planId}/sitios/propia-0001?version_base=1`, manejador: sitio.DELETE as Manejador, params: (p) => ({ id: p.planId, idExterno: "propia-0001" }), lectura: false },
     { nombre: "GET miembros", metodo: "GET", url: (p) => `/api/plan/${p.planId}/miembros`, manejador: miembros.GET as Manejador, params: plan, lectura: false },
@@ -152,6 +154,7 @@ describe.skipIf(!SUPABASE_URL || !ANON_KEY)("matriz de roles por ruta (cmd-ac4)"
       "plan/[id]/gastos/[gastoId]/route.ts",
       "plan/[id]/sitios/route.ts",
       "plan/[id]/sitios/[idExterno]/route.ts",
+      "plan/[id]/sitios/importar/route.ts",
       "plan/[id]/visitas/route.ts",
       "viajes/[id]/route.ts",
     ].sort();
