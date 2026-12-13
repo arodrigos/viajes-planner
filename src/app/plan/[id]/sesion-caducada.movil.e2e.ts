@@ -64,8 +64,19 @@ test("con la sesión caducada y copia guardada, el plan se ve con aviso y enlace
   await pagina.goto(`/plan/${planId}?dia=999`);
   const aviso = pagina.getByTestId("aviso-sesion");
   await expect(aviso).toContainText("Tu sesión ha caducado");
+  await expect(aviso).toContainText(/Estás viendo la copia guardada del \d{1,2} de \p{L}+\./u);
   await expect(aviso.getByRole("link", { name: "Entrar de nuevo" })).toBeVisible();
   await expect(pagina.getByRole("heading", { level: 1 })).toBeVisible();
+  // cli-ac3: entero en el viewport y entre la cabecera y el carril de días.
+  const caja = await aviso.boundingBox();
+  const cabecera = await pagina.locator("header.cabecera-plan").boundingBox();
+  const carril = await pagina.getByRole("navigation", { name: "Días del viaje" }).boundingBox();
+  if (!caja || !cabecera || !carril) throw new Error("falta la caja de la cabecera, el aviso o el carril");
+  expect(caja.y).toBeGreaterThanOrEqual(cabecera.y + cabecera.height - 1);
+  expect(caja.y + caja.height).toBeLessThanOrEqual(carril.y + 1);
+  expect(caja.y + caja.height).toBeLessThanOrEqual(640);
+  expect(caja.x).toBeGreaterThanOrEqual(0);
+  expect(caja.x + caja.width).toBeLessThanOrEqual(360);
   expect(errores).toEqual([]);
   await enTodosLosTamanos(pagina, "con-copia");
   await contexto.close();
