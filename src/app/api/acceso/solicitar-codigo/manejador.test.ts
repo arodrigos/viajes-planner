@@ -113,6 +113,14 @@ describe("POST /api/acceso/solicitar-codigo (es-2, es-5)", () => {
   });
 
   // seg-ac2
+  it("con SOLICITUD_CODIGO_SIN_LIMITE=1 (solo CI) no consulta el límite propio y envía", async () => {
+    vi.stubEnv("SOLICITUD_CODIGO_SIN_LIMITE", "1");
+    signInWithOtp.mockResolvedValue({ error: null });
+    expect(await respuesta(CORREO)).toEqual(ESPERADO);
+    expect(rpc).not.toHaveBeenCalled();
+    expect(signInWithOtp).toHaveBeenCalledTimes(1);
+  });
+
   it("correo limitado por el límite propio: misma respuesta y Auth sin llamar", async () => {
     rpc.mockResolvedValue({ data: false, error: null });
     expect(await respuesta(CORREO)).toEqual(ESPERADO);

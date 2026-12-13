@@ -31,6 +31,10 @@ const HTTP_EQUIVALENTE: Record<TipoRechazoAuth, 429 | 400 | 502> = {
 // depende del correo pedido) se queda como 500 real.
 const Cuerpo = z.object({ email: z.string().min(1).max(254) });
 
+// Solo lo pone el CI: los e2e piden código muchas veces con el mismo correo y el
+// límite propio (1 cada 60 s) les dejaría sin correo nuevo. Nunca se define en Vercel.
+const SIN_LIMITE_PROPIO = () => process.env.SOLICITUD_CODIGO_SIN_LIMITE === "1";
+
 export async function POST(request: Request) {
   const leido = await leerCuerpoJson(request);
   const cuerpo = "respuesta" in leido ? null : Cuerpo.safeParse(leido.cuerpo);
@@ -38,7 +42,7 @@ export async function POST(request: Request) {
   const { email } = cuerpo.data;
 
   const resultado = await conEsperaMinima(
-    procesarSolicitudCodigo(clienteAnonimo(), email, (correo) => permitirSolicitudCodigo(clienteServicio(), correo)),
+    procesarSolicitudCodigo(clienteAnonimo(), email, SIN_LIMITE_PROPIO() ? undefined : (correo) => permitirSolicitudCodigo(clienteServicio(), correo)),
     ESPERA_MINIMA_MS,
   );
 
