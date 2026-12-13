@@ -18,6 +18,7 @@
     "sembrar:perfiles": "tsx scripts/sembrar-perfiles-prueba.ts",
     "comprobar:capturas": "tsx scripts/comprobar-capturas.mjs",
     "preparar:plan-prueba": "tsx scripts/preparar-plan-prueba.ts",
+    "dejar:trabajo-fallido-prueba": "tsx scripts/dejar-trabajo-fallido-prueba.ts",
     "verificar:esqueleto": "bash scripts/verificar-esqueleto.sh",
     "trabajador:tick": "tsx --conditions=react-server scripts/trabajador-tick.ts",
     "generar:infografia-ejemplo": "tsx --conditions=react-server scripts/generar-infografia-ejemplo.ts",
