@@ -40,6 +40,14 @@
   /* WCAG 2.1 2.5.5 (Target Size, Enhanced) y la guía de interfaz humana de
      Apple: 44px es el objetivo táctil mínimo cómodo, no un valor a ojo. */
   --objetivo-tactil: 44px;
+  /* imp-ac4/ac5: la hoja impresa no usa el tema, es tinta negra sobre papel. */
+  --impresion-tinta: #000000;
+  --impresion-papel: #ffffff;
+  --impresion-hora: 15pt;
+  --impresion-nombre: 13pt;
+  --impresion-dato: 12pt;
+  --impresion-titulo: 20pt;
+  --alto-barra-impresion: 8.5rem;
   --ancho-contenido: 40rem;
 
   /* maq-ac2: un par (fondo, texto) por franja, cada uno con ratio de
