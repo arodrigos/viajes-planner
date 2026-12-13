@@ -52,10 +52,18 @@ export interface ResultadoApertura {
 // pared del proceso, de ahí que se compare por sus campos locales. Sin
 // etiqueta, sin zona o con una etiqueta ilegible: "desconocida", nunca un
 // horario inventado.
-export function calcularApertura(openingHours: string | undefined, intervalo: IntervaloVisita, zona: string | null): ResultadoApertura {
+export function calcularApertura(openingHours: string | undefined, intervalo: IntervaloVisita, zona: string | null, codigoPais?: string): ResultadoApertura {
   if (!openingHours || !zona) return { estado: "desconocida", zona };
   try {
-    const regla = new OpeningHours(openingHours);
+    // Los festivos (PH) y vacaciones escolares (SH) dependen del país: sin él
+    // la librería los ignora en silencio y diría «abierto» un día festivo.
+    // Se le da la dirección mínima que necesita; sin país, esas reglas caen en
+    // «desconocida» por getUnknown.
+    const pais = codigoPais?.trim().toLowerCase();
+    if (!pais && /\b(PH|SH)\b/.test(openingHours)) return { estado: "desconocida", zona };
+    // atajo: lat/lon a 0 (la librería los pide pero solo los usa para amanecer
+    // y ocaso); mejorar si alguna regla de OSM los necesita.
+    const regla = pais ? new OpeningHours(openingHours, { lat: 0, lon: 0, address: { country_code: pais, state: "" } }) : new OpeningHours(openingHours);
     const [anioD, mesD, diaD] = intervalo.fecha.split("-").map(Number);
     const [hi, mi] = intervalo.inicio.split(":").map(Number);
     const desde = new Date(anioD, mesD - 1, diaD, hi, mi);
@@ -117,8 +125,9 @@ export function calcularEtiquetasEncaje(params: {
   // Intervalo que ocuparía la alternativa en el hueco de la parada.
   intervalo: IntervaloVisita;
   zona: string | null;
+  codigoPais?: string;
 }): EtiquetasEncaje {
-  const { parada, alternativa, coordenadasAnterior, coordenadasSiguiente, intervalo, zona } = params;
+  const { parada, alternativa, coordenadasAnterior, coordenadasSiguiente, intervalo, zona, codigoPais } = params;
   const categoriaCoincide = alternativa.categoria !== undefined && alternativa.categoria === parada.categoria;
 
   return {
@@ -132,7 +141,7 @@ export function calcularEtiquetasEncaje(params: {
         : undefined,
     categoria: categoriaCoincide ? alternativa.categoria : undefined,
     duracionSimilar: Math.abs(alternativa.duracion_min - parada.duracion_min) <= parada.duracion_min * TOLERANCIA_DURACION,
-    apertura: calcularApertura(alternativa.lugar?.etiquetas.opening_hours, intervalo, zona).estado,
+    apertura: calcularApertura(alternativa.lugar?.etiquetas.opening_hours, intervalo, zona, alternativa.lugar?.etiquetas.codigo_pais ?? codigoPais).estado,
   };
 }
 

@@ -11,7 +11,7 @@ const FRANJAS = [
   { id: "manana", etiqueta: "Mañana", hora_inicio: "09:00", hora_fin: "13:00" },
   { id: "tarde", etiqueta: "Tarde", hora_inicio: "15:00", hora_fin: "20:00" },
 ];
-const ctx = { opciones: { perfil: null }, countryCode: "it" };
+const ctx = { opciones: { perfil: null } };
 const FECHAS = ["2026-11-16", "2026-11-17", "2026-11-18"];
 
 const parada = (id: string, franja: string, extra: Partial<ParadaArreglable> = {}): ParadaArreglable => ({ id, franja_id: franja, duracion_min: 90, coordenadas: { lat: 41.9, lon: 12.5 }, ...extra });

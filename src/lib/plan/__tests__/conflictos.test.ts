@@ -7,15 +7,16 @@ const FRANJAS = [
   { id: "tarde", etiqueta: "Tarde", hora_inicio: "15:00", hora_fin: "20:00" },
 ];
 const OPCIONES = { perfil: null };
-const ctx = { opciones: OPCIONES, countryCode: "it" };
+const ctx = { opciones: OPCIONES };
 
-function parada(id: string, franja: string, reglaOsm: string | undefined, extra: Partial<ParadaConflictable> = {}): ParadaConflictable {
+// El país viaja con la parada, como lo guarda el resolutor (codigo_pais); no se pasa a mano.
+function parada(id: string, franja: string, reglaOsm: string | undefined, extra: Partial<ParadaConflictable> = {}, codigoPais: string | null = "it"): ParadaConflictable {
   return {
     id,
     franja_id: franja,
     duracion_min: 90,
     coordenadas: { lat: 41.9, lon: 12.5 },
-    lugar: reglaOsm ? { etiquetas: { opening_hours: reglaOsm } } : undefined,
+    lugar: reglaOsm ? { etiquetas: { opening_hours: reglaOsm, ...(codigoPais ? { codigo_pais: codigoPais } : {}) } } : undefined,
     ...extra,
   };
 }
@@ -42,9 +43,24 @@ describe("detectarConflictosDia (ape-ac1)", () => {
   });
 
   it("sin país y con PH la parada queda sin confirmar y no es conflicto", () => {
-    const d = dia("2026-12-08", [parada("m", "manana", "Mo-Su 10:00-18:00; PH off")]);
-    expect(evaluarDia(d, { opciones: OPCIONES })).toEqual({ conflictos: [], sinConfirmar: ["m"] });
-    expect(detectarConflictosDia(d, ctx)).toHaveLength(1);
+    const sinPais = dia("2026-12-08", [parada("m", "manana", "Mo-Su 10:00-18:00; PH off", {}, null)]);
+    expect(evaluarDia(sinPais, ctx)).toEqual({ conflictos: [], sinConfirmar: ["m"] });
+    expect(detectarConflictosDia(dia("2026-12-08", [parada("m", "manana", "Mo-Su 10:00-18:00; PH off")]), ctx)).toHaveLength(1);
+  });
+
+  // hor-ac1 (B1): el país sale de los datos de la parada; nadie lo pasa a mano.
+  it("hor-ac1: festivo nacional en Madrid (12/10/2027) con «PH off» es conflicto", () => {
+    const madrid = { coordenadas: { lat: 40.4168, lon: -3.7038 } };
+    const d = dia("2027-10-12", [parada("m", "manana", "Mo-Su 10:00-18:00; PH off", madrid, "es")]);
+    expect(detectarConflictosDia(d, ctx)).toEqual([expect.objectContaining({ paradaId: "m", clase: "cerrado-en-franja", texto: "Cerrado el martes" })]);
+    // El mismo martes sin festivo (13/10 es normal) abre.
+    expect(detectarConflictosDia(dia("2027-10-13", [parada("m", "manana", "Mo-Su 10:00-18:00; PH off", madrid, "es")]), ctx)).toEqual([]);
+  });
+
+  it("hor-ac1: una parada sin país hereda el del día (la moda de las demás)", () => {
+    const madrid = { coordenadas: { lat: 40.4168, lon: -3.7038 } };
+    const d = dia("2027-10-12", [parada("a", "manana", "Mo-Su 10:00-18:00; PH off", madrid, null), parada("b", "tarde", "Mo-Su 10:00-18:00", madrid, "es")]);
+    expect(detectarConflictosDia(d, ctx).map((c) => c.paradaId)).toEqual(["a"]);
   });
 
   it("una regla con comentario se rotula como sin confirmar y no suma", () => {
