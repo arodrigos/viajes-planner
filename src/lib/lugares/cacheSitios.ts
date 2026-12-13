@@ -64,7 +64,7 @@ export function claveNominatim(destinoSlug: string, nombreNormalizado: string, c
 // guia-abierta: una entrada por idioma y ciudad, también la negativa, para
 // no volver a pedir a Wikivoyage una página que ya se sabe que no sirve.
 export function claveGuia(idioma: string, ciudad: string): string {
-  return `guia:${idioma}:${slugDestino(ciudad)}`;
+  return `guia:${idioma}:${claveCacheSitio(ciudad)}`;
 }
 
 // ciu-ac3: slugDestino es un slugger genérico -- lo usa tanto el texto del
@@ -81,14 +81,22 @@ export function slugDestino(texto: string): string {
     .replace(/^-|-$/g, "");
 }
 
-// Misma normalización que slugDestino, pero conservando espacios como
-// guiones simples -- es la forma de la CLAVE de caché, no la de
-// comparación de similitud (normalizar.ts), aunque comparten la base.
+// Forma de la CLAVE de caché de un nombre; no es la comparación de
+// similitud (normalizar.ts).
 export function normalizarClaveNombre(nombre: string): string {
-  return slugDestino(nombre);
+  return claveCacheSitio(nombre);
+}
+
+// dat-ac2 (B3): el slug ASCII borraba todo lo que no fuese latino, así que
+// «Москва» y «北京» daban la clave vacía y compartían resultado 30 días. La
+// clave conserva el texto: NFKC, minúsculas y espacios colapsados. Las
+// entradas viejas no se borran; no se vuelven a consultar y caducan solas.
+export function claveCacheSitio(nombre: string, ciudad?: string): string {
+  const norm = (t: string) => t.normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim();
+  return ciudad === undefined ? norm(nombre) : `${norm(ciudad)}:${norm(nombre)}`;
 }
 
 // eventos: una entrada por consulta, también la negativa o vacía.
 export function claveEventos(...partes: string[]): string {
-  return `eventos:${partes.map((p) => slugDestino(p)).join(":")}`;
+  return `eventos:${partes.map((p) => claveCacheSitio(p)).join(":")}`;
 }

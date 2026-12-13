@@ -1,6 +1,6 @@
 import "server-only";
 import { crearLimitador, relojReal, type Limitador, type Reloj } from "./limitador";
-import { cacheSitiosMemoria, claveDestino, claveNominatim, esFalloDeCache, normalizarClaveNombre, slugDestino, type CacheSitios } from "./cacheSitios";
+import { cacheSitiosMemoria, claveDestino, claveNominatim, esFalloDeCache, claveCacheSitio, normalizarClaveNombre, type CacheSitios } from "./cacheSitios";
 import { normalizarNombre } from "./normalizar";
 import { FalloRedCiudad, PresupuestoAgotado, type ZonaGeocodificada, type CajaDelimitadora, type CandidatoLugar, type FuenteCiudad, type FuenteLugares, type PresupuestoPeticiones } from "./tipos";
 import { VERSION_RESOLUTOR_ACTUAL } from "./ciudad";
@@ -164,7 +164,7 @@ export function crearFuenteAbierta(opciones: OpcionesFuenteAbierta = {}, presupu
     // `claveDestino`) es la del texto geocodificado, distinta de las claves
     // por ciudad efectiva que vigila ciu-ac3; el parámetro se llama `texto`
     // para que esa vigilancia siga buscando solo claves por ciudad.
-    const clave = claveDestino(`v${VERSION_RESOLUTOR_ACTUAL}:${slugDestino(texto)}`);
+    const clave = claveDestino(`v${VERSION_RESOLUTOR_ACTUAL}:${claveCacheSitio(texto)}`);
     const enCache = await cache.obtener(clave);
     if (!esFalloDeCache(enCache)) return enCache as CajaDelimitadora | null;
 
@@ -191,7 +191,7 @@ export function crearFuenteAbierta(opciones: OpcionesFuenteAbierta = {}, presupu
   // buscarLibre y geocodificarCiudad; reutiliza la misma clase porque el
   // significado es idéntico: "no se pudo preguntar", no "ciudad".
   async function buscarNominatim(nombre: string, cualificador: string, bbox: CajaDelimitadora): Promise<CandidatoLugar[]> {
-    const clave = claveNominatim(slugDestino(cualificador), normalizarClaveNombre(nombre), bbox);
+    const clave = claveNominatim(claveCacheSitio(cualificador), normalizarClaveNombre(nombre), bbox);
     const enCache = await cache.obtener(clave);
     if (!esFalloDeCache(enCache)) return enCache as CandidatoLugar[];
 
@@ -212,7 +212,7 @@ export function crearFuenteAbierta(opciones: OpcionesFuenteAbierta = {}, presupu
   // acepta una caja): el filtrado por el cualificador lo hace evaluarCandidato
   // después, con las coordenadas que sí trae cada resultado.
   async function buscarWikipedia(nombre: string, cualificador: string): Promise<CandidatoLugar[]> {
-    const clave = `wikipedia:${slugDestino(cualificador)}:${normalizarClaveNombre(nombre)}`;
+    const clave = `wikipedia:${claveCacheSitio(cualificador)}:${normalizarClaveNombre(nombre)}`;
     const enCache = await cache.obtener(clave);
     if (!esFalloDeCache(enCache)) return enCache as CandidatoLugar[];
 
