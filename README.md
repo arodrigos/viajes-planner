@@ -249,7 +249,10 @@ confirmar» y no suma al contador. Esperar a que un sitio abra no es conflicto.
 Se calcula al leer, en el navegador y con un `import()` diferido (la librería
 `opening_hours` va en su propio chunk); no se guarda nada en el plan. El
 servidor solo añade a cada parada la regla y las horas ya calculadas
-(`horario.fuenteOsm.regla`, `horario.minutos`).
+(`horario.fuenteOsm.regla`, `horario.minutos`). El país de los festivos sale
+de `codigo_pais` del lugar (lo guarda la resolución desde OSM) y, si una parada
+no lo trae, del país más frecuente del día; las opciones de cálculo (perfil y
+transporte) llegan en `calculo` y las usan «Optimizar» y los arreglos.
 
 «Optimizar orden» no propone un orden que deje cerrado un sitio que hoy no lo
 está: con hasta 8 paradas ubicadas enumera los órdenes posibles y, si ninguno

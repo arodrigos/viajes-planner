@@ -9,12 +9,12 @@ const FRANJAS = [
   { id: "manana", etiqueta: "Mañana", hora_inicio: "09:00", hora_fin: "13:00" },
   { id: "tarde", etiqueta: "Tarde", hora_inicio: "15:00", hora_fin: "20:00" },
 ];
-const ctx = { opciones: { perfil: null }, countryCode: "it" };
+const ctx = { opciones: { perfil: null } };
 // 2026-11-16 es lunes.
 const FECHAS = ["2026-11-16", "2026-11-17", "2026-11-18"];
 
 function parada(id: string, franja: string, regla: string | undefined, extra: Partial<ParadaArreglable> = {}): ParadaArreglable {
-  return { id, franja_id: franja, duracion_min: 60, coordenadas: { lat: 41.9, lon: 12.5 }, lugar: regla ? { etiquetas: { opening_hours: regla } } : undefined, ...extra };
+  return { id, franja_id: franja, duracion_min: 60, coordenadas: { lat: 41.9, lon: 12.5 }, lugar: regla ? { etiquetas: { opening_hours: regla, codigo_pais: "it" } } : undefined, ...extra };
 }
 const dia = (i: number, paradas: ParadaArreglable[]): DiaArreglable => ({ fecha: FECHAS[i], franjas: FRANJAS, paradas });
 const conflictoDe = (plan: PlanArreglable, i: number, id: string) => {
