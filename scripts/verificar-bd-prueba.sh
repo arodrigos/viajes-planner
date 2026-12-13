@@ -370,7 +370,7 @@ obsoleto() {
   ok=$(grep -c '^ok$' <<<"$salida" || true)
   repetidos=$(grep -c '^repetido$' <<<"$salida" || true)
   filas=$(psql "$BD_URL" -tAc "select count(*) from viajes_planner.marcas_obsoleto_google where usuario_id = '$usuario_a'")
-  [ "$ok" = "1" ] && [ "$repetidos" = "20" ] && [ "$filas" = "1" ] || {
+  [ "$ok" = "1" ] && [ "$repetidos" = "19" ] && [ "$filas" = "1" ] || {
     echo "obsoleto-misma-terna: esperaba 1 ok, 19 repetido y 1 fila; salió $ok, $repetidos y $filas" >&2; exit 1; }
 
   salida=$(seq 10 | xargs -P 10 -I{} psql "$BD_URL" -tAc "select viajes_planner.registrar_obsoleto_google('$usuario_b', 'osm:node/vbd-' || {})")
