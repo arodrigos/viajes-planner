@@ -5,6 +5,7 @@ import { ConfiguracionCorreosPermitidosVacia, correoPermitido } from "./allowlis
 export type ResultadoSolicitudCodigo =
   | { estado: "enviado" }
   | { estado: "correo-no-permitido" }
+  | { estado: "limitado-propio" }
   | { estado: "configuracion-invalida"; motivo: string }
   | { estado: "rechazado-por-auth"; tipo: TipoRechazoAuth; status?: number; code?: string };
 
@@ -47,6 +48,9 @@ export function clasificarErrorAuth(error: unknown): { tipo: TipoRechazoAuth; st
 export async function procesarSolicitudCodigo(
   supabase: SupabaseClient,
   correo: string,
+  // seg-ac2: límite propio antes de gastar cupo de correo; solo se consulta
+  // para correos permitidos, así un desconocido no llena la tabla.
+  permitirSolicitud?: (correo: string) => Promise<boolean>,
 ): Promise<ResultadoSolicitudCodigo> {
   let permitido: boolean;
   try {
@@ -59,6 +63,7 @@ export async function procesarSolicitudCodigo(
   }
 
   if (!permitido) return { estado: "correo-no-permitido" };
+  if (permitirSolicitud && !(await permitirSolicitud(correo))) return { estado: "limitado-propio" };
 
   // Una excepción del cliente (red caída, Supabase fuera) es un fallo de
   // envío más: el manejador la trata igual que cualquier rechazo de Auth.

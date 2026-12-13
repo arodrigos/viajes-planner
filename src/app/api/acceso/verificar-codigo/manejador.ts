@@ -1,4 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { z } from "zod";
+import { leerCuerpoJson } from "@/lib/api/cuerpo";
 import { createServerClient } from "@supabase/ssr";
 import { procesarVerificacionCodigo } from "@/lib/auth/verificarCodigo";
 import { CODIGO_VALIDO } from "@/lib/auth/codigoValido";
@@ -10,15 +12,22 @@ import { CODIGO_VALIDO } from "@/lib/auth/codigoValido";
 // Auth (esa comprobación sigue en verificarCodigo.ts, sin tocar), pero hacia
 // fuera se cuenta como el MISMO 401 que un código incorrecto -antes era un
 // 403 propio que delataba la pertenencia a la lista sin necesitar sesión.
+const Cuerpo = z.object({ email: z.string().min(1).max(254), codigo: z.string() });
+
 export async function POST(request: NextRequest): Promise<NextResponse> {
-  const { email, codigo } = (await request.json()) as { email?: string; codigo?: string };
-  if (!email || !codigo || !CODIGO_VALIDO.test(codigo)) {
-    return NextResponse.json({ error: "email o código inválidos" }, { status: 400 });
+  const leido = await leerCuerpoJson(request);
+  const cuerpo = "respuesta" in leido ? null : Cuerpo.safeParse(leido.cuerpo);
+  if (!cuerpo?.success || !CODIGO_VALIDO.test(cuerpo.data.codigo)) {
+    return NextResponse.json({ error: "peticion-invalida" }, { status: 400 });
   }
+  const { email, codigo } = cuerpo.data;
 
   const supabaseUrl = process.env.SUPABASE_URL;
   const anon = process.env.SUPABASE_ANON_KEY;
-  if (!supabaseUrl || !anon) throw new Error("Faltan SUPABASE_URL o SUPABASE_ANON_KEY en el entorno");
+  if (!supabaseUrl || !anon) {
+    console.error("verificar-codigo: faltan SUPABASE_URL o SUPABASE_ANON_KEY en el entorno");
+    return NextResponse.json({ error: "error de configuración del servidor" }, { status: 500 });
+  }
 
   // La cookie de sesión solo se escribe sobre ESTA respuesta si el canje
   // tiene éxito: los demás caminos devuelven una NextResponse distinta, así

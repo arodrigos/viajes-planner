@@ -1,4 +1,8 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
+import { leerCuerpoJson } from "@/lib/api/cuerpo";
+import { clienteServicio } from "@/lib/db/cliente";
+import { permitirSolicitudCodigo } from "@/lib/auth/limiteSolicitudes";
 import { clienteAnonimo } from "@/lib/db/cliente";
 import { conEsperaMinima, procesarSolicitudCodigo, type TipoRechazoAuth } from "@/lib/auth/solicitarCodigo";
 
@@ -25,11 +29,18 @@ const HTTP_EQUIVALENTE: Record<TipoRechazoAuth, 429 | 400 | 502> = {
 // lista blanca (un 429 o un 400 solo para autorizados lo delataría). Solo
 // "configuracion-invalida" (lista blanca vacía, error del operador, nunca
 // depende del correo pedido) se queda como 500 real.
-export async function POST(request: Request) {
-  const { email } = (await request.json()) as { email?: string };
-  if (!email) return NextResponse.json({ error: "falta email" }, { status: 400 });
+const Cuerpo = z.object({ email: z.string().min(1).max(254) });
 
-  const resultado = await conEsperaMinima(procesarSolicitudCodigo(clienteAnonimo(), email), ESPERA_MINIMA_MS);
+export async function POST(request: Request) {
+  const leido = await leerCuerpoJson(request);
+  const cuerpo = "respuesta" in leido ? null : Cuerpo.safeParse(leido.cuerpo);
+  if (!cuerpo?.success) return NextResponse.json({ error: "peticion-invalida" }, { status: 400 });
+  const { email } = cuerpo.data;
+
+  const resultado = await conEsperaMinima(
+    procesarSolicitudCodigo(clienteAnonimo(), email, (correo) => permitirSolicitudCodigo(clienteServicio(), correo)),
+    ESPERA_MINIMA_MS,
+  );
 
   switch (resultado.estado) {
     case "rechazado-por-auth":
@@ -44,8 +55,11 @@ export async function POST(request: Request) {
       return RESPUESTA_UNIFORME();
     case "enviado":
     case "correo-no-permitido":
+    case "limitado-propio":
       return RESPUESTA_UNIFORME();
     case "configuracion-invalida":
-      return NextResponse.json({ error: resultado.motivo }, { status: 500 });
+      // El motivo nombra la variable de entorno: solo al log del servidor.
+      console.error(`solicitar-codigo: configuración inválida: ${resultado.motivo}`);
+      return NextResponse.json({ error: "No se puede pedir el código ahora" }, { status: 500 });
   }
 }
