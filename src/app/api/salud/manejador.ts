@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { clienteServicio } from "@/lib/db/cliente";
 import { leerEstadoGoogle } from "@/lib/google/resumen";
 import { leerEstadoRelleno } from "@/lib/relleno";
+import { contarFallidos24h } from "@/lib/cola/fallidos";
 import { mensajeAcotado } from "@/lib/mensajeAcotado";
 import {
   construirSalud,
@@ -150,5 +151,7 @@ export async function GET(request: NextRequest) {
     relleno,
     google,
   });
-  return NextResponse.json(salud, { status: salud.ok ? 200 : 503 });
+  // Como relleno y google: si la consulta falla, se omite y el resto sigue.
+  const fallidos24h = autorizado ? await contarFallidos24h(clienteServicio()).catch(() => undefined) : undefined;
+  return NextResponse.json(fallidos24h ? { ...salud, fallidos_24h: fallidos24h } : salud, { status: salud.ok ? 200 : 503 });
 }

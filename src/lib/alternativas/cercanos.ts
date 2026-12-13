@@ -8,6 +8,7 @@ import type { CategoriaParada } from "@/lib/plan/tipos";
 import { userAgent } from "@/lib/lugares/fuenteAbierta";
 import { crearLimitador, relojReal, type Reloj } from "@/lib/lugares/limitador";
 import { cacheSitiosMemoria, esFalloDeCache, type CacheSitios } from "@/lib/lugares/cacheSitios";
+import { senalDeTiempo } from "@/lib/red/timeout";
 
 // Un único tag (o par tag=valor) de OSM por categoría -- lo bastante
 // específico para no devolver ruido, lo bastante abierto para tener
@@ -103,6 +104,7 @@ export function crearFuenteCercanosAbierta(opciones: OpcionesFuenteCercanos = {}
         method: "POST",
         headers: { "User-Agent": userAgent(), "Content-Type": "application/x-www-form-urlencoded" },
         body: `data=${encodeURIComponent(consulta)}`,
+        signal: senalDeTiempo(),
       });
     try {
       let respuesta = await hacer();

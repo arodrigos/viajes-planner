@@ -456,6 +456,10 @@ no gastar el límite de envíos compartido: usan dobles del cliente,
 `page.route`, o entran con `/admin/generate_link` y un usuario de prueba ya
 existente.
 
+### Cola de trabajos: intentos y fallos
+
+Un trabajo nunca se queda «en curso». Cada toma gasta un intento (`max_intentos`, 3): si el proceso muere sin avisar, al vencer el arrendamiento se vuelve a tomar hasta agotarlos y entonces queda `fallido` con motivo `intentos-agotados`. Un fallo transitorio (tiempo agotado, servicio externo, error del modelo) vuelve a `encolado` con espera de 1 y 4 minutos; uno definitivo (`plan-invalido`, `datos-invalidos`) queda `fallido` al primer intento. Un límite de uso del modelo pausa el trabajo sin gastar intento. El motivo es siempre uno de la lista cerrada y `ultimo_error` va saneado y se borra a los 30 días. `/api/salud` con el secreto incluye `fallidos_24h` por motivo, y cada fallo deja una línea de log JSON `trabajo-fallido`.
+
 ### Salud del despliegue
 
 `GET /api/salud` responde 200 si todo está en orden y 503 si no. Sin
@@ -571,6 +575,8 @@ se usa el valor por defecto que fija el propio código):
 | `NEXT_PUBLIC_SW_DESACTIVADO` | `src/app/RegistroSinConexion.tsx` | Con `1`, interruptor de emergencia: desregistra el service worker y vacía sus cachés en cada dispositivo |
 | `TRABAJOS_LIMITE_POR_HORA`, `TRABAJOS_ARRENDAMIENTO_MIN`, `TRABAJOS_CADUCIDAD_HORAS` | `src/lib/cola/config.ts` | Límites de la cola de trabajos |
 | `TRABAJADOR_MODELO`, `TRABAJADOR_CERROJO_TTL_MIN`, `TRABAJADOR_ESPERA_OCIOSA_MS`, `TRABAJADOR_INTERVALO_OCIOSO_MS` | `src/lib/trabajador/config.ts` | Solo en el **trabajador**: modelo de generación, cerrojo del tick y esperas en ocioso |
+| `TRABAJADOR_EJECUTOR_TIMEOUT_MS` | `src/lib/trabajador/config.ts` | Solo en el **trabajador**: tiempo máximo de cada invocación de `claude -p` (por defecto 480 000 ms). Más 60 s tiene que caber en el arrendamiento y en el TTL del cerrojo, o el trabajador no arranca |
+| `FETCH_TIMEOUT_MS` | `src/lib/red/timeout.ts` | Tiempo máximo de cada petición a Nominatim, Wikipedia, Overpass, Wikivoyage y demás (por defecto 20 000 ms) |
 
 Las variables de la suite preview (`URL_OBJETIVO`, `CORREO_ACCESO`,
 `CODIGO_ACCESO`, `CORREO_INVITADO`, `CODIGO_INVITADO`…) se describen más

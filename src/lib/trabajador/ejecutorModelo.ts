@@ -32,3 +32,21 @@ export class LimiteDeUsoAlcanzado extends Error {
     this.name = "LimiteDeUsoAlcanzado";
   }
 }
+
+// El proceso del modelo no terminó dentro de EJECUTOR_TIMEOUT_MS y se mató
+// (a él y a todo su grupo de procesos).
+export class TiempoAgotadoEjecutor extends Error {
+  constructor(public readonly timeoutMs: number) {
+    super(`el modelo no terminó en ${Math.round(timeoutMs / 1000)} s`);
+    this.name = "TiempoAgotadoEjecutor";
+  }
+}
+
+// La respuesta del modelo no sirve aunque se pidiera dos veces: es definitivo
+// (reintentar el trabajo entero repetiría los mismos criterios y gastaría cuota).
+export class PlanInvalido extends Error {
+  constructor(mensaje: string) {
+    super(mensaje);
+    this.name = "PlanInvalido";
+  }
+}
