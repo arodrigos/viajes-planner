@@ -156,6 +156,46 @@ export function IconoMapPinOff({ tamano = 20 }: { tamano?: number }) {
   );
 }
 
+export function IconoPrinter({ tamano = 20 }: { tamano?: number }) {
+  return (
+    <Lucide nombre="printer" tamano={tamano}>
+      <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+      <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" />
+      <rect x="6" y="14" width="12" height="8" rx="1" />
+    </Lucide>
+  );
+}
+
+export function IconoFileText({ tamano = 20 }: { tamano?: number }) {
+  return (
+    <Lucide nombre="file-text" tamano={tamano}>
+      <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" />
+      <path d="M14 2v5a1 1 0 0 0 1 1h5" />
+      <path d="M10 9H8" />
+      <path d="M16 13H8" />
+      <path d="M16 17H8" />
+    </Lucide>
+  );
+}
+
+export function IconoCopy({ tamano = 20 }: { tamano?: number }) {
+  return (
+    <Lucide nombre="copy" tamano={tamano}>
+      <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+      <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+    </Lucide>
+  );
+}
+
+export function IconoMapPin({ tamano = 20 }: { tamano?: number }) {
+  return (
+    <Lucide nombre="map-pin" tamano={tamano}>
+      <path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" />
+      <circle cx="12" cy="10" r="3" />
+    </Lucide>
+  );
+}
+
 export function IconoClipboardList({ tamano = 20 }: { tamano?: number }) {
   return (
     <Lucide nombre="clipboard-list" tamano={tamano}>
