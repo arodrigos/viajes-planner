@@ -5,7 +5,7 @@ import { capturar } from "@/test-utils/capturas";
 
 // cli-ac3 y cli-ac4: con la sesión caducada el plan se ve desde la copia
 // guardada (o un aviso sin ella), y un día guardado fuera de rango no rompe.
-test.use({ viewport: { width: 360, height: 640 } });
+test.use({ viewport: { width: 360, height: 640 }, serviceWorkers: "allow" });
 test.setTimeout(120_000);
 
 const TAMANOS = [
@@ -43,7 +43,7 @@ async function sembrar(email: string) {
 test("con la sesión caducada y copia guardada, el plan se ve con aviso y enlace; un día fuera de rango no rompe (cli-ac3, cli-ac4)", async ({ browser }) => {
   const email = "ci-test-b8-sesion@example.com";
   const planId = await sembrar(email);
-  const contexto = await browser.newContext();
+  const contexto = await browser.newContext({ serviceWorkers: "allow" });
   expect((await contexto.request.post("/api/acceso/solicitar-codigo", { data: { email } })).ok()).toBe(true);
   expect((await contexto.request.post("/api/acceso/verificar-codigo", { data: { email, codigo: await leerCodigo(email) } })).ok()).toBe(true);
   const pagina = await contexto.newPage();
@@ -72,7 +72,7 @@ test("con la sesión caducada y copia guardada, el plan se ve con aviso y enlace
 });
 
 test("con la sesión caducada y sin copia, aviso claro y el enlace para entrar de nuevo (cli-ac4)", async ({ browser }) => {
-  const contexto = await browser.newContext();
+  const contexto = await browser.newContext({ serviceWorkers: "allow" });
   const pagina = await contexto.newPage();
   await pagina.goto("/plan/plan-sin-copia");
   const aviso = pagina.getByTestId("aviso-sesion");
