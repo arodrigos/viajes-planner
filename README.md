@@ -83,6 +83,13 @@ licencia compartir igual. Las reglas que impone al código están en
   presupuesto, alojamiento, hoteles ni localizadores. «Imprimir» llama a
   `window.print()`; la línea de ayuda cambia en iPhone/iPad
   (`src/lib/plan/ayudaImpresion.ts`), con «Copiar enlace» si la app está instalada.
+- **Importar una reserva desde un `.ics`**: «Importar desde archivo» en la
+  sección Reservas del dueño lee el archivo en el navegador, sin subirlo, y
+  abre el formulario rellenado para revisarlo antes de guardar (detalle en
+  «Reservas con hora fija»).
+- **Preparativos y equipaje**: lista plegable en el plan, solo para el dueño,
+  generada a partir de los criterios del viaje; cada elemento se marca como
+  hecho o «No me hace falta», también sin red (detalle en «Gastos del viaje»).
 - **Infografía**: lámina del plan, visible dentro de él.
 - **Sin conexión**: la app se instala (PWA) y un service worker (Serwist)
   guarda una copia del plan y de sus fotos para abrirlo sin red. Arriba del plan, un aviso único dice cuándo se guardó la copia y cuántos cambios
@@ -124,6 +131,8 @@ licencia compartir igual. Las reglas que impone al código están en
   en el navegador para la ficha. Lo único que se guarda de Google es el
   `place_id`.
 - **dnd-kit** para arrastrar paradas e **ics** para el calendario.
+- **ical.js** (2.2.1 exacto) para leer los `.ics` importados, solo con
+  `import()` dinámico en un chunk diferido del cliente.
 - Tests: **Vitest** (unitarios y de integración) y **Playwright** (e2e en
   móvil y escritorio, con goldens visuales).
 
@@ -383,6 +392,11 @@ Solo cambia la etiqueta en el navegador; sin `?pruebas=1` el gancho no existe.
   salida `viajes-preparativos` (IndexedDB, al menos una vez), también sin red;
   «No me hace falta» se puede deshacer (el aviso no caduca) o recuperar después. Los textos están en
   `src/lib/textos/preparativos.ts`. Borrar la copia sin conexión vacía esa cola.
+  Cuando la cola sube una marca, la casilla se queda con el estado subido
+  aunque la lista del servidor aún no haya llegado, así que un toque en ese
+  hueco no guarda lo contrario. El invitado no ve la sección ni recibe
+  `preparativos`, y `/privacidad` lo explica en «Lista de preparativos y
+  equipaje».
 - La fecha de un gasto tiene que ser un día del viaje (o ninguna, «Todo el
   viaje»). El formulario y el `PUT` aplican la misma regla (`validarGasto` con
   `fechasViaje`): el `PUT` lee los días del plan y responde 400 con el mismo
@@ -768,6 +782,21 @@ gh workflow run "Pruebas a demanda" --ref <rama> -f tipo=unit -f specs="src/lib/
 
 ## Changelog de cambios relevantes
 
+- **2026-12-12** (#483, #484):
+  - **Funciones en `dub1`** (#483): `regions: ["dub1"]` en `vercel.json`,
+    junto a Supabase DEV (ver «Ramas y despliegue»); el cambio de día del
+    plan va en `startTransition` para no bloquear el siguiente frame tras el
+    toque.
+  - **Vitals tras el cierre de b9** (#484): solo cambia `docs/auditoria-ux.md`.
+- **2026-11-12 y 13** (#432, #433, #435, #436, #437, #438, #439):
+  - **Importar reservas desde `.ics`** (#432, #435): lector en el navegador
+    (`src/lib/reservas/importar/`) y botón «Importar desde archivo»; el CI
+    comprueba con `scripts/comprobar-chunk-ical.mjs` que `ical.js` solo va en
+    un chunk diferido. Ver «Reservas con hora fija».
+  - **Preparativos y equipaje** (#433, #436, #437, #438, #439): plantilla
+    determinista (`src/lib/preparativos/`), marcas guardadas (migración 039,
+    `GET` y `PUT` solo del dueño) y la sección del plan con su cola de salida.
+    Ver «Gastos del viaje».
 - **2026-10-31** (#399, #400, #401):
   - **429 sin `code` conocido** (#399): un rechazo de Auth con `status` 429 y
     un `code` que no está entre los conocidos se registra como
