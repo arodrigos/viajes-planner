@@ -18,7 +18,7 @@ grant select, insert, update, delete on solicitudes_codigo to service_role;
 -- Registra la solicitud si cabe: 1 cada 60 s y 5 por hora por correo. El
 -- bloqueo por hash serializa las peticiones simultáneas del mismo correo.
 -- Devuelve false si está limitada. Las filas de más de 24 h las barre el
--- trabajador: el job que aplica migraciones rechaza todo `delete from`.
+-- trabajador: el job que aplica migraciones rechaza las sentencias de borrado.
 create or replace function registrar_solicitud_codigo(p_correo_hash text)
 returns boolean
 language plpgsql
