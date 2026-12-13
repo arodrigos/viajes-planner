@@ -154,7 +154,7 @@ export function generarIcsPlan(plan: Plan, opciones: OpcionesTramos, reservas: r
       if (!horario) {
         throw new Error(`La parada ${parada.id} referencia una franja inexistente (${parada.franja_id})`);
       }
-      eventos.push(eventoDeParada(dia, horario, parada, plan.destino));
+      eventos.push({ ...eventoDeParada(dia, horario, parada, plan.destino), uid: `parada-${parada.id}@viajes-planner`, sequence: plan.version });
       const zona = zonaDeParada(parada, plan.ciudad?.caja);
       zonas.push({ inicio: zona, fin: zona });
     }
@@ -162,11 +162,14 @@ export function generarIcsPlan(plan: Plan, opciones: OpcionesTramos, reservas: r
   const zonaPlan = zonas.find((z) => z.inicio)?.inicio ?? null;
   const ordenadas = [...reservas].sort((a, b) => `${a.fecha_inicio}T${a.hora_inicio ?? ""}`.localeCompare(`${b.fecha_inicio}T${b.hora_inicio ?? ""}`));
   const deReservas = conDetalle ? ordenadas.map((r) => eventoDeReserva(r, zonaPlan)) : aReservasPublicas(ordenadas).map((r) => eventoDeReservaPublica(r, zonaPlan));
-  for (const e of deReservas) {
-    if (!e) continue;
-    eventos.push(e.evento);
+  // RFC 5545: el UID estable hace que importar de nuevo actualice el evento en
+  // vez de duplicarlo; SEQUENCE sube con la versión del plan para que el
+  // calendario sepa cuál es la más reciente.
+  deReservas.forEach((e, i) => {
+    if (!e) return;
+    eventos.push({ ...e.evento, uid: `reserva-${ordenadas[i].id}@viajes-planner`, sequence: plan.version });
     zonas.push(e.zonas);
-  }
+  });
 
   const { error, value } = createEvents(eventos, { calName: `Viaje a ${plan.destino}` });
   if (error || !value) {
