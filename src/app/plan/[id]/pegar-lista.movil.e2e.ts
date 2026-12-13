@@ -46,7 +46,7 @@ async function propias(supabase: SupabaseClient, planId: string) {
 
 test("pegar tres líneas con una repetida añade dos en una sola versión (sit-ac1)", async ({ browser }) => {
   const supabase = clienteDePrueba("servicio");
-  const email = `ci-test-pegar-lista-${Date.now()}@example.com`;
+  const email = "ci-test-pegar-lista@example.com";
   const planId = await sembrar(supabase, email, "ac1");
   const { contexto, pagina } = await abrir(browser, email, planId);
   await pagina.getByLabel("Sitios, uno por línea").fill("Castelo de São Jorge\nPastéis de Belém\ncastelo de são jorge");
@@ -67,7 +67,7 @@ test("pegar tres líneas con una repetida añade dos en una sola versión (sit-a
 
 test("con 20 líneas el resumen y el botón caben a 360x640, 360x380 y 1280x800 (sit-ac11)", async ({ browser }) => {
   const supabase = clienteDePrueba("servicio");
-  const email = `ci-test-pegar-lista-alto-${Date.now()}@example.com`;
+  const email = "ci-test-pegar-lista-alto@example.com";
   const planId = await sembrar(supabase, email, "ac11");
   const veinte = Array.from({ length: 20 }, (_, i) => `Sitio número ${i + 10}`).join("\n");
   for (const [ancho, alto] of [[360, 640], [360, 380], [1280, 800]] as const) {
@@ -87,7 +87,7 @@ test("con 20 líneas el resumen y el botón caben a 360x640, 360x380 y 1280x800 
 
 test("con texto, el velo no cierra y Esc pide confirmar (sit-ac12)", async ({ browser }) => {
   const supabase = clienteDePrueba("servicio");
-  const email = `ci-test-pegar-lista-descartar-${Date.now()}@example.com`;
+  const email = "ci-test-pegar-lista-descartar@example.com";
   const planId = await sembrar(supabase, email, "ac12");
   const { contexto, pagina } = await abrir(browser, email, planId);
   const campo = pagina.getByLabel("Sitios, uno por línea");
