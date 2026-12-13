@@ -69,7 +69,7 @@ licencia compartir igual. Las reglas que impone al código están en
   servidor (`src/lib/plan/compartido.ts`) y todas las rutas de escritura
   exigen ser el dueño. Si el dueño retira el acceso, la copia guardada del
   invitado se borra cuando vuelve a abrir el plan con conexión.
-- **Añadir al calendario**: descarga un `.ics` del plan.
+- **Añadir al calendario**: descarga un `.ics` del plan. Cada parada y reserva lleva un identificador estable y `SEQUENCE` igual a la versión del plan, así que volver a importarlo actualiza los eventos en vez de duplicarlos.
 - **Imprimir el plan**: «Opciones del viaje → Llevar el plan» ofrece «Imprimir este
   día» y «Imprimir todo el viaje», que abren `/plan/[id]/imprimir?dia=<n|todos>`,
   una hoja que genera el servidor (sin JavaScript para leerla): un día por
