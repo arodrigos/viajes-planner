@@ -18,6 +18,8 @@ VIAJES_URL="http://localhost:${PORT}"
 # acceso-ac2: el prebuild exige la lista blanca configurada; en un build
 # real de Vercel la pone el dueño del producto, aquí basta un valor de prueba.
 export CORREOS_PERMITIDOS="${CORREOS_PERMITIDOS:-ci-test@example.com}"
+# seg-ac8: sin Bearer /api/salud solo da {ok, commit}; el detalle lo pide con este secreto de prueba.
+export CRON_SECRET="${CRON_SECRET:-secreto-de-verificacion}"
 
 npm run build
 
@@ -33,7 +35,8 @@ for _ in $(seq 1 30); do
 done
 
 echo "== esqueleto-ac1: /api/salud responde e identifica el commit desplegado =="
-curl -fsS "$VIAJES_URL/api/salud" | tee /tmp/salud.json | jq -e '.ok == true and (.commit | length) == 40'
+curl -fsS "$VIAJES_URL/api/salud" | jq -e '.ok == true and (.commit | length) == 40 and (keys | sort) == ["commit", "ok"]'
+curl -fsS -H "Authorization: Bearer $CRON_SECRET" "$VIAJES_URL/api/salud" | tee /tmp/salud.json | jq -e '.ok == true and (.commit | length) == 40'
 
 echo "== esqueleto-ac1: vercel.json declara el único cron diario del esqueleto, y /api/salud lo confirma =="
 jq -e '.crons | length == 1 and .[0].path == "/api/salud" and (.[0].schedule | test("^[0-9]+ [0-9]+ \\* \\* \\*$"))' \

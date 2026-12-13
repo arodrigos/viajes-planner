@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { clienteServicio } from "@/lib/db/cliente";
 import { leerEstadoGoogle } from "@/lib/google/resumen";
@@ -5,6 +6,7 @@ import { leerEstadoRelleno } from "@/lib/relleno";
 import { contarFallidos24h } from "@/lib/cola/fallidos";
 import { mensajeAcotado } from "@/lib/mensajeAcotado";
 import {
+  commitDesplegado,
   construirSalud,
   ESQUEMA_VERSION,
   ORIGEN_PASADA_ALTERNATIVAS,
@@ -87,11 +89,28 @@ async function comprobarSupabase(completo: boolean): Promise<EstadoSupabase> {
 }
 
 // Con el secreto (el toque diario de VPS1 lo manda) se devuelve el estado
-// completo; sin él, solo el estado básico (#201): `relleno` y `google` cuestan
-// rpc y cualquiera podía dispararlas con un GET.
-function llevaElSecreto(request: NextRequest): boolean {
+// completo; sin cabecera, solo {ok, commit} (#201, seg-ac8). Comparar los
+// hashes con timingSafeEqual evita filtrar el secreto por el tiempo de
+// respuesta y no exige que tengan la misma longitud.
+function secretoCorrecto(request: NextRequest): boolean {
   const secreto = process.env.CRON_SECRET;
-  return Boolean(secreto) && request.headers.get("authorization") === `Bearer ${secreto}`;
+  const cabecera = request.headers.get("authorization");
+  if (!secreto || cabecera === null) return false;
+  const hash = (valor: string) => createHash("sha256").update(valor).digest();
+  return timingSafeEqual(hash(cabecera), hash(`Bearer ${secreto}`));
+}
+
+// Lectura pública: una sola consulta ligera (mantiene despierto el proyecto de
+// Supabase) y nada de lo que devuelve sale en la respuesta.
+async function respuestaPublica(): Promise<NextResponse> {
+  try {
+    await clienteServicio().from("salud").select("registrado_en").limit(1);
+  } catch (error) {
+    console.error("[salud] no se pudo leer Supabase:", mensajeAcotado(error));
+  }
+  const commit = commitDesplegado();
+  const ok = commit.length === 40;
+  return NextResponse.json({ ok, commit }, { status: ok ? 200 : 503 });
 }
 
 // esqueleto-ac1: además de identificar el commit desplegado, este es el
@@ -129,7 +148,12 @@ async function leerGoogleSinTumbarSalud(claveTrabajador: boolean): Promise<Estad
 }
 
 export async function GET(request: NextRequest) {
-  const autorizado = llevaElSecreto(request);
+  // Una credencial equivocada es un 401, no una degradación silenciosa a la vista pública.
+  if (request.headers.get("authorization") !== null && !secretoCorrecto(request)) {
+    return NextResponse.json({ error: "no autorizado" }, { status: 401 });
+  }
+  if (request.headers.get("authorization") === null) return respuestaPublica();
+  const autorizado = true;
   const { estado, vistoHaceSeg, commitSha, ultimoResultado, pasadaAlternativas } = await comprobarSupabase(autorizado);
   await tocarSiEsElCron(autorizado, estado === "activa");
   const relleno = autorizado ? await leerRellenoSinTumbarSalud() : undefined;

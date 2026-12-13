@@ -214,12 +214,15 @@ describe("GET /api/salud anónimo (b10-ac3)", () => {
     expect(rpc).not.toHaveBeenCalled();
     expect(cuerpo).not.toHaveProperty("relleno");
     expect(cuerpo).not.toHaveProperty("google");
-    expect(cuerpo).toHaveProperty("supabase", "activa");
+    // seg-ac8: la vista pública es solo {ok, commit}.
+    expect(Object.keys(cuerpo).sort()).toEqual(["commit", "ok"]);
   });
 
-  it("con un Bearer equivocado sigue siendo anónimo", async () => {
+  it("con un Bearer equivocado responde 401 y no consulta nada", async () => {
     const mala = new NextRequest("http://localhost/api/salud", { headers: { authorization: "Bearer otro" } });
-    await GET(mala);
+    const respuesta = await GET(mala);
+    expect(respuesta.status).toBe(401);
+    expect(await respuesta.json()).toEqual({ error: "no autorizado" });
     expect(rpc).not.toHaveBeenCalled();
   });
 
