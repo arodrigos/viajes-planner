@@ -66,6 +66,9 @@ export interface EtiquetasLugar {
   wikipedia?: string;
   wikidata?: string;
   website?: string;
+  // ISO 3166-1 alfa-2 en minúsculas que devolvió Nominatim al resolver el sitio.
+  // Los festivos (PH) dependen de él; los planes resueltos antes no lo traen.
+  codigo_pais?: string;
   // Del resultado de Nominatim (address, phone/contact:phone); la hoja de
   // impresión los imprime si están y no inventa nada si faltan.
   direccion?: string;

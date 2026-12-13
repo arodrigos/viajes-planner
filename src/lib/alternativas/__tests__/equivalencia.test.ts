@@ -1,6 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { CATEGORIAS_PARADA, type CategoriaParada } from "@/lib/plan/tipos";
+import { intercambiar } from "@/lib/plan/sustituir";
+import { CATEGORIAS_PARADA, type Alternativa, type CategoriaParada, type Parada } from "@/lib/plan/tipos";
 import { DURACION_POR_CATEGORIA } from "../duraciones";
 import { distanciaMetros, esEquivalente } from "../equivalencia";
 
@@ -58,12 +59,20 @@ describe("esEquivalente (alt-ac3)", () => {
     expect(resultado.equivalente).toBe(false);
   });
 
-  it("hereda la franja de la parada por construcción -- no es responsabilidad de este filtro, se comprueba en resolverAlternativas", () => {
-    // Documentado aquí para que quede constancia de por qué no hay un
-    // caso de "franja distinta" en esta tabla: esEquivalente no recibe
-    // franja_id porque una alternativa SIEMPRE hereda la de la parada que
-    // sustituye (resolverAlternativas.ts), nunca se compara.
-    expect(true).toBe(true);
+  // hor-ac5: la herencia de franja vive en intercambiar (sustituir.ts), no en
+  // este filtro; si la parada nueva no conservara franja_id e id, la
+  // alternativa saltaría de franja sin que ningún test lo notara.
+  it("la parada que resulta de elegir una alternativa conserva la franja y el id de la original", () => {
+    fc.assert(
+      fc.property(fc.constantFrom("manana", "tarde", "noche"), fc.constantFrom("p1", "p2"), (franja, id) => {
+        const original: Parada = { id, franja_id: franja, nombre: "Original", descripcion: "d", duracion_min: 60, prioridad: 50, procedencia: { fuente: "propuesto-sin-verificar" } };
+        const elegida: Alternativa = { id: "alt", nombre: "Otra", descripcion: "d", motivo: "m", duracion_min: 45, origen: "modelo" };
+        const nueva = intercambiar({ ...original, alternativas: [elegida] }, elegida);
+        expect(nueva.franja_id).toBe(franja);
+        expect(nueva.id).toBe(id);
+        expect(nueva.nombre).toBe("Otra");
+      }),
+    );
   });
 });
 

@@ -6,6 +6,7 @@ import { distanciaMetros } from "@/lib/alternativas/equivalencia";
 import { avisoRecortada, horaDeMinutos, minutosDeHora, type HorarioParada } from "./horario";
 import { calcularTiemposDia, type HorarioCalculado } from "./tiempos";
 import { zonaDeParada } from "./zona";
+import { paisDelDia } from "./pais";
 import { calcularPaseoDia, ordenarParadasResueltas, type AvisoPaseo } from "./paseo";
 import type { OpcionesTramos, Tramo } from "./tramos";
 import type { AnclaAlojamiento, Dia, EtapaPlan, Foto, TrasladoPlan, OrigenAlternativa, Parada, Plan, Procedencia, Recomendacion } from "./tipos";
@@ -43,7 +44,7 @@ export interface AlternativaPublica {
   procedencia: Procedencia;
   // arreglo-un-toque: su horario de OSM, para comprobar en el navegador si
   // abre en el hueco de una parada en conflicto.
-  fuenteOsm?: { comprobadoEn?: string; regla: string };
+  fuenteOsm?: { comprobadoEn?: string; regla: string; codigoPais?: string };
   // encaje-y-paseo (enc-ac1): hechos deterministas ya formateados como
   // texto ("A 350 m de la parada anterior", "Abre a esa hora"...) --
   // nunca las horas de franja en sí (esquema-plan-ac2), de las que se
@@ -61,7 +62,7 @@ export interface HorarioPublico extends HorarioParada {
   // acabar la visita): alimenta el aviso «puede estar cerrado» de la tarjeta.
   // Presente solo si el lugar trae opening_hours de OSM; `comprobadoEn` es su
   // check_date. La tarjeta no recibe el lugar entero, solo esto.
-  fuenteOsm?: { comprobadoEn?: string; regla?: string };
+  fuenteOsm?: { comprobadoEn?: string; regla?: string; codigoPais?: string };
   // Minutos desde la medianoche del día, para que el navegador recalcule los
   // conflictos de horario sin las horas de franja (que siguen siendo internas):
   // la parada (inicio, fin) y la ventana de su franja (desde, hasta).
@@ -126,6 +127,7 @@ export interface PlanPublico {
   personas: number;
   // vista-por-dias: zona horaria del destino, para decidir qué día es «hoy».
   zona?: string;
+  calculo?: { perfil: string | null; transporte: string[] | null };
   dias: DiaPublico[];
   avisos: string[];
   recomendaciones: Recomendacion[];
@@ -158,6 +160,7 @@ function aAlternativaPublica(
   alternativa: NonNullable<Parada["alternativas"]>[number],
   horario: HorarioParada | undefined,
   zona: string | null,
+  paisDia?: string,
 ): AlternativaPublica {
   const procedencia: Procedencia = alternativa.lugar
     ? { fuente: alternativa.lugar.fuente, url: alternativa.lugar.url }
@@ -181,6 +184,7 @@ function aAlternativaPublica(
             fin: horaDeMinutos(Math.min(minutosDeHora(horario.inicio) + alternativa.duracion_min, 24 * 60 - 1)),
           },
           zona,
+          codigoPais: paisDia,
         }),
       )
     : [];
@@ -199,7 +203,7 @@ function aAlternativaPublica(
     coordenadas: alternativa.coordenadas,
     procedencia,
     ...(alternativa.lugar?.etiquetas.opening_hours
-      ? { fuenteOsm: { regla: alternativa.lugar.etiquetas.opening_hours, ...(alternativa.lugar.etiquetas.check_date_opening_hours ? { comprobadoEn: alternativa.lugar.etiquetas.check_date_opening_hours } : {}) } }
+      ? { fuenteOsm: { regla: alternativa.lugar.etiquetas.opening_hours, ...((alternativa.lugar.etiquetas.codigo_pais ?? paisDia) ? { codigoPais: alternativa.lugar.etiquetas.codigo_pais ?? paisDia } : {}), ...(alternativa.lugar.etiquetas.check_date_opening_hours ? { comprobadoEn: alternativa.lugar.etiquetas.check_date_opening_hours } : {}) } }
       : {}),
     etiquetasEncaje,
   };
@@ -222,8 +226,10 @@ function aParadaPublica(dia: Dia, parada: Parada, horarios: Record<string, Horar
     : undefined;
   const franjaDeParada = dia.franjas.find((f) => f.id === parada.franja_id);
   const zona = zonaDeParada(parada, caja);
+  const paisDia = paisDelDia(dia.paradas);
+  const pais = parada.lugar?.etiquetas.codigo_pais ?? paisDia;
   const apertura = horario
-    ? calcularApertura(parada.lugar?.etiquetas.opening_hours, { fecha: dia.fecha, inicio: horario.inicio, fin: horario.fin }, zona)
+    ? calcularApertura(parada.lugar?.etiquetas.opening_hours, { fecha: dia.fecha, inicio: horario.inicio, fin: horario.fin }, zona, pais)
     : undefined;
   const etiquetaFranja = dia.franjas.find((f) => f.id === parada.franja_id)?.etiqueta ?? "";
   const interes = interesDeParada(parada.categoria, intereses);
@@ -233,7 +239,7 @@ function aParadaPublica(dia: Dia, parada: Parada, horarios: Record<string, Horar
     ...(parada.propia ? { estadoSitio: estadoDeSitio(parada.resolucion), ...(motivoDeSitio(parada, ciudad) ? { motivoSitio: motivoDeSitio(parada, ciudad) } : {}) } : {}),
     foto: fotoSegura(parada.foto),
     procedencia,
-    alternativas: parada.alternativas?.map((alternativa) => aAlternativaPublica(dia, parada, alternativa, horario, zona)),
+    alternativas: parada.alternativas?.map((alternativa) => aAlternativaPublica(dia, parada, alternativa, horario, zona, paisDia)),
     ...(horario && apertura
       ? {
           horario: {
@@ -244,7 +250,7 @@ function aParadaPublica(dia: Dia, parada: Parada, horarios: Record<string, Horar
               ? { minutos: { inicio: calculado.inicioMin, fin: calculado.finMin, franjaDesde: minutosDeHora(franjaDeParada.hora_inicio), franjaHasta: minutosDeHora(franjaDeParada.hora_fin) } }
               : {}),
             ...(parada.lugar?.etiquetas.opening_hours
-              ? { fuenteOsm: { ...(parada.lugar.etiquetas.check_date_opening_hours ? { comprobadoEn: parada.lugar.etiquetas.check_date_opening_hours } : {}), regla: parada.lugar.etiquetas.opening_hours } }
+              ? { fuenteOsm: { ...(parada.lugar.etiquetas.check_date_opening_hours ? { comprobadoEn: parada.lugar.etiquetas.check_date_opening_hours } : {}), regla: parada.lugar.etiquetas.opening_hours, ...(pais ? { codigoPais: pais } : {}) } }
               : {}),
           },
         }
@@ -286,6 +292,9 @@ export function aPlanPublico(plan: Plan, perfil: string | null = null, presupues
     destino: plan.destino,
     personas: plan.personas,
     ...(zonaDelPlan(plan) ? { zona: zonaDelPlan(plan) } : {}),
+    // hor-ac3: con qué perfil y transporte se calcularon las horas, para que
+    // «Optimizar» y los arreglos del navegador usen las mismas.
+    calculo: { perfil, transporte: transporte ? [...transporte] : null },
     ...(reservas.length > 0 ? { reservas: aReservasPublicas(reservas) } : {}),
     dias: plan.dias.map((dia) => {
       // Una sola llamada por día: conector, rango, paseo y «sal a las» salen

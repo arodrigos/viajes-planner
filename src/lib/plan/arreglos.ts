@@ -4,6 +4,7 @@
 // quitar la parada.
 import { nombreDiaSemana, ordenConParadaEnFranja, type DiaMovible } from "./aplicarArreglo";
 import { evaluarApertura, evaluarDia, type ConflictoDia, type ContextoConflictos, type DiaConflictable, type EvaluacionDia, type ParadaConflictable } from "./conflictos";
+import { paisDelDia } from "./pais";
 import { calcularTiemposDia, horaDeMinutos } from "./tiempos";
 import type { ElementoFijo } from "@/lib/reservas/enElDia";
 import { TEXTOS_ARREGLOS } from "@/lib/textos/arreglos";
@@ -20,6 +21,7 @@ export interface AlternativaArreglable {
   coordenadas?: { lat: number; lon: number };
   opening_hours?: string;
   check_date?: string;
+  codigo_pais?: string;
 }
 
 export interface ParadaArreglable extends ParadaConflictable {
@@ -69,7 +71,7 @@ function cabeEnSuFranja(dia: DiaArreglable, paradaId: string, contexto: Contexto
 }
 
 // De la apertura del día entero sale el motivo que ve la persona: abre de X a Y.
-function motivoApertura(regla: string, checkDate: string | undefined, fecha: string, parada: { lat: number; lon: number }, contexto: ContextoConflictos): string | null {
+function motivoApertura(regla: string, checkDate: string | undefined, fecha: string, parada: { lat: number; lon: number }, pais: string | undefined): string | null {
   const dia = evaluarApertura({
     opening_hours: regla,
     check_date: checkDate,
@@ -77,7 +79,7 @@ function motivoApertura(regla: string, checkDate: string | undefined, fecha: str
     desdeMin: 0,
     hastaMin: 1440,
     duracionMin: 1,
-    lugar: { ...parada, ...(contexto.countryCode ? { country_code: contexto.countryCode } : {}) },
+    lugar: { ...parada, ...(pais ? { country_code: pais } : {}) },
   });
   const primero = dia.intervalos[0];
   const ultimo = dia.intervalos[dia.intervalos.length - 1];
@@ -103,10 +105,11 @@ export function proponerArreglos(plan: PlanArreglable, diaIndex: number, conflic
   const deReserva = conflicto.clase === "solapa-reserva" || conflicto.clase === "antes-de-llegada" || conflicto.clase === "despues-de-salida";
   if (!dia || !parada || (!deReserva && (!regla || !parada.coordenadas))) return [];
   const exigirHorario = !deReserva;
-  const contextoPuro: ContextoConflictos = { opciones: contexto.opciones, ...(contexto.countryCode ? { countryCode: contexto.countryCode } : {}) };
+  const contextoPuro: ContextoConflictos = { opciones: contexto.opciones };
   const opciones: ArregloPropuesto[] = [];
   // Con un sitio sin horario conocido (choque con una reserva) el motivo es la reserva, no la apertura.
-  const motivo = (fecha: string) => (regla && parada.coordenadas ? motivoApertura(regla, parada.lugar?.etiquetas.check_date_opening_hours, fecha, parada.coordenadas, contexto) : TEXTOS_ARREGLOS.sinChoques.texto);
+  const paisParada = (d: DiaArreglable) => parada.lugar?.etiquetas.codigo_pais ?? paisDelDia(d.paradas);
+  const motivo = (fecha: string, d: DiaArreglable) => (regla && parada.coordenadas ? motivoApertura(regla, parada.lugar?.etiquetas.check_date_opening_hours, fecha, parada.coordenadas, paisParada(d)) : TEXTOS_ARREGLOS.sinChoques.texto);
   const indiceActual = dia.franjas.findIndex((f) => f.id === parada.franja_id);
 
   // Primero las franjas más cercanas a la actual; a igual distancia, la posterior.
@@ -119,7 +122,7 @@ export function proponerArreglos(plan: PlanArreglable, diaIndex: number, conflic
     if (f.id === parada.franja_id) continue;
     const candidato = conParadaEn(dia, ordenConParadaEnFranja(dia, parada.id, f.id));
     if (!sinEmpeorar(antesDia, evaluarDia(candidato, contextoPuro), parada.id, exigirHorario) || !cabeEnSuFranja(candidato, parada.id, contextoPuro)) continue;
-    const porQue = motivo(dia.fecha);
+    const porQue = motivo(dia.fecha, dia);
     if (!porQue) continue;
     opciones.push({ tipo: "otra-franja", diaIndex, franjaId: f.id, etiqueta: rellenar(TEXTOS_ARREGLOS.pasarA.texto, { franja: conArticulo(f.etiqueta), motivo: porQue }) });
     break;
@@ -137,7 +140,7 @@ export function proponerArreglos(plan: PlanArreglable, diaIndex: number, conflic
       const orden = ordenConParadaEnFranja({ ...d, paradas: [...d.paradas, trasladada] }, parada.id, f.id);
       const candidato = conParadaEn({ ...d, paradas: [...d.paradas, trasladada] }, orden);
       if (!sinEmpeorar(antes, evaluarDia(candidato, contextoPuro), parada.id, exigirHorario) || !cabeEnSuFranja(candidato, parada.id, contextoPuro)) continue;
-      const porQue = motivo(d.fecha);
+      const porQue = motivo(d.fecha, d);
       if (!porQue) continue;
       const etiqueta =
         f.id === parada.franja_id
@@ -155,11 +158,11 @@ export function proponerArreglos(plan: PlanArreglable, diaIndex: number, conflic
       ...parada,
       duracion_min: alternativa.duracion_min,
       coordenadas: alternativa.coordenadas,
-      lugar: { etiquetas: { opening_hours: alternativa.opening_hours, ...(alternativa.check_date ? { check_date_opening_hours: alternativa.check_date } : {}) } },
+      lugar: { etiquetas: { opening_hours: alternativa.opening_hours, ...(alternativa.codigo_pais ? { codigo_pais: alternativa.codigo_pais } : {}), ...(alternativa.check_date ? { check_date_opening_hours: alternativa.check_date } : {}) } },
     };
     const candidato = { ...dia, paradas: dia.paradas.map((p) => (p.id === parada.id ? sustituta : p)) };
     if (!sinEmpeorar(antesDia, evaluarDia(candidato, contextoPuro), parada.id, exigirHorario) || !cabeEnSuFranja(candidato, parada.id, contextoPuro)) continue;
-    const porQue = motivoApertura(alternativa.opening_hours, alternativa.check_date, dia.fecha, alternativa.coordenadas, contexto);
+    const porQue = motivoApertura(alternativa.opening_hours, alternativa.check_date, dia.fecha, alternativa.coordenadas, alternativa.codigo_pais ?? paisDelDia(dia.paradas));
     if (!porQue) continue;
     opciones.push({ tipo: "alternativa", alternativaId: alternativa.id, etiqueta: rellenar(TEXTOS_ARREGLOS.cambiarPor.texto, { nombre: alternativa.nombre, motivo: porQue }) });
     break;
