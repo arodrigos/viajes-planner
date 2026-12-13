@@ -9,7 +9,7 @@ vi.mock("@/lib/plan/repositorio", () => ({ recuperarPlan: async () => ({ dias: [
 vi.mock("@/lib/gastos/repositorio", () => ({
   contarGastos: async () => 0,
   existeGastoEnPlan: async () => false,
-  guardarGasto: (...args: unknown[]) => guardarGasto(...args),
+  guardarGasto: (...args: unknown[]) => (guardarGasto as (...a: unknown[]) => unknown)(...args),
   borrarGasto: vi.fn(),
   GastoDeOtroPlan: class extends Error {},
 }));

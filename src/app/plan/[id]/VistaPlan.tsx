@@ -3,12 +3,13 @@
 import { TEXTO_ESQUELETO_PLAN, TEXTOS_ESPERA as TE } from "@/lib/textos/espera";
 import { useRouter, useSearchParams } from "next/navigation";
 import { startTransition, useEffect, useMemo, useRef, useState } from "react";
-import { diaPorDefecto, hoyEnZona, leerDiaDeUrl, valorParaUrl, type DiaElegido } from "@/lib/plan/dias";
+import { ajustarDia, diaPorDefecto, hoyEnZona, leerDiaDeUrl, valorParaUrl, type DiaElegido } from "@/lib/plan/dias";
 import { eventosDelDia } from "./SeccionEventos";
 import { CabeceraPlan } from "./CabeceraPlan";
 import { PanelDia } from "./PanelDia";
 import { EstadoCopia } from "./EstadoCopia";
 import { AvisoRed } from "./AvisoRed";
+import { leerCopiaPlan } from "@/lib/sinConexion/guardados";
 import { subirTodo, usePendientes } from "@/lib/sinConexion/estadoRed";
 import { Compartir } from "./Compartir";
 import { SeccionGastos } from "./SeccionGastos";
@@ -32,6 +33,26 @@ import type { PlanPublico } from "./tiposVista";
 
 const PLAN_VACIO: PlanPublico = { id: "", version: 0, destino: "", dias: [], avisos: [], recomendaciones: [], regenerando: false, trabajoId: "" };
 
+// Con la sesión caducada el acceso es la entrada de Mis viajes, que ya pide el
+// código por correo: no existe una ruta /acceso propia.
+function AvisoSesion({ copiaDe, id }: { copiaDe: string | null; id: string }) {
+  const fecha = copiaDe ? new Date(copiaDe) : null;
+  const texto =
+    fecha && !Number.isNaN(fecha.getTime())
+      ? TE.sesionCaducadaConCopia.texto.replace("{fecha}", fecha.toLocaleDateString("es-ES", { day: "numeric", month: "long" }))
+      : TE.sesionCaducada.texto;
+  return (
+    <div role="status" className="aviso-red" data-testid="aviso-sesion">
+      <p>{texto}</p>
+      <p>
+        <a href={`/viajes?volver=${encodeURIComponent(`/plan/${id}`)}`} className="boton">
+          {TE.entrarDeNuevo.texto}
+        </a>
+      </p>
+    </div>
+  );
+}
+
 export function VistaPlan({ id }: { id: string }) {
   const router = useRouter();
   const parametros = useSearchParams();
@@ -39,6 +60,8 @@ export function VistaPlan({ id }: { id: string }) {
   const [error, setError] = useState<string | null>(null);
   // Un 404 con red es que el plan ya no es nuestro (o nunca lo fue): se borra la copia.
   const [sinAcceso, setSinAcceso] = useState(false);
+  // B7: con un 401 el plan se enseña desde la copia guardada, si la hay.
+  const [sesionCaducada, setSesionCaducada] = useState<{ copiaDe: string | null } | null>(null);
   // Hora de lectura de lo que se está viendo y si viene de la copia del SW.
   const [lectura, setLectura] = useState<{ leidoEn: string | null; esCopia: boolean } | null>(null);
   // alt-ac5: recargar (tras usar una alternativa) es volver a pedir
@@ -67,6 +90,17 @@ export function VistaPlan({ id }: { id: string }) {
           }
           return;
         }
+        if (respuesta.status === 401) {
+          const copia = await leerCopiaPlan(id);
+          if (cancelado) return;
+          setError(null);
+          setSesionCaducada({ copiaDe: copia?.leidoEn ?? null });
+          if (copia) {
+            setPlan(copia.plan as PlanPublico);
+            setLectura({ leidoEn: copia.leidoEn, esCopia: true });
+          }
+          return;
+        }
         if (!respuesta.ok) {
           if (!cancelado) setError(TE.errorCargaPlan.texto);
           return;
@@ -76,6 +110,7 @@ export function VistaPlan({ id }: { id: string }) {
           setPlan(datos);
           setError(null);
           setSinAcceso(false);
+          setSesionCaducada(null);
           setLectura({ leidoEn: respuesta.headers?.get("x-plan-leido-en") ?? null, esCopia: respuesta.headers?.get("x-copia-guardada") === "1" });
         }
       } catch {
@@ -189,7 +224,7 @@ export function VistaPlan({ id }: { id: string }) {
   const dePorDefecto = diaPorDefecto(fechas, hoy);
   // El día elegido a mano gana a la URL, y la URL a «hoy»: así recargar
   // conserva el día y un ?dia inválido cae en el valor por defecto.
-  const dia: DiaElegido = elegidoPorUsuario ?? leerDiaDeUrl(parametros.get("dia"), fechas.length) ?? dePorDefecto;
+  const dia: DiaElegido = (elegidoPorUsuario === null ? null : ajustarDia(elegidoPorUsuario, fechas.length)) ?? leerDiaDeUrl(parametros.get("dia"), fechas.length) ?? dePorDefecto;
 
   // La URL refleja siempre el día visible. replaceState y no router.replace:
   // Next lo integra con useSearchParams sin pedir nada al servidor (sin red no
@@ -249,7 +284,13 @@ export function VistaPlan({ id }: { id: string }) {
           </p>
         </>
       )}
-      {!error && !plan && !sinAcceso && (
+      {sesionCaducada && !plan && (
+        <>
+          <h1>Tu plan de viaje</h1>
+          <AvisoSesion copiaDe={null} id={id} />
+        </>
+      )}
+      {!error && !plan && !sinAcceso && !sesionCaducada && (
         <>
           <h1>Tu plan de viaje</h1>
           {/* Esqueleto con la forma real (carril de días y tarjetas de parada): reserva el alto y evita saltos al cargar. */}
@@ -274,7 +315,8 @@ export function VistaPlan({ id }: { id: string }) {
             soloLectura={soloLectura}
             dia={dia}
           />
-          <AvisoRed copiaDe={lectura?.leidoEn ? new Date(lectura.leidoEn) : null} esCopia={esCopia} pendientes={pendientes} alSubirAhora={subirTodo} />
+          {sesionCaducada && <AvisoSesion copiaDe={sesionCaducada.copiaDe} id={id} />}
+          <AvisoRed copiaDe={lectura?.leidoEn ? new Date(lectura.leidoEn) : null} esCopia={esCopia && !sesionCaducada} pendientes={pendientes} alSubirAhora={subirTodo} />
           {!esCopia && lectura?.leidoEn ? <EstadoCopia planId={id} leidoEn={lectura.leidoEn} /> : null}
           {!soloLectura && <GuardarMapas planId={id} dias={plan.dias} puedeGuardar={!esCopia} />}
           {!soloLectura && !esCopia && <SeccionReservas planId={id} fechas={fechas} onCambio={setReservasDueno} centroDestino={centroDeCaja(plan.ciudad?.caja)} />}
