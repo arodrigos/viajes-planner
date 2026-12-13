@@ -1,0 +1,32 @@
+import type { EstadoLinea } from "@/lib/sitios/importar";
+
+export const TEXTOS_IMPORTAR = {
+  abrir: "Pegar una lista",
+  titulo: "Pegar una lista de sitios",
+  cerrar: "Cerrar",
+  etiquetaCampo: "Sitios, uno por línea",
+  ayuda: "Un sitio por línea, con el nombre como sale en el mapa. De 2 a 80 letras por sitio.",
+  resultado: "Resultado por línea",
+  vacio: "Pega la lista para ver qué se añade.",
+  ninguna: "Ninguna línea se puede añadir",
+  desfasado: "El plan ha cambiado mientras pegabas la lista. Hemos actualizado la vista previa.",
+  red: "No se ha podido añadir: comprueba la conexión y vuelve a intentarlo",
+  sinPermiso: "No se ha podido añadir: no tienes permiso en este plan",
+  confirmarTitulo: "¿Descartar la lista pegada?",
+  seguir: "Seguir editando",
+  descartar: "Descartar",
+  quedan: (n: number) => `Se han añadido ${n}. Estas líneas no se han añadido todavía: podrás añadirlas cuando se localicen los pendientes`,
+  copiar: "Copiar estas líneas",
+  copiado: "Líneas copiadas",
+  resumen: (se: number, no: number) => `${se} se ${se === 1 ? "añade" : "añaden"} · ${no} no`,
+  boton: (n: number, actualizar: boolean) => `${actualizar ? "Actualizar y añadir" : "Añadir"} ${n} ${n === 1 ? "sitio" : "sitios"}`,
+  estado: {
+    "se-anade": "Se añade",
+    repetido: "No se añade · repetido",
+    "muy-corto": "No se añade · muy corto (mínimo 2 letras)",
+    "muy-largo": "No se añade · muy largo (máximo 80)",
+    "enlace-corto": "No se añade · enlace corto",
+    "enlace-sin-nombre": "No se añade · el enlace no lleva nombre",
+    "no-cabe": "No se añade · no cabe (máximo 20 pendientes)",
+  } satisfies Record<EstadoLinea, string>,
+} as const;
