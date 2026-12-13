@@ -144,10 +144,9 @@ test("un fallo de red al consultar el trabajo ofrece una salida, no un error cr�
   await page.route("**/api/trabajos/*", (route) => route.abort("failed"));
   await page.goto("/trabajos/trabajo-usabilidad-e2e");
 
-  const mensaje = page.getByRole("alert").filter({ hasText: /consultar c처mo va tu viaje/ });
+  const mensaje = page.getByRole("status").filter({ hasText: /Sin conexi처n. Seguimos comprobando/ });
   await expect(mensaje).toBeVisible();
   await expect(mensaje).not.toHaveText(REGEX_PROHIBIDA);
-  await expect(mensaje).toHaveText(/Revisa tu conexi처n/);
 });
 
 test("una sesi처n caducada a mitad de espera ofrece volver a entrar", async ({ page }) => {
@@ -155,7 +154,7 @@ test("una sesi처n caducada a mitad de espera ofrece volver a entrar", async ({ p
   await page.goto("/trabajos/trabajo-usabilidad-e2e");
 
   await expect(page.getByText("Tu sesi처n ha caducado.")).toBeVisible();
-  await expect(page.getByRole("link", { name: "/criterios" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Entrar de nuevo" })).toHaveAttribute("href", /^\/viajes\?volver=/);
 });
 
 // usabilidad-ac8(d): capturas representativas para que el gatekeeper juzgue

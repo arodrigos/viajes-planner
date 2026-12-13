@@ -1572,6 +1572,32 @@ body:has(.esqueleto) footer {
   gap: var(--espacio-1);
 }
 
+/* prog-ac1/ac3: caja del fallo y aviso de red de /trabajos/[id] */
+.caja-fallo {
+  display: flex;
+  gap: var(--espacio-2);
+  align-items: flex-start;
+  padding: var(--espacio-3);
+  border: 1px solid var(--peligro-borde);
+  border-radius: var(--radio-pequeno);
+  background: var(--peligro-fondo);
+  color: var(--peligro-texto);
+}
+.caja-fallo p {
+  margin: 0;
+}
+.estado-red {
+  display: flex;
+  gap: var(--espacio-2);
+  align-items: center;
+  margin: 0 0 var(--espacio-3);
+  padding: var(--espacio-2) var(--espacio-3);
+  border: 1px solid var(--aviso-borde);
+  border-radius: var(--radio-pequeno);
+  background: var(--aviso-fondo);
+  color: var(--aviso-texto);
+}
+
 /* b4 pegar-lista: cabecera y pie fijos, el cuerpo es lo único que se desplaza. */
 .hoja-pegar-fondo {
   position: fixed;
