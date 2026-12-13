@@ -22,11 +22,11 @@ describe("PanelViajes: viajes que se preparan o fallan (b6-ac6)", () => {
     expect(screen.getByRole("link", { name: "Ver progreso" })).toHaveAttribute("href", "/trabajos/t-oporto");
   });
 
-  it.each(["fallido", "caducado"])("«%s»: dice que no se pudo y ofrece volver a intentarlo", async (estado) => {
+  it.each(["fallido", "caducado"])("«%s»: dice «No se pudo preparar» (prog-ac8) y enlaza a ver qué ha pasado", async (estado) => {
     vi.stubGlobal("fetch", responder([viaje(estado)]));
     render(<PanelViajes />);
-    await waitFor(() => expect(screen.getByText("No hemos podido preparar el plan. Vuelve a intentarlo.")).toBeInTheDocument());
-    expect(screen.getByRole("link", { name: "Ver qué pasó y volver a intentarlo" })).toHaveAttribute("href", "/trabajos/t-oporto");
+    await waitFor(() => expect(screen.getByText("No se pudo preparar")).toBeInTheDocument());
+    expect(screen.getByRole("link", { name: "Ver qué ha pasado" })).toHaveAttribute("href", "/trabajos/t-oporto");
   });
 
   it("sin viajes: estado vacío con «Planificar un viaje»", async () => {
