@@ -9,6 +9,7 @@ const tabla: Tabla = [
   { patron: "/api/google/ficha", modulo: () => import("../google/ficha/manejador") },
   { patron: "/api/salud", modulo: () => import("../salud/manejador") },
   { patron: "/api/trabajos/[id]", modulo: () => import("../trabajos/[id]/manejador") },
+  { patron: "/api/trabajos/[id]/reintentar", modulo: () => import("../trabajos/[id]/reintentar/manejador") },
   { patron: "/api/viajes", modulo: () => import("../viajes/manejador") },
   { patron: "/api/viajes/[id]", modulo: () => import("../viajes/[id]/manejador") },
 ];
