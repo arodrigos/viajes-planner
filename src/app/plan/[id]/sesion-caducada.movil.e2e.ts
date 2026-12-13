@@ -51,12 +51,16 @@ test("con la sesión caducada y copia guardada, el plan se ve con aviso y enlace
   pagina.on("pageerror", (e) => errores.push(e.message));
   await pagina.goto(`/plan/${planId}`);
   await expect(pagina.getByRole("heading", { level: 1 })).toBeVisible();
-  await pagina.evaluate(() => navigator.serviceWorker.ready);
+  await pagina.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller) await new Promise<void>((r) => navigator.serviceWorker.addEventListener("controllerchange", () => r(), { once: true }));
+  });
   // Una segunda lectura deja la copia en la caché del plan.
   await pagina.reload();
   await expect(pagina.getByRole("heading", { level: 1 })).toBeVisible();
 
-  await contexto.route(`**/api/plan/${planId}`, (ruta) => ruta.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ error: "sin_sesion" }) }));
+  // Sin cookie el servidor contesta 401 de verdad (un route no ve lo que pide el service worker).
+  await contexto.clearCookies();
   await pagina.goto(`/plan/${planId}?dia=999`);
   const aviso = pagina.getByTestId("aviso-sesion");
   await expect(aviso).toContainText("Tu sesión ha caducado");
@@ -69,7 +73,6 @@ test("con la sesión caducada y copia guardada, el plan se ve con aviso y enlace
 
 test("con la sesión caducada y sin copia, aviso claro y el enlace para entrar de nuevo (cli-ac4)", async ({ browser }) => {
   const contexto = await browser.newContext();
-  await contexto.route("**/api/plan/plan-sin-copia", (ruta) => ruta.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ error: "sin_sesion" }) }));
   const pagina = await contexto.newPage();
   await pagina.goto("/plan/plan-sin-copia");
   const aviso = pagina.getByTestId("aviso-sesion");
