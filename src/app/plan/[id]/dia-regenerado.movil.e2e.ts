@@ -37,7 +37,7 @@ test("con el Día 9 elegido, un plan regenerado de 3 días muestra el Día 3 (cl
   await expect(chips.filter({ hasText: /^Día 3/ })).toHaveAttribute("aria-current", "page");
   await expect(chips.filter({ hasText: /^Día 9/ })).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 2, name: /^Día 3 · / })).toBeVisible();
-  await expect(page.getByText("Sitio 3")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 4, name: "Sitio 3" })).toBeVisible();
   await expect(page).toHaveURL(/dia=3/);
   expect(errores).toEqual([]);
   await page.mouse.move(-1, -1);
