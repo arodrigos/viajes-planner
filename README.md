@@ -364,7 +364,10 @@ Solo cambia la etiqueta en el navegador; sin `?pruebas=1` el gancho no existe.
   web con la clave de servicio. `GET /api/plan/[id]/gastos` y `PUT`/`DELETE
   /api/plan/[id]/gastos/[gastoId]` admiten solo al dueño (un invitado o un
   ajeno recibe 404, sin sesión 401). El id lo genera el cliente y el `PUT` es un
-  upsert idempotente: repetirlo no duplica y uno más viejo no pisa al más nuevo.
+  upsert idempotente: repetirlo no duplica y uno más viejo no pisa al más nuevo
+  (migración 042: `guardar_gasto_aplicado` dice si aplicó, y el `PUT` descartado
+  responde 409 en vez de fingir éxito). Con la sesión caducada (401), la vista
+  del plan enseña la copia guardada con un aviso y un enlace para entrar de nuevo.
 - **Marcas de preparativos** (migración 039): tabla `preparativos_marcas` (plan,
   elemento del catálogo y estado pendiente, hecho o no_hace_falta) y función
   `guardar_marca_preparativo`, con RLS activada y sin políticas (solo la web con

@@ -10,7 +10,8 @@ import { IconoTriangleAlert, IconoWifiOff } from "@/lib/iconos/lucide";
 import { crearSondeo, type AvisoSondeo, type MotivoParada, type ResultadoConsulta } from "@/lib/progreso/sondeo";
 import { conDestino, TEXTOS_ESPERA as E } from "@/lib/textos/espera";
 import { TEXTOS_FALLOS } from "@/lib/textos/fallos";
-import { instalarGanchosUat, simulacionTrabajo, type SimulacionTrabajo } from "@/lib/testing/ganchosUat";
+import { instalarGanchosUat } from "@/lib/testing/ganchosUat";
+import { simulacionTrabajo, type SimulacionTrabajo } from "./ganchosPrueba";
 import { TEXTOS_PROGRESO as P } from "@/lib/textos/progreso";
 
 interface EstadoTrabajo {

@@ -38,6 +38,7 @@ export const TEXTOS_GASTOS = {
   sinSesion: (n: number) => (n === 1 ? "Inicia sesión para subir 1 gasto" : `Inicia sesión para subir ${n} gastos`),
   enlaceAcceso: "Iniciar sesión",
   rechazado: (motivo: string) => `No se ha podido subir: ${motivo}`,
+  noGuardado: "No se ha guardado: alguien lo cambió después",
   rechazadoSinMotivo: "El servidor no ha aceptado este gasto. Edítalo o descártalo",
   descartar: "Descartar",
   errorEncolar: "No se ha podido guardar el gasto en este dispositivo. Inténtalo de nuevo",
@@ -56,6 +57,7 @@ export const ERRORES_GASTO = {
   noJson: "La petición tiene que enviarse como JSON",
   tope: "Has llegado al máximo de 500 gastos en este viaje",
   otroPlan: "Ese gasto no es de este viaje",
+  desfasado: "alguien lo cambió después",
   noEncontrada: "No se ha encontrado el viaje",
   interno: "No se ha podido completar la operación. Inténtalo de nuevo en un momento",
 } as const;
