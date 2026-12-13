@@ -34,6 +34,8 @@ let aviso: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
   vi.useFakeTimers();
   vi.stubEnv("CORREOS_PERMITIDOS", CORREO);
+  // El CI lo define a nivel de job para los e2e; aquí no debe colarse en el límite propio.
+  vi.stubEnv("SOLICITUD_CODIGO_SIN_LIMITE", "");
   signInWithOtp.mockReset();
   rpc.mockReset();
   rpc.mockResolvedValue({ data: true, error: null });
