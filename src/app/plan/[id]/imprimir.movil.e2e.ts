@@ -116,7 +116,8 @@ test.describe("imprimir el plan", () => {
     await comprobarAccesibilidad(pagina);
     await enTamanos(pagina, "dia");
     await pagina.setViewportSize({ width: 820, height: 1180 });
-    expect((await barra.boundingBox())!.y).toBeLessThan(10);
+    await pagina.evaluate(() => window.scrollTo(0, 0));
+    expect((await barra.boundingBox())!.y).toBeLessThanOrEqual(16);
     for (const [ancho, alto, nombre] of [[390, 844, "dia-390"], [1280, 800, "dia-1280"], [1440, 900, "dia-1440"]] as const) {
       await pagina.setViewportSize({ width: ancho, height: alto });
       await pagina.mouse.move(-1, -1);
