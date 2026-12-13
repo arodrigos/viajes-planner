@@ -89,7 +89,7 @@ licencia compartir igual. Las reglas que impone al código están en
 - **Opiniones y horario · Google Maps**: panel de la tarjeta de parada con la
   ficha oficial de Google del sitio, solo para las paradas casadas con su
   lugar de Google.
-- **Espera y estados vacíos**: mientras se prepara el plan, `/trabajos/[id]` muestra cuatro pasos (hecho, en curso, pendiente) y «Ir a Mis viajes»; Mis viajes enseña esa tarjeta con «Ver progreso», o el fallo con «Ver qué pasó y volver a intentarlo». Los estados vacíos (viajes, gastos, invitados, alternativas) usan `EstadoVacio` y los errores de carga traen «Reintentar».
+- **Espera y estados vacíos**: mientras se prepara el plan, `/trabajos/[id]` muestra cuatro pasos (hecho, en curso, pendiente) y «Ir a Mis viajes»; Mis viajes enseña esa tarjeta con «Ver progreso», o el fallo con el icono ✕, «No se pudo preparar» y «Ver qué ha pasado». Un viaje reintentado aparece una sola vez, con el estado de su último intento. `/trabajos/[id]` consulta el estado con una máquina de estados (`src/lib/progreso/sondeo.ts`): cada 3 s, con espera creciente (3, 6, 12, 24, 30 s) si hay errores, en pausa con la pestaña oculta y enseguida al volver la red; avisa «Sin conexión» o «El servidor no responde» y para en completado, fallido, caducado, 401 y 404. Un trabajo fallido enseña el motivo en castellano (lista cerrada, nunca el error interno), la hora del fallo y «Reintentar la preparación»: `POST /api/trabajos/[id]/reintentar` crea un trabajo nuevo con contador a cero (`reintento_de` = el fallido) mediante la función SQL `crear_trabajo_con_limite` (migración 043, solo `service_role`), una sola vez por fallido y dentro del límite de 5 por hora (409 `no-reintentable` / `ya-reintentado`, 429 `limite-por-hora`). Con `?pruebas=1`, `__debug.simularEstadoTrabajo({estado, motivo, reintentadoComo, respuesta})` simula lo que recibe el sondeo, sin tocar la base. Los estados vacíos (viajes, gastos, invitados, alternativas) usan `EstadoVacio` y los errores de carga traen «Reintentar».
 - **Mis viajes**: Próximos y Pasados, con fechas legibles y la situación de
   cada viaje; eliminar un viaje, pedir otro y regenerar un plan.
 - **Páginas públicas**: `/guia` (cómo funciona la aplicación), `/terminos` y
@@ -507,7 +507,7 @@ src/lib/google/     cupo de Google, estados por parada, ficha y resumen para /ap
 src/lib/cola/, src/lib/trabajador/  cola de trabajos y su procesado (incluido el casado con Google)
 src/verificacion/   suite preview de Playwright contra un despliegue publicado
 src/lib/db/         cliente de Supabase atado al esquema del producto
-supabase/migrations/  migraciones versionadas y solo aditivas (hoy hasta la 039)
+supabase/migrations/  migraciones versionadas y solo aditivas (hoy hasta la 043)
 docs/               fuentes de datos, guía de estilo, relleno de planes, verificación con sesión y viajes por país
 .github/workflows/  CI, reintento del CI y «Pruebas a demanda»
 ```
