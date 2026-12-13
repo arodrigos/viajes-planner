@@ -137,7 +137,7 @@ export function HojaPegarLista({ planId, indiceDia, version, existentes, pendien
             <label htmlFor={`${id}-texto`}>{T.etiquetaCampo}</label>
             <textarea id={`${id}-texto`} ref={campo} rows={4} className="campo-lista" value={texto} aria-describedby={`${id}-ayuda`} onChange={(e) => { setTexto(e.target.value); setCopiado(false); }} />
             <p className="ayuda" id={`${id}-ayuda`}>
-              {T.ayuda}
+              {T.ayuda} {T.ayudaEnlaces}
             </p>
           </div>
           {sinLineas && <p className="mensaje-error">{T.ninguna}</p>}
@@ -149,7 +149,15 @@ export function HojaPegarLista({ planId, indiceDia, version, existentes, pendien
                 <li key={i} className={l.estado === "se-anade" ? "linea-ok" : "linea-no"} data-estado={l.estado}>
                   {l.estado === "se-anade" ? <IconoCheck tamano={16} /> : <IconoX tamano={16} />}
                   <span>
-                    <strong>{l.nombre ?? l.original}</strong> — {T.estado[l.estado]}
+                    {l.delEnlace && l.estado === "se-anade" ? (
+                      <>
+                        {T.estado[l.estado]} · <strong>{l.nombre}</strong> {T.delEnlace}
+                      </>
+                    ) : (
+                      <>
+                        <strong>{l.nombre ?? l.original}</strong> — {T.estado[l.estado]}
+                      </>
+                    )}
                   </span>
                 </li>
               ))}
