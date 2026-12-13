@@ -25,6 +25,10 @@ import { construirPrompt, construirPromptReintento } from "./prompt";
 import { ensamblarCoste, ensamblarMotivo } from "@/lib/presupuesto/ensamblar";
 import { generarIdParada, generarIdPlan } from "./id";
 import { MODELO_GENERACION } from "./config";
+import { CERROJO_TTL_MIN } from "./config";
+import { clasificarFallo, esReintentable, sanear, type MotivoFallo } from "@/lib/cola/motivos";
+import { ARRENDAMIENTO_MIN } from "@/lib/cola/config";
+import { PlanInvalido } from "./ejecutorModelo";
 import { clasificarDestino, type Zona } from "@/lib/etapas/clasificar";
 import { comprobarViabilidad } from "@/lib/etapas/viabilidad";
 import { cerrarEtapas, erroresDeDias, erroresParaReintento, extraerEtapasPropuestas, situarEtapas, validarPropuesta, type EtapaSituada } from "@/lib/etapas/multiciudad";
@@ -37,6 +41,10 @@ export interface TrabajoAProcesar {
   id: string;
   plan_id: string | null;
   criterios: CriteriosViaje;
+  // Los pone la toma (tomar_siguiente_trabajo); sin ellos (dobles de test
+  // antiguos) no hay tope de intentos ni se devuelve intento a la cuota.
+  intentos?: number;
+  max_intentos?: number;
 }
 
 interface DependenciasProcesarTrabajo {
@@ -58,6 +66,22 @@ interface DependenciasProcesarTrabajo {
   fuenteGuia?: FuenteGuia;
   // eventos: igual que fuenteGuia, solo la pasa el trabajador real.
   fuenteEventos?: FuenteEventos;
+  // Quien tomó el trabajo: con él se renueva el arrendamiento entre fases y las
+  // escrituras finales solo valen si el trabajo sigue siendo suyo.
+  tomadoPor?: string;
+  // Espera antes de reencolar un fallo transitorio; en test, 0.
+  esperaReintentoMs?: (intentos: number) => number;
+}
+
+// Otro trabajador recogió el trabajo tras vencer el arrendamiento: este deja
+// de escribir sin tocar nada.
+class ArrendamientoPerdido extends Error {}
+
+// 1 min tras el primer fallo, 4 min tras el segundo, con ±20 % de jitter para
+// que varios trabajos fallados a la vez no vuelvan juntos contra Nominatim.
+export function esperaReintentoPorDefecto(intentos: number): number {
+  const base = Number(process.env.TRABAJOS_BACKOFF_BASE_MS ?? 60_000);
+  return base * 4 ** Math.max(0, intentos - 1) * (0.8 + Math.random() * 0.4);
 }
 
 type IntentoEnsamblado = { valido: true; plan: Plan } | { valido: false; errores: ErrorValidacion[] };
@@ -216,25 +240,75 @@ function tieneFuenteCiudad(fuente: FuenteLugares): fuente is FuenteLugares & Fue
   return typeof candidata.buscarLibre === "function" && typeof candidata.geocodificarCiudad === "function";
 }
 
-async function publicarEtapa(supabase: SupabaseClient, trabajoId: string, etapa: string): Promise<void> {
-  await supabase.from("trabajos").update({ etapa, actualizado_en: new Date().toISOString() }).eq("id", trabajoId);
+// Cada fase renueva el arrendamiento y el cerrojo en vez de hacerlo con un
+// temporizador: así el techo de un trabajo sin avanzar es el timeout de una
+// invocación, siempre menor que el arrendamiento, y no hay carrera entre un
+// latido y la toma por otro trabajador.
+async function publicarEtapa(supabase: SupabaseClient, trabajoId: string, etapa: string, tomadoPor?: string): Promise<void> {
+  if (tomadoPor) {
+    const { data, error } = await supabase.rpc("renovar_arrendamiento", { p_id: trabajoId, p_tomado_por: tomadoPor, p_arrendamiento_min: ARRENDAMIENTO_MIN });
+    if (error) throw new Error(`No se pudo renovar el arrendamiento: ${error.message}`);
+    if (data !== true) throw new ArrendamientoPerdido();
+    const cerrojo = await supabase.rpc("renovar_cerrojo_trabajador", { p_tomado_por: tomadoPor, p_ttl_min: CERROJO_TTL_MIN });
+    if (cerrojo.error) throw new Error(`No se pudo renovar el cerrojo: ${cerrojo.error.message}`);
+  }
+  let consulta = supabase.from("trabajos").update({ etapa, actualizado_en: new Date().toISOString() }).eq("id", trabajoId);
+  if (tomadoPor) consulta = consulta.eq("tomado_por", tomadoPor);
+  await consulta;
 }
 
+// Escritura de estado de un trabajo ya tomado: solo cambia la fila si sigue
+// siendo de este trabajador, y un error de la base no se traga.
+async function escribirEstado(supabase: SupabaseClient, trabajoId: string, tomadoPor: string | undefined, cambios: Record<string, unknown>): Promise<void> {
+  let consulta = supabase
+    .from("trabajos")
+    .update({ ...cambios, actualizado_en: new Date().toISOString() })
+    .eq("id", trabajoId);
+  if (tomadoPor) consulta = consulta.eq("tomado_por", tomadoPor);
+  const { error } = await consulta;
+  if (error) throw new Error(`No se pudo actualizar el trabajo: ${error.message}`);
+}
+
+// Una pausa por límite de uso no es culpa del trabajo: devuelve el intento
+// que gastó la toma, o cuatro pausas seguidas lo darían por agotado.
 async function pausarPorCuota(
   supabase: SupabaseClient,
-  trabajoId: string,
+  trabajo: TrabajoAProcesar,
+  tomadoPor: string | undefined,
   motivo: string,
   reintentoNoAntesDe: string | null,
 ): Promise<void> {
-  await supabase
-    .from("trabajos")
-    .update({
-      estado: "pausado-por-cuota",
-      motivo,
-      reintento_no_antes_de: reintentoNoAntesDe,
-      actualizado_en: new Date().toISOString(),
-    })
-    .eq("id", trabajoId);
+  await escribirEstado(supabase, trabajo.id, tomadoPor, {
+    estado: "pausado-por-cuota",
+    motivo,
+    reintento_no_antes_de: reintentoNoAntesDe,
+    tomado_por: null,
+    tomado_hasta: null,
+    ...(trabajo.intentos !== undefined ? { intentos: Math.max(0, trabajo.intentos - 1) } : {}),
+  });
+}
+
+// Cierra un trabajo como fallido con motivo de la lista cerrada y un detalle
+// saneado, y deja constancia en el log (sin criterios ni texto libre).
+async function marcarFallido(
+  supabase: SupabaseClient,
+  trabajo: TrabajoAProcesar,
+  tomadoPor: string | undefined,
+  motivoFallo: MotivoFallo,
+  detalle: string,
+  extra: Record<string, unknown> = {},
+): Promise<void> {
+  await escribirEstado(supabase, trabajo.id, tomadoPor, {
+    estado: "fallido",
+    motivo: sanear(detalle),
+    ...extra,
+    motivo_fallo: motivoFallo,
+    ultimo_error: sanear(detalle),
+    fallado_en: new Date().toISOString(),
+    tomado_por: null,
+    tomado_hasta: null,
+  });
+  console.log(JSON.stringify({ evento: "trabajo-fallido", trabajo_id: trabajo.id, motivo: motivoFallo, intentos: trabajo.intentos ?? null }));
 }
 
 type RespuestaOLimitada = ResultadoInvocacion | { limitado: true };
@@ -247,7 +321,8 @@ type RespuestaOLimitada = ResultadoInvocacion | { limitado: true };
 // inventada en uso_suscripcion.
 async function invocarOPausar(
   supabase: SupabaseClient,
-  trabajoId: string,
+  trabajo: TrabajoAProcesar,
+  tomadoPor: string | undefined,
   familia: ReturnType<typeof familiaDeModelo>,
   ejecutor: EjecutorModelo,
   prompt: string,
@@ -260,7 +335,7 @@ async function invocarOPausar(
     if (error.usedPercentage !== null) {
       await registrarLecturaCuota(supabase, familia, error.usedPercentage, error.resetsAt);
     }
-    await pausarPorCuota(supabase, trabajoId, error.message, error.resetsAt);
+    await pausarPorCuota(supabase, trabajo, tomadoPor, error.message, error.resetsAt);
     return { limitado: true };
   }
 }
@@ -270,14 +345,14 @@ async function invocarOPausar(
 // nunca hay una escritura a medias en planes. trabajador-ac4: ya no hay
 // pre-chequeo — con la cola no vacía el trabajador invoca siempre; el
 // único mecanismo de cuota es la pausa reactiva de invocarOPausar.
-export async function procesarTrabajo(
+async function generarYGuardar(
   supabase: SupabaseClient,
   trabajo: TrabajoAProcesar,
-  { ejecutor, directorio, fuenteLugares, fuenteFotos, fuenteCercanos, fuenteGuia, fuenteEventos }: DependenciasProcesarTrabajo,
+  { ejecutor, directorio, fuenteLugares, fuenteFotos, fuenteCercanos, fuenteGuia, fuenteEventos, tomadoPor }: DependenciasProcesarTrabajo,
 ): Promise<{ estado: "completado" | "fallido" | "pausado-por-cuota" }> {
   const familia = familiaDeModelo(MODELO_GENERACION);
 
-  await publicarEtapa(supabase, trabajo.id, "preparando la petición");
+  await publicarEtapa(supabase, trabajo.id, "preparando la petición", tomadoPor);
   const planId = trabajo.plan_id ?? generarIdPlan();
 
   // lug-ac3: la fuente se crea antes del prompt porque la clasificación del
@@ -293,15 +368,10 @@ export async function procesarTrabajo(
     if (clasificacion.modo === "multiciudad") {
       const viabilidad = comprobarViabilidad(clasificacion.zonas, trabajo.criterios, clasificacion.pedidas);
       if (!viabilidad.viable) {
-        await supabase
-          .from("trabajos")
-          .update({
-            estado: "fallido",
-            motivo: "inviable",
-            inviable: { razones: viabilidad.razones, sugerencias: viabilidad.sugerencias },
-            actualizado_en: new Date().toISOString(),
-          })
-          .eq("id", trabajo.id);
+        await marcarFallido(supabase, trabajo, tomadoPor, "datos-invalidos", "viaje inviable por días, distancia o presupuesto", {
+          motivo: "inviable",
+          inviable: { razones: viabilidad.razones, sugerencias: viabilidad.sugerencias },
+        });
         return { estado: "fallido" };
       }
       zonasMulticiudad = clasificacion.zonas;
@@ -329,27 +399,25 @@ export async function procesarTrabajo(
     return resultado;
   };
 
-  await publicarEtapa(supabase, trabajo.id, "generando el plan");
+  await publicarEtapa(supabase, trabajo.id, "generando el plan", tomadoPor);
   const prompt = construirPrompt(trabajo.criterios, zonasMulticiudad?.map((z) => z.nombre));
-  const primeraRespuesta = await invocarOPausar(supabase, trabajo.id, familia, ejecutor, prompt, directorio);
+  const primeraRespuesta = await invocarOPausar(supabase, trabajo, tomadoPor, familia, ejecutor, prompt, directorio);
   if ("limitado" in primeraRespuesta) return { estado: "pausado-por-cuota" };
   let intento = await analizar(primeraRespuesta.texto);
 
   if (!intento.valido || erroresEtapas.length > 0) {
     const errores = [...(intento.valido ? [] : intento.errores), ...erroresParaReintento(erroresEtapas)];
     const promptReintento = construirPromptReintento(prompt, errores);
-    const segundaRespuesta = await invocarOPausar(supabase, trabajo.id, familia, ejecutor, promptReintento, directorio);
+    const segundaRespuesta = await invocarOPausar(supabase, trabajo, tomadoPor, familia, ejecutor, promptReintento, directorio);
     if ("limitado" in segundaRespuesta) return { estado: "pausado-por-cuota" };
     intento = await analizar(segundaRespuesta.texto);
   }
 
   if (!intento.valido) {
     const motivo = intento.errores.map((e) => `${e.ruta}: ${e.mensaje}`).join("; ");
-    await supabase
-      .from("trabajos")
-      .update({ estado: "fallido", motivo, actualizado_en: new Date().toISOString() })
-      .eq("id", trabajo.id);
-    return { estado: "fallido" };
+    // Dos respuestas seguidas inválidas: reintentar el trabajo entero gastaría
+    // otras dos invocaciones con los mismos criterios, así que es definitivo.
+    throw new PlanInvalido(motivo);
   }
 
   // generacion-ac1/ac2: red de seguridad determinista sobre el plan ya
@@ -362,10 +430,7 @@ export async function procesarTrabajo(
   if (ctxEtapas) {
     const cierre = cerrarEtapas(planPostProcesado, situadas, ctxEtapas);
     if (cierre.inviable) {
-      await supabase
-        .from("trabajos")
-        .update({ estado: "fallido", motivo: "inviable", inviable: cierre.descarte, actualizado_en: new Date().toISOString() })
-        .eq("id", trabajo.id);
+      await marcarFallido(supabase, trabajo, tomadoPor, "datos-invalidos", "viaje inviable tras cerrar las etapas", { motivo: "inviable", inviable: cierre.descarte });
       return { estado: "fallido" };
     }
     planPostProcesado = cierre.plan;
@@ -386,14 +451,14 @@ export async function procesarTrabajo(
   // reintentarlo más tarde, en vez de marcarlo "sin ciudad identificable".
   let ciudad: Awaited<ReturnType<typeof resolverCiudadEfectiva>> | undefined;
   if (!ctxEtapas && tieneFuenteCiudad(fuente)) {
-    await publicarEtapa(supabase, trabajo.id, "identificando la ciudad");
+    await publicarEtapa(supabase, trabajo.id, "identificando la ciudad", tomadoPor);
     const nombresParadas = planPostProcesado.dias.flatMap((dia) => dia.paradas.map((parada) => parada.nombre));
     ciudad = (await resolverCiudadEfectiva(fuente, planPostProcesado.destino, nombresParadas)) ?? undefined;
   }
   const planConCiudad: Plan = ciudad ? { ...planPostProcesado, ciudad } : planPostProcesado;
   const cualificadorCiudad = ciudad?.estado === "resuelta" && ciudad.nombre && ciudad.caja ? { nombre: ciudad.nombre, caja: ciudad.caja } : undefined;
 
-  await publicarEtapa(supabase, trabajo.id, "ubicando las paradas");
+  await publicarEtapa(supabase, trabajo.id, "ubicando las paradas", tomadoPor);
   // eta-ac3: en varias ciudades, cada etapa resuelve contra su propia caja.
   const planConLugares = planConCiudad.etapas
     ? await porEtapas(planConCiudad, (sub, cualificador) => resolverPlan(fuente, sub, cualificador))
@@ -416,16 +481,48 @@ export async function procesarTrabajo(
     ? await porEtapas(planConFotos, (sub, cualificador) => resolverAlternativasPlan(fuente, cercanos, sub, trabajo.criterios.perfil, cualificador, fotos))
     : await resolverAlternativasPlan(fuente, cercanos, planConFotos, trabajo.criterios.perfil, cualificadorCiudad, fotos);
 
-  await publicarEtapa(supabase, trabajo.id, "guardando");
+  await publicarEtapa(supabase, trabajo.id, "guardando", tomadoPor);
   await guardarPlan(supabase, planFinal);
-  await supabase
-    .from("trabajos")
-    .update({ estado: "completado", plan_id: planId, etapa: "guardando", actualizado_en: new Date().toISOString() })
-    .eq("id", trabajo.id);
+  await escribirEstado(supabase, trabajo.id, tomadoPor, { estado: "completado", plan_id: planId, etapa: "guardando", tomado_por: null, tomado_hasta: null });
   // guia-abierta: después de «completado» -el viajero ya puede abrir su
   // plan- y sin lanzar nunca: la guía es un extra. Lo que no dé tiempo lo
   // recoge el barrido.
   if (fuenteGuia) await enriquecerGuiaDePlan(supabase, { fuenteGuia, fuenteFotos: fotos }, planId);
   if (fuenteEventos) await enriquecerEventosDePlan(supabase, { fuenteEventos }, planId);
   return { estado: "completado" };
+}
+
+// Punto de entrada: un fallo del ejecutor, de la red o de la base nunca deja el
+// trabajo «en curso». Transitorio y con intentos → vuelve a la cola con espera;
+// definitivo o sin intentos → fallido con motivo.
+export async function procesarTrabajo(
+  supabase: SupabaseClient,
+  trabajo: TrabajoAProcesar,
+  dependencias: DependenciasProcesarTrabajo,
+): Promise<{ estado: "completado" | "fallido" | "pausado-por-cuota" | "reencolado" | "arrendamiento-perdido" }> {
+  try {
+    return await generarYGuardar(supabase, trabajo, dependencias);
+  } catch (error) {
+    if (error instanceof ArrendamientoPerdido) return { estado: "arrendamiento-perdido" };
+    const { motivo, detalle } = clasificarFallo(error);
+    const intentos = trabajo.intentos ?? Number.POSITIVE_INFINITY;
+    const maximo = trabajo.max_intentos ?? 3;
+    const tomadoPor = dependencias.tomadoPor;
+    if (!esReintentable(motivo) || intentos >= maximo) {
+      // Agotado el tope, el motivo es el del último fallo (ac1: tiempo-agotado);
+      // «intentos-agotados» queda para el trabajo cuyo proceso murió sin avisar.
+      await marcarFallido(supabase, trabajo, tomadoPor, motivo, detalle);
+      return { estado: "fallido" };
+    }
+    const espera = (dependencias.esperaReintentoMs ?? esperaReintentoPorDefecto)(intentos);
+    await escribirEstado(supabase, trabajo.id, tomadoPor, {
+      estado: "encolado",
+      etapa: null,
+      reintento_no_antes_de: new Date(Date.now() + espera).toISOString(),
+      ultimo_error: sanear(detalle),
+      tomado_por: null,
+      tomado_hasta: null,
+    });
+    return { estado: "reencolado" };
+  }
 }

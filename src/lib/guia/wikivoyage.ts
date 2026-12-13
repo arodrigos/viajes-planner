@@ -3,6 +3,7 @@ import { claveGuia, type CacheSitios, esFalloDeCache } from "@/lib/lugares/cache
 import { userAgent } from "@/lib/lugares/fuenteAbierta";
 import { relojReal, type Reloj } from "@/lib/lugares/limitador";
 import { extraerFichas, type FichaGuia } from "./wikitexto";
+import { senalDeTiempo } from "@/lib/red/timeout";
 
 // gui-ac3: Wikimedia pide ritmo prudente por API. Una página cada 30 s es
 // holgado a propósito: la guía es un adorno de la tarjeta, no merece que nos
@@ -81,6 +82,7 @@ export function crearFuenteGuiaAbierta(opciones: OpcionesFuenteGuia): FuenteGuia
     try {
       respuesta = await fetchImpl(`https://${idioma}.wikivoyage.org/w/api.php?${parametros}`, {
         headers: { "User-Agent": userAgent() },
+        signal: senalDeTiempo(),
       });
     } catch {
       throw new FalloFuenteGuia("red");

@@ -7,6 +7,8 @@ export interface TrabajoTomado {
   tipo: string;
   criterios: unknown;
   plan_id: string | null;
+  intentos: number;
+  max_intentos: number;
 }
 
 // acceso-ac3: dos tomas concurrentes no pueden llevarse el mismo trabajo. La
