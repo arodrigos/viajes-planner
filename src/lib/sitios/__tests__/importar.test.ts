@@ -82,3 +82,23 @@ describe("lineasQueQuedan (sit-ac10)", () => {
     );
   });
 });
+
+describe("analizarListaSitios con enlaces (enl-ac1)", () => {
+  it("el nombre de un enlace se añade marcado y el enlace corto se rechaza sin nombre", () => {
+    const r = analizarListaSitios(
+      "https://www.google.com/maps/search/?api=1&query=Miradouro+da+Senhora+do+Monte\nhttps://maps.app.goo.gl/x7Q2\njavascript:alert(1)",
+      ctx(),
+    );
+    expect(r.lineas).toEqual([
+      { original: "https://www.google.com/maps/search/?api=1&query=Miradouro+da+Senhora+do+Monte", nombre: "Miradouro da Senhora do Monte", delEnlace: true, estado: "se-anade" },
+      { original: "https://maps.app.goo.gl/x7Q2", estado: "enlace-corto" },
+      { original: "javascript:alert(1)", estado: "enlace-sin-nombre" },
+    ]);
+    expect(lineasQueQuedan(r.lineas)).toEqual(["https://maps.app.goo.gl/x7Q2", "javascript:alert(1)"]);
+  });
+
+  it("un enlace cuyo nombre ya existe es repetido", () => {
+    const r = analizarListaSitios("https://www.google.com/maps/place/Torre+de+Bel%C3%A9m/@38.69,-9.21,17z", ctx(["torre de belém"]));
+    expect(r.lineas[0].estado).toBe("repetido");
+  });
+});

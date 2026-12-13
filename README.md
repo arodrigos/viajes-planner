@@ -58,6 +58,9 @@ licencia compartir igual. Las reglas que impone al código están en
   pendientes en total): la vista previa dice por línea si se añade o por qué
   no (repetido, muy corto o largo, enlace corto); se añaden todos en una sola
   versión del plan mediante `importar_sitios_propios` (migración 041).
+  También acepta enlaces de Google Maps (`/maps/search/?api=1&query=` y
+  `/maps/place/<nombre>/`): solo se lee el nombre que traen, sin abrirlos; los
+  enlaces cortos (`maps.app.goo.gl`) y cualquier otro se rechazan sin nombre.
   Si no se ha podido identificar la ciudad, se puede decir a mano.
 - **Compartir en solo lectura**: el dueño invita desde la sección
   «Compartir» del plan a correos que ya están en `CORREOS_PERMITIDOS` (hasta
