@@ -108,6 +108,23 @@ test.describe("imprimir el plan", () => {
     // Por debajo de 600 px la barra va fija abajo; desde 600 px, arriba.
     const barra = pagina.getByRole("button", { name: "Imprimir o guardar PDF", exact: true }).locator("xpath=ancestor::div[2]");
     expect((await barra.boundingBox())!.y).toBeGreaterThan(300);
+    // Sin hacer scroll, la acción principal y la ayuda se ven dentro de 360x640
+    // (el sticky no se pegaba al viewport por el overflow-x del body).
+    // El plan de prueba es corto y cabe sin scroll aunque el sticky falle: se
+    // alarga la hoja para que el defecto (barra fuera de pantalla) se note.
+    await barra.evaluate((el) => {
+      const relleno = document.createElement("div");
+      relleno.id = "relleno-prueba";
+      relleno.style.height = "1500px";
+      el.parentElement!.insertBefore(relleno, el);
+    });
+    const alto = pagina.viewportSize()!.height;
+    for (const visible of [pagina.getByRole("button", { name: "Imprimir o guardar PDF", exact: true }), pagina.getByText("Elige “Guardar como PDF” como impresora")]) {
+      const caja = (await visible.boundingBox())!;
+      expect(caja.y).toBeGreaterThanOrEqual(0);
+      expect(caja.y + caja.height).toBeLessThanOrEqual(alto);
+    }
+    await pagina.locator("#relleno-prueba").evaluate((el) => el.remove());
     // imp-ac8: al llegar al final, la barra queda tras la última parada, no encima.
     await pagina.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     const ultima = (await pagina.locator("ol > li").last().boundingBox())!;

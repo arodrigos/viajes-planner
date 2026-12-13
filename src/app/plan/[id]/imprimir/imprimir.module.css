@@ -1,5 +1,14 @@
 /* Pantalla: la hoja sigue el tema; la barra va fija abajo (pulgar) en móvil y
    arriba desde 600 px. Papel: blanco y negro, sin barra ni pie de la app. */
+/* html y body llevan overflow-x: hidden (globals.css), lo que convierte al body
+   en un contenedor con scroll propio y el sticky de la barra ya no se pega al
+   viewport (a 360x640 la acción y la ayuda quedaban fuera de pantalla). `clip`
+   recorta igual sin crear contenedor de scroll; solo en esta página. */
+:global(html:has(.pagina)),
+:global(body:has(.pagina)) {
+  overflow-x: clip;
+}
+
 .pagina {
   width: 100%;
   max-width: var(--ancho-contenido);
