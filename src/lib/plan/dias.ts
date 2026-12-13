@@ -9,13 +9,15 @@ export function diaPorDefecto(fechas: readonly string[], hoy: string): DiaElegid
   return i === -1 ? "resumen" : i + 1;
 }
 
-// ?dia llega de la URL, es decir, de cualquiera: nunca debe lanzar y todo lo
-// que no sea un día válido cae en el valor por defecto que decide quien llama.
+// ?dia llega de la URL, es decir, de cualquiera: nunca debe lanzar. Sin ?dia
+// devuelve null y decide quien llama (hoy o el resumen); con ?dia, igual que lo
+// elegido a mano: un día de más se queda en el último y lo que no es un día, en el primero.
 export function leerDiaDeUrl(valor: string | null | undefined, total: number): DiaElegido | null {
+  if (valor === null || valor === undefined) return null;
   if (valor === "resumen") return "resumen";
-  if (valor === null || valor === undefined || !/^[1-9][0-9]{0,5}$/.test(valor)) return null;
-  const n = Number(valor);
-  return n <= total ? n : null;
+  // Sin días no hay a qué ajustar: el resumen (recomendaciones, avisos) es lo único que se ve.
+  if (total < 1) return null;
+  return ajustarDia(/^[1-9][0-9]*$/.test(valor) ? Number(valor) : 0, total);
 }
 
 // Lo elegido a mano sobrevive a una recarga del plan: si el plan nuevo tiene

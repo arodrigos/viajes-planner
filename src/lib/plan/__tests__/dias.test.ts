@@ -29,14 +29,27 @@ describe("leerDiaDeUrl", () => {
     expect(leerDiaDeUrl("resumen", 4)).toBe("resumen");
     expect(leerDiaDeUrl("2", 4)).toBe(2);
   });
-  it("rechaza lo inválido", () => {
-    for (const v of ["99", "abc", "", "-1", "1.5", "0", "01", null, undefined, "1e3"]) expect(leerDiaDeUrl(v, 4)).toBeNull();
+  it("sin ?dia no hay valor y el que llama decide el valor por defecto", () => {
+    for (const v of [null, undefined]) expect(leerDiaDeUrl(v, 4)).toBeNull();
+  });
+  // cli-ac4: un día mayor que los del plan se queda en el último; un valor que
+  // no es un día cae en el primero, igual que ajustarDia con lo elegido a mano.
+  it("un día por encima del último muestra el último", () => {
+    for (const v of ["5", "99", "99999999999999999999"]) expect(leerDiaDeUrl(v, 4)).toBe(4);
+    expect(leerDiaDeUrl("7", 3)).toBe(3);
+  });
+  it("un plan sin días no tiene día que mostrar: cae en el valor por defecto", () => {
+    for (const v of ["1", "5", "abc"]) expect(leerDiaDeUrl(v, 0)).toBeNull();
+    expect(leerDiaDeUrl("resumen", 0)).toBe("resumen");
+  });
+  it("lo que no es un día válido muestra el Día 1", () => {
+    for (const v of ["abc", "", "-1", "1.5", "0", "01", "1e3", " 2"]) expect(leerDiaDeUrl(v, 4)).toBe(1);
   });
   it("property: nunca lanza y devuelve null, resumen o un día válido", () => {
     fc.assert(
       fc.property(fc.oneof(fc.string(), fc.integer().map(String), fc.double().map(String)), fc.integer({ min: 0, max: 30 }), (v, total) => {
         const r = leerDiaDeUrl(v, total);
-        return r === null || r === "resumen" || (Number.isInteger(r) && r >= 1 && r <= total);
+        return r === null || r === "resumen" || (Number.isInteger(r) && r >= 1 && r <= Math.max(total, 1));
       }),
     );
   });
