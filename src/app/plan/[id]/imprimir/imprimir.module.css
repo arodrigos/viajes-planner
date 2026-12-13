@@ -72,15 +72,33 @@
 @media (min-width: 600px) {
   .pagina {
     padding-bottom: var(--espacio-4);
-    padding-top: var(--alto-barra-impresion);
   }
 
+  /* Arriba y en el flujo (sticky): una barra fija con altura supuesta tapaba
+     el título cuando la ayuda ocupaba una línea más. */
   .barra {
+    position: sticky;
     top: 0;
     bottom: auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
     border-top: 0;
     border-bottom: 1px solid var(--borde);
     padding-bottom: var(--espacio-3);
+    margin-bottom: var(--espacio-4);
+  }
+
+  .selector {
+    flex: 1;
+  }
+
+  .acciones {
+    min-width: 12rem;
+  }
+
+  .ayuda {
+    flex-basis: 100%;
   }
 }
 
