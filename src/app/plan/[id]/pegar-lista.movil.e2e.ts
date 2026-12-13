@@ -106,3 +106,28 @@ test("con texto, el velo no cierra y Esc pide confirmar (sit-ac12)", async ({ br
   await expect(pagina.getByRole("dialog")).toBeHidden();
   await contexto.close();
 });
+
+test("un enlace de búsqueda aporta su nombre y el corto se rechaza (enl-ac1)", async ({ browser }) => {
+  const supabase = clienteDePrueba("servicio");
+  const email = "ci-test-pegar-enlaces@example.com";
+  const planId = await sembrar(supabase, email, "enl");
+  const { contexto, pagina } = await abrir(browser, email, planId);
+  await pagina
+    .getByLabel("Sitios, uno por línea")
+    .fill("https://www.google.com/maps/search/?api=1&query=Miradouro+da+Senhora+do+Monte\nhttps://maps.app.goo.gl/x7Q2");
+  const filas = pagina.getByTestId("resultado-lineas").locator("li");
+  await expect(filas.nth(0)).toHaveText("Se añade · Miradouro da Senhora do Monte (del enlace)");
+  await expect(filas.nth(1)).toContainText("No se añade · enlace corto sin nombre: pega el nombre del sitio");
+  await expect(pagina.getByTestId("resumen-pegar")).toHaveText("1 se añade · 1 no");
+  for (const [ancho, alto] of TAMANOS) {
+    await pagina.setViewportSize({ width: ancho, height: alto });
+    expect(await pagina.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await pagina.mouse.move(-1, -1);
+    await capturar(pagina, "pegar-lista", `enlaces-${ancho}`);
+  }
+  await pagina.setViewportSize({ width: 360, height: 640 });
+  await pagina.getByRole("button", { name: "Añadir 1 sitio" }).click();
+  await expect(pagina.getByRole("dialog")).toBeHidden();
+  expect((await propias(supabase, planId)).nombres).toEqual(["Miradouro da Senhora do Monte"]);
+  await contexto.close();
+});

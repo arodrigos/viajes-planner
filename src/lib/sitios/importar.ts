@@ -1,6 +1,7 @@
 // Análisis puro de una lista pegada de sitios (una línea, un sitio). Lo usan a
 // la vez la hoja del cliente (vista previa) y el servidor (revalidación): una
 // sola función garantiza que lo que se previsualiza es lo que se guarda.
+import { extraerDeEnlace } from "./enlaces";
 import { NOMBRE_MAX, NOMBRE_MIN, longitud } from "@/lib/plan/sitiosPropios";
 
 export const MAX_PENDIENTES = 20;
@@ -10,6 +11,8 @@ export type EstadoLinea = "se-anade" | "repetido" | "muy-corto" | "muy-largo" | 
 export interface LineaAnalizada {
   original: string;
   nombre?: string;
+  // El nombre salió de un enlace pegado (la hoja lo indica; la URL nunca se guarda).
+  delEnlace?: boolean;
   estado: EstadoLinea;
 }
 
@@ -27,17 +30,25 @@ export function analizarListaSitios(texto: string, ctx: ContextoImportar): { lin
   for (const original of texto.split(/\r\n|\r|\n/)) {
     // Los caracteres de control (tabuladores incluidos) se tratan como espacio:
     // el nombre acaba en el prompt del trabajador y en el .ics.
-    const nombre = original.replace(/[\u0000-\u001f\u007f-\u009f\s]+/g, " ").trim().normalize("NFC");
+    let nombre = original.replace(/[\u0000-\u001f\u007f-\u009f\s]+/g, " ").trim().normalize("NFC");
     if (nombre === "") continue;
+    const enlace = extraerDeEnlace(original);
+    if (enlace && "rechazo" in enlace) {
+      lineas.push({ original, estado: enlace.rechazo });
+      continue;
+    }
+    const delEnlace = enlace !== null;
+    if (enlace) nombre = enlace.nombre;
+    const extra = delEnlace ? { delEnlace } : {};
     const n = longitud(nombre);
     if (n < NOMBRE_MIN) lineas.push({ original, nombre, estado: "muy-corto" });
     else if (n > NOMBRE_MAX) lineas.push({ original, nombre, estado: "muy-largo" });
-    else if (vistos.has(clave(nombre))) lineas.push({ original, nombre, estado: "repetido" });
-    else if (huecos <= 0) lineas.push({ original, nombre, estado: "no-cabe" });
+    else if (vistos.has(clave(nombre))) lineas.push({ original, nombre, ...extra, estado: "repetido" });
+    else if (huecos <= 0) lineas.push({ original, nombre, ...extra, estado: "no-cabe" });
     else {
       vistos.add(clave(nombre));
       huecos -= 1;
-      lineas.push({ original, nombre, estado: "se-anade" });
+      lineas.push({ original, nombre, ...extra, estado: "se-anade" });
     }
   }
   return { lineas };
