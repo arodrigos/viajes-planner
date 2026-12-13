@@ -23,6 +23,9 @@ export interface EtiquetasLugar {
   // deducir la categoría de una parada que el modelo no clasificó.
   clasificacion_osm?: string;
   codigo_pais?: string;
+  // Dirección y teléfono de Nominatim para la hoja de impresión; si faltan no se inventan.
+  direccion?: string;
+  telefono?: string;
 }
 
 export type FuenteCandidato = "osm" | "wikipedia";

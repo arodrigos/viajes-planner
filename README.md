@@ -66,6 +66,16 @@ licencia compartir igual. Las reglas que impone al código están en
   exigen ser el dueño. Si el dueño retira el acceso, la copia guardada del
   invitado se borra cuando vuelve a abrir el plan con conexión.
 - **Añadir al calendario**: descarga un `.ics` del plan.
+- **Imprimir el plan**: «Opciones del viaje → Llevar el plan» ofrece «Imprimir este
+  día» y «Imprimir todo el viaje», que abren `/plan/[id]/imprimir?dia=<n|todos>`,
+  una hoja que genera el servidor (sin JavaScript para leerla): un día por
+  página, blanco y negro, hora, nombre y datos de cada parada en letra grande y
+  la ubicación como `maps: lat,lng` o un enlace https. La proyección vive en
+  `src/lib/plan/impresion.ts`: el dueño ve además las reservas del día con su
+  localizador; el miembro parte de la proyección compartida y no recibe
+  presupuesto, alojamiento, hoteles ni localizadores. «Imprimir» llama a
+  `window.print()`; la línea de ayuda cambia en iPhone/iPad
+  (`src/lib/plan/ayudaImpresion.ts`), con «Copiar enlace» si la app está instalada.
 - **Infografía**: lámina del plan, visible dentro de él.
 - **Sin conexión**: la app se instala (PWA) y un service worker (Serwist)
   guarda una copia del plan y de sus fotos para abrirlo sin red. Arriba del plan, un aviso único dice cuándo se guardó la copia y cuántos cambios

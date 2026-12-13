@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { IconoFlechaIzquierda } from "@/lib/iconos/lucide";
+import { IconoFileText, IconoFlechaIzquierda, IconoPrinter } from "@/lib/iconos/lucide";
+import type { DiaElegido } from "@/lib/plan/dias";
+import { TEXTOS_IMPRESION as TI } from "@/lib/textos/impresion";
 import { formatearEuros } from "@/lib/formato/numeros";
 import { formatearFechaCorta } from "@/lib/etapas/ruta";
 import { AvisoCiudad } from "./AvisoCiudad";
@@ -39,11 +41,14 @@ interface Props {
   onCiudadGuardada: () => void;
   // El plan compartido se lee y nada más: sin regenerar ni corregir la ciudad.
   soloLectura?: boolean;
+  // El día que se está viendo: «Imprimir este día» imprime ese. En el resumen
+  // no hay día, así que cae al primero.
+  dia: DiaElegido;
 }
 
 // vista-por-dias: lo que no se usa a cada rato (calendario, infografía,
 // regenerar) vive en un menú; el botón destructivo va aparte y en rojo.
-export function CabeceraPlan({ plan, planId, onRegenerado, onCiudadGuardada, soloLectura = false }: Props) {
+export function CabeceraPlan({ plan, planId, onRegenerado, onCiudadGuardada, soloLectura = false, dia }: Props) {
   const [menuAbierto, setMenuAbierto] = useState(false);
   const [dialogoAbierto, setDialogoAbierto] = useState(false);
   const [regenerando, setRegenerando] = useState(false);
@@ -125,14 +130,24 @@ export function CabeceraPlan({ plan, planId, onRegenerado, onCiudadGuardada, sol
 
       {/* Siempre montado y solo oculto: BotonInfografia pide su previsualización al montarse. */}
       <div id="menu-opciones" ref={menu} className="menu-opciones pila" hidden={!menuAbierto}>
-        {/* ics-ac2: enlace de descarga directo, sin JS -- `download` basta
-            porque la petición es same-origin y lleva la cookie de sesión. */}
-        <a className="boton" href={`/api/plan/${planId}/calendario.ics`} download aria-describedby="ayuda-calendario">
-          Añadir al calendario
-        </a>
-        <p id="ayuda-calendario" className="ayuda">
-          Descarga un fichero .ics que puedes abrir en Google Calendar o en el calendario del móvil
-        </p>
+        {/* imp-ac9: lo que se lleva fuera de la app va junto: papel y calendario. */}
+        <div role="group" aria-labelledby="grupo-llevar-plan" className="pila">
+          <strong id="grupo-llevar-plan">{TI.grupoMenu.texto}</strong>
+          <a className="boton" href={`/plan/${planId}/imprimir?dia=${typeof dia === "number" ? dia : 1}`}>
+            <IconoPrinter /> {TI.imprimirDia.texto}
+          </a>
+          <a className="boton" href={`/plan/${planId}/imprimir?dia=todos`}>
+            <IconoFileText /> {TI.imprimirTodo.texto}
+          </a>
+          {/* ics-ac2: enlace de descarga directo, sin JS -- `download` basta
+              porque la petición es same-origin y lleva la cookie de sesión. */}
+          <a className="boton" href={`/api/plan/${planId}/calendario.ics`} download aria-describedby="ayuda-calendario">
+            Añadir al calendario
+          </a>
+          <p id="ayuda-calendario" className="ayuda">
+            Descarga un fichero .ics que puedes abrir en Google Calendar o en el calendario del móvil
+          </p>
+        </div>
         <BotonInfografia planId={planId} version={plan.version} />
         {!soloLectura && (
           <>

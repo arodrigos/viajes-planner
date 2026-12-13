@@ -43,6 +43,9 @@ interface ResultadoNominatim {
   namedetails?: Record<string, string>;
   extratags?: Record<string, string>;
   address?: {
+    road?: string;
+    house_number?: string;
+    postcode?: string;
     city?: string;
     town?: string;
     village?: string;
@@ -68,6 +71,21 @@ function fechaComprobacion(extratags: Record<string, string> | undefined): { che
   return valor && FECHA_ISO_PARCIAL.test(valor) ? { check_date_opening_hours: valor } : {};
 }
 
+// Dirección y teléfono para la hoja de impresión: texto libre de un mapa
+// colaborativo, así que se recorta y se descarta lo que no es una cadena.
+function textoCorto(v: unknown, max: number): string | undefined {
+  return typeof v === "string" && v.trim() ? v.trim().slice(0, max) : undefined;
+}
+
+function contactoImprimible(r: ResultadoNominatim): { direccion?: string; telefono?: string } {
+  const a = r.address;
+  const calle = [textoCorto(a?.road, 120), textoCorto(a?.house_number, 20)].filter(Boolean).join(" ");
+  const poblacion = [textoCorto(a?.postcode, 20), textoCorto(a?.city ?? a?.town ?? a?.village ?? a?.municipality, 80)].filter(Boolean).join(" ");
+  const direccion = [calle, poblacion].filter(Boolean).join(", ");
+  const telefono = textoCorto(r.extratags?.phone ?? r.extratags?.["contact:phone"], 40);
+  return { ...(direccion ? { direccion } : {}), ...(telefono ? { telefono } : {}) };
+}
+
 function aCandidatoNominatim(r: ResultadoNominatim): CandidatoLugar {
   const nombresAlternativos = Object.entries(r.namedetails ?? {})
     .filter(([clave]) => clave.startsWith("name") || clave === "alt_name" || clave === "official_name")
@@ -91,6 +109,7 @@ function aCandidatoNominatim(r: ResultadoNominatim): CandidatoLugar {
       wikidata: r.extratags?.wikidata,
       website: r.extratags?.website,
       ...(r.address?.country_code ? { codigo_pais: r.address.country_code.toLowerCase() } : {}),
+      ...contactoImprimible(r),
       ...((r.category ?? r.class) && r.type ? { clasificacion_osm: `${r.category ?? r.class}=${r.type}` } : {}),
     },
     ...(r.address ? { direccion: { ...r.address } } : {}),
