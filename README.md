@@ -603,7 +603,7 @@ repo.
 | `SUPABASE_SCHEMA` | `viajes_planner`. Sin ella, el cliente falla en vez de caer a `public`, que es de otro producto |
 | `CRON_SECRET` | Autoriza el toque diario externo sobre `/api/salud` y desbloquea sus bloques `relleno` y `google` |
 | `CORREOS_PERMITIDOS` | Lista blanca de correos que pueden pedir acceso. El build falla si está vacía |
-| `SOLICITUD_CODIGO_SIN_LIMITE` | Solo CI: con `1` se salta el límite propio de solicitudes de código (los e2e repiten correo). No definir en Vercel |
+| `SOLICITUD_CODIGO_SIN_LIMITE` | Solo CI: con `1` se salta el límite propio de solicitudes de código (los e2e repiten correo). En Vercel se ignora; no definir en Vercel |
 | `NEXT_PUBLIC_GOOGLE_MAPS_CLAVE_NAVEGADOR` | Clave de navegador de Google (Maps JavaScript API y Places UI Kit) para la ficha. Se fija antes del build. Opcional: sin ella el panel avisa y enlaza a Google Maps |
 | `SALUD_ORIGEN_TRABAJADOR` | Origen con el que el **trabajador** apunta sus filas de salud y que `/api/salud` busca: si se fija, con el mismo valor en los dos entornos. Opcional: por defecto `trabajador` |
 | `GOOGLE_PLACES_CLAVE` | Solo en el entorno del **trabajador**, nunca en la web. Clave de Places API (New) para Text Search. Sin ella no se casa nada |

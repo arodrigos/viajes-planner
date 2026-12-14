@@ -32,8 +32,9 @@ const HTTP_EQUIVALENTE: Record<TipoRechazoAuth, 429 | 400 | 502> = {
 const Cuerpo = z.object({ email: z.string().min(1).max(254) });
 
 // Solo lo pone el CI: los e2e piden código muchas veces con el mismo correo y el
-// límite propio (1 cada 60 s) les dejaría sin correo nuevo. Nunca se define en Vercel.
-const SIN_LIMITE_PROPIO = () => process.env.SOLICITUD_CODIGO_SIN_LIMITE === "1";
+// límite propio (1 cada 60 s) les dejaría sin correo nuevo. En Vercel se ignora
+// aunque alguien la defina: sin el límite, un script agotaría el cupo de correo.
+const SIN_LIMITE_PROPIO = () => !process.env.VERCEL && process.env.SOLICITUD_CODIGO_SIN_LIMITE === "1";
 
 export async function POST(request: Request) {
   const leido = await leerCuerpoJson(request);
