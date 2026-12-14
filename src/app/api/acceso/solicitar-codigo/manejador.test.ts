@@ -123,6 +123,15 @@ describe("POST /api/acceso/solicitar-codigo (es-2, es-5)", () => {
     expect(signInWithOtp).toHaveBeenCalledTimes(1);
   });
 
+  it("en Vercel ignora SOLICITUD_CODIGO_SIN_LIMITE=1 y aplica el límite propio", async () => {
+    vi.stubEnv("SOLICITUD_CODIGO_SIN_LIMITE", "1");
+    vi.stubEnv("VERCEL", "1");
+    rpc.mockResolvedValue({ data: false, error: null });
+    expect(await respuesta(CORREO)).toEqual(ESPERADO);
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(signInWithOtp).not.toHaveBeenCalled();
+  });
+
   it("correo limitado por el límite propio: misma respuesta y Auth sin llamar", async () => {
     rpc.mockResolvedValue({ data: false, error: null });
     expect(await respuesta(CORREO)).toEqual(ESPERADO);
